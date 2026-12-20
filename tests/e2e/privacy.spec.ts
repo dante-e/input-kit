@@ -1,0 +1,136 @@
+import { expect, test, type Page } from '@playwright/test';
+
+async function installClipboardSpy(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const store: { text: string | null } = { text: null };
+    (window as unknown as { __copiedText: () => string | null }).__copiedText = () => store.text;
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (text: string): Promise<void> => {
+          store.text = text;
+        },
+        readText: async (): Promise<string> => store.text ?? '',
+      },
+      configurable: true,
+    });
+  });
+}
+
+test.describe('Input Kit privacy and security guarantees', () => {
+  test('zero network requests after initial page load', async ({ page }) => {
+    await installClipboardSpy(page);
+    await page.goto('/');
+    await expect(page.getByTestId('try-example')).toBeVisible();
+
+    const attemptedRequests: string[] = [];
+    await page.route('**/*', async (route) => {
+      attemptedRequests.push(route.request().url());
+      await route.abort();
+    });
+
+    await page.getByTestId('try-example').click();
+    await expect(page.getByTestId('copy-output')).toBeEnabled({ timeout: 10000 });
+
+    await page.getByTestId('summary-btn').click();
+    const ordRow = page.getByTestId('review-panel').locator('.fpop-finding-row').filter({
+      hasText: 'ORD-8841',
+    });
+    await ordRow.getByTestId('decision-mask').click();
+    await expect(page.getByTestId('copy-output')).toBeEnabled({ timeout: 10000 });
+
+    await page.getByTestId('toggle-collapse-repeats').check();
+    await expect(page.getByTestId('copy-output')).toBeEnabled({ timeout: 10000 });
+
+    await page.getByTestId('copy-output').click();
+    await expect(page.getByTestId('copy-output')).toHaveText('Copied');
+
+    expect(attemptedRequests).toEqual([]);
+  });
+
+  test('no secrets stored in localStorage, sessionStorage, cookies, or URL', async ({ page }) => {
+    await page.goto('/');
+    const apiSecret = 'sk-live-secret1234567890123456';
+    const email = 'maya@example.com';
+
+    await page.getByTestId('input-editor').fill(`Authorization: Bearer ${apiSecret}\nuser=${email}`);
+    await expect(page.getByTestId('copy-output')).toBeEnabled({ timeout: 10000 });
+
+    const output = await page.getByTestId('output-preview').textContent();
+    expect(output).not.toContain(apiSecret);
+    expect(output).not.toContain(email);
+
+    const hygiene = await page.evaluate(() => ({
+      localLen: localStorage.length,
+      sessionLen: sessionStorage.length,
+      cookie: document.cookie,
+      href: window.location.href,
+    }));
+
+    expect(hygiene.localLen).toBe(0);
+    expect(hygiene.sessionLen).toBe(0);
+    expect(hygiene.cookie).toBe('');
+    expect(hygiene.href).not.toContain(apiSecret);
+    expect(hygiene.href).not.toContain(email);
+  });
+
+  test('hostile HTML, Markdown fences, and ANSI escapes never execute', async ({ page }) => {
+    await page.goto('/');
+    const hostile = [
+      '<img src=x onerror="window.__xss=1"><script>window.__xss=2</script>',
+      '````markdown',
+      '\u001b[31mRED ALERT\u001b[0m',
+      '````',
+    ].join('\n');
+
+    await page.getByTestId('input-editor').fill(hostile);
+    await expect(page.getByTestId('copy-output')).toBeEnabled({ timeout: 10000 });
+
+    const xssFlag = await page.evaluate(
+      () => (window as unknown as { __xss?: number }).__xss,
+    );
+    expect(xssFlag).toBeUndefined();
+
+    const previewEl = page.getByTestId('output-preview');
+    expect(await previewEl.locator('script').count()).toBe(0);
+    expect(await previewEl.locator('img').count()).toBe(0);
+
+    const text = await previewEl.textContent();
+    expect(text).toContain('<img src=x onerror="window.__xss=1">');
+    expect(text).toContain('RED ALERT');
+  });
+
+  test('production CSP meta tag enforces connect-src none and default-src self', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const csp = await page
+      .locator('meta[http-equiv="Content-Security-Policy"]')
+      .getAttribute('content');
+
+    expect(csp).not.toBeNull();
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain("connect-src 'none'");
+  });
+
+  test('Clear resets sources, output, findings, and session replacement map', async ({ page }) => {
+    await page.goto('/');
+    await page.getByTestId('input-editor').fill('first=first@example.com');
+    await expect(page.getByTestId('copy-output')).toBeEnabled({ timeout: 10000 });
+    expect(await page.getByTestId('output-preview').textContent()).toContain('EMAIL_1');
+
+    // Clear workspace via More menu
+    await page.getByTestId('more-options-btn').click();
+    await page.getByTestId('menu-clear').click();
+
+    await expect(page.getByTestId('empty-state')).toBeVisible();
+    await expect(page.getByTestId('copy-output')).toBeDisabled();
+    expect(await page.getByTestId('output-preview').textContent()).toBe('');
+
+    // Subsequent distinct email starts fresh at EMAIL_1 (map was cleared)
+    await page.getByTestId('input-editor').fill('second=second@example.com');
+    await expect(page.getByTestId('copy-output')).toBeEnabled({ timeout: 10000 });
+    const nextOut = await page.getByTestId('output-preview').textContent();
+    expect(nextOut).toContain('EMAIL_1');
+    expect(nextOut).not.toContain('EMAIL_2');
+  });
+});

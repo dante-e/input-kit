@@ -1,4 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#d97706"/>
-  <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="26" font-weight="600" fill="#ffffff">IK</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="#141414" stroke="#2e2e2e" stroke-width="3"/>
+  <rect x="14" y="17" width="24" height="5" rx="1.5" fill="#e5e5e5"/>
+  <rect x="42" y="17" width="8" height="5" rx="1.5" fill="#525252"/>
+  <rect x="14" y="29.5" width="10" height="5" rx="1.5" fill="#737373"/>
+  <rect x="28" y="29.5" width="22" height="5" rx="1.5" fill="#c4b5fd"/>
+  <rect x="14" y="42" width="30" height="5" rx="1.5" fill="#e5e5e5"/>
 </svg>

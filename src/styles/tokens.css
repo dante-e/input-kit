@@ -1,0 +1,76 @@
+/* Input Kit Design Tokens — Swiss Ink · Ash Lavender & Pale Champagne Gold
+ * Pure neutral dark surfaces (recessed pitch input vs. elevated charcoal output),
+ * sharp 1px borders, off-white primary CTA, zero blue, zero decorative dots.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg-bar: #0c0c0c;
+  --bg-input: #090909;
+  --bg-output: #151515;
+  --bg-elevated: #1b1b1b;
+  --bg-hover: #222222;
+  --bg-active: #272727;
+
+  /* Borders */
+  --border-subtle: #1e1e1e;
+  --border-default: #262626;
+  --border-split: #2c2c2c;
+  --border-strong: #3c3c3c;
+
+  /* Text */
+  --text-primary: #f2f2f2;
+  --text-input: #b2b2b2;
+  --text-secondary: #8e8e8e;
+  --text-muted: #5a5a5a;
+  --text-gutter: #404040;
+
+  /* High-contrast monochrome primary CTA */
+  --cta-bg: #f5f5f5;
+  --cta-hover: #ffffff;
+  --cta-fg: #090909;
+
+  /* Two semantic highlight colors:
+   * 1. Ash lavender for applied masks
+   * 2. Pale champagne gold for findings needing review / warnings
+   */
+  --mask-fg: #c4b5fd;
+  --mask-bg: rgba(196, 181, 253, 0.11);
+  --mask-bg-hover: rgba(196, 181, 253, 0.19);
+  --mask-border: rgba(196, 181, 253, 0.28);
+
+  --review-fg: #e9cf7e;
+  --review-bg: rgba(233, 207, 126, 0.11);
+  --review-bg-hover: rgba(233, 207, 126, 0.20);
+  --review-border: rgba(233, 207, 126, 0.44);
+
+  /* Repeat count & destructive notice */
+  --repeat-fg: #8d8d8d;
+  --repeat-bg: #202020;
+  --danger: #e57373;
+  --danger-soft: rgba(229, 115, 115, 0.12);
+  --danger-border: rgba(229, 115, 115, 0.34);
+
+  /* Typography */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 12.5px;
+  --text-md: 13px;
+
+  --leading-tight: 1.3;
+  --leading-normal: 1.45;
+  --leading-mono: 1.65;
+
+  /* Radii & sizing */
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+
+  --header-height: 38px;
+  --pane-header-height: 38px;
+  --footer-height: 32px;
+}

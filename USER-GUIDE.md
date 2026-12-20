@@ -1,0 +1,102 @@
+# Input Kit User Guide
+
+Input Kit prepares logs, JSON responses, and code for an AI assistant. All processing runs locally in your browser.
+
+## Quick start
+
+1. Paste your first input. Press `Ctrl+V` (or `Cmd+V` on macOS) or click **Paste**. Click **Try example** to load synthetic sample data.
+2. Add more inputs if needed. Click **+** on the Input pane to add a blank tab. Click **Files** (or drag and drop UTF-8 text files) to add files.
+3. Drag tabs left or right to reorder inputs.
+4. Review the Output pane. Input Kit highlights masked labels in lavender and suggested values in gold.
+   - Click a masked label to keep the original value.
+   - Click a suggested or kept value to mask it across all inputs.
+5. Select text in the Input pane and click **Mask** to mask every occurrence of that text.
+6. Toggle cleanup options as needed (**Repeats**, **ANSI**, **Compact**, or **Filters**).
+7. When you have two or more inputs, select **MD** (Markdown) or **TXT** (Plain text).
+8. Click **Copy output** to copy the complete output text.
+
+## Masking rules
+
+Input Kit uses local rules. It checks input text, decoded JSON strings, and input names.
+
+| Default action | Examples |
+|---|---|
+| Mask automatically | Authorization headers, credentials, private key blocks, API keys, email addresses, sensitive JSON keys (such as `password` and `access_token`) |
+| Suggest for review | IPv4 and IPv6 addresses, user directories, hostnames, phone numbers, structured identifiers (such as `ORD-8841`) |
+| Keep | Timestamps, HTTP status codes, quantities, prices, error codes, line numbers, version numbers |
+
+### Labels and custom rules
+
+- Each masked value gets one label (for example, `EMAIL_1` or `ORDER_1`).
+- The same value gets the same label across all inputs and headings.
+- Assigned labels stay linked to their values until you click **Clear** or close the tab.
+- Reordering or editing inputs does not change existing labels.
+- Email addresses use lowercase comparison. Secrets and custom literals use exact case-sensitive comparison.
+- Input Kit skips labels that already appear in your input text (for example, if `EMAIL_1` exists in the input, the first masked email becomes `EMAIL_2`).
+- Click the summary count in the bottom bar to rename any masked label (for example, change `VALUE_1` to `PORT_1`).
+- Click **+ Rule** to add a custom literal value or field name. Regular expressions are not required.
+- When two matches overlap, Input Kit keeps the higher-priority match: user rule, then automatic mask, then suggestion, then longer match, then earlier position.
+- When no rule matches, Input Kit displays **No matches found**. It does not display an "all safe" indicator. Always check the output before you share it.
+
+## Cleanup order
+
+Input Kit applies changes in this fixed order:
+
+1. **ANSI removal (on by default).** Removes ANSI color and control escape codes from logs and plain text. It does not execute terminal commands.
+2. **Optional line filters.** Open **Filters** in the bottom bar to remove `DEBUG`/`TRACE` lines or remove leading timestamps.
+3. **Optional repeat collapse.** Compares consecutive lines before masking. Identical lines collapse into one line with `  [N occurrences]` added. Lines with different timestamps, request IDs, or error details stay separate.
+4. **Masking.** Replaces matched spans with session labels.
+5. **Optional JSON compacting.** Removes whitespace outside JSON strings. It keeps large integers, duplicate keys, escape sequences, and decimal notation unchanged.
+
+## JSON behavior
+
+Input Kit parses valid JSON with an RFC 8259 scanner that records exact source positions. It does not call `JSON.parse` followed by `JSON.stringify`.
+
+- Decoded strings and nested arrays are checked for sensitive values.
+- Masked JSON numbers and booleans are wrapped in quotes so the output stays valid JSON. The summary popover marks these entries with **JSON type**.
+- If text looks like JSON but fails validation, Input Kit treats it as plain text and shows a warning banner.
+
+## Multiple inputs and files
+
+- A single input outputs its text with no extra heading or code fence.
+- In **MD** mode, each input gets a `## <name>` heading and a code fence longer than any fence inside that input.
+- In **TXT** mode, each input gets a `=== <name> ===` heading with no code fence.
+- File import keeps only the filename (basename) and removes directory paths.
+- Input names use the same masking rules as input content.
+- Binary files and invalid UTF-8 files are skipped and reported.
+- Files such as `.env`, `.pem`, `.key`, and `id_rsa` show a warning notice.
+
+## Large inputs and final check
+
+After Input Kit builds the output, it scans the final text (including headings) for remaining secrets. It ignores its own generated labels. It separates values you chose to keep from unresolved matches.
+
+For text larger than **256 KiB**, the Input and Output panes show a bounded preview to keep the interface responsive. Input Kit keeps the full text in memory. **Copy output** copies the complete output text. While processing runs, **Copy output** is disabled.
+
+## Privacy
+
+- All processing runs inside your browser tab.
+- The app makes zero network requests after the page loads.
+- It uses no analytics, no remote logs, no external fonts, and no model downloads.
+- Input text is never stored in URLs, `localStorage`, `sessionStorage`, cookies, IndexedDB, or console logs.
+- Production builds enforce this Content Security Policy: `default-src 'self'; connect-src 'none'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'`.
+- All input text renders as plain text. Hostile HTML, terminal sequences, and Markdown fences do not execute.
+
+### Limitations of Clear
+
+Click **More**, then **Clear** to reset the workspace. Clear removes all inputs, matches, undo history, label maps, and notices. It also stops and resets the background worker.
+
+Clear cannot do these actions:
+
+- It cannot erase text already copied to your operating system clipboard.
+- It cannot guarantee physical erasure of freed RAM managed by the browser or operating system.
+
+If you handled sensitive credentials, clear your clipboard or close this tab when you finish.
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl+V` / `Cmd+V` | Paste normally inside an editor or text field. Outside editable fields, fill an empty workspace or add a new input. |
+| `Escape` | Close the user guide, More menu, or open popover. |
+| `Ctrl+Z` / `Cmd+Z` | Undo text edits inside the input editor. Use **Undo** in the bottom bar to undo workspace actions. |
+| `Ctrl+C` / `Cmd+C` | Copy selected text normally. |
