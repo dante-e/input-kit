@@ -681,7 +681,9 @@ export function transformSource(params: {
     }
 
     if (isMasked) {
-      const label = sp.finding.replacementLabel!;
+      const label = sp.finding.quoteReplacement
+        ? JSON.stringify(sp.finding.replacementLabel!)
+        : sp.finding.replacementLabel!;
       chunks.push(label);
       contentHighlights.push({
         start: outOffset,

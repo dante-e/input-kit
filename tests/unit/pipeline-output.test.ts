@@ -7,7 +7,7 @@ import {
   isLikelyBinaryBytes,
   stripToBasename,
 } from '../../src/core/input.ts';
-import { computeSafeMarkdownFence } from '../../src/core/output.ts';
+import { computeSafeMarkdownFence, recheckFinalOutput } from '../../src/core/output.ts';
 import { createDefaultCleanupOptions, runPipeline } from '../../src/core/pipeline.ts';
 import {
   createEmptyReplacementMap,
@@ -570,5 +570,41 @@ describe('pipeline: prefixed environment credentials', () => {
         .replace('winter night', 'API_KEY_1')
         .replace('autumnsky', 'TOKEN_1'),
     );
+  });
+});
+
+describe('embedded JSON credentials', () => {
+  it('preserves log text and JSONL formatting across escaped and repeated values', () => {
+    const content = [
+      'INFO {"password":"summerday"} done',
+      '{"password" : "a\\"b\\\\c", "hasPassword":true}',
+      '{"api\\u004bey":"other-value","pin":1234}',
+      'copy summerday',
+    ].join('\n');
+    const result = runPipeline({
+      revision: 1,
+      sources: [createSource({ name: 'app.log', content, origin: 'paste' })],
+      rules: createEmptyReviewRules(),
+      cleanup: createDefaultCleanupOptions(),
+      outputFormat: 'plain',
+      replacementMap: createEmptyReplacementMap(),
+    });
+    expect(result.outputText).toBe([
+      'INFO {"password":"PASSWORD_1"} done',
+      '{"password" : "PASSWORD_2", "hasPassword":true}',
+      '{"api\\u004bey":"API_KEY_1","pin":"PIN_1"}',
+      'copy PASSWORD_1',
+    ].join('\n'));
+    expect(result.recheckFindings).toEqual([]);
+  });
+
+  it('flags an unmasked field in the assembled output', () => {
+    const findings = recheckFinalOutput({
+      outputText: 'INFO {"password":"summerday"}',
+      rules: createEmptyReviewRules(),
+      replacementMap: createEmptyReplacementMap(),
+      resolvedFindings: [],
+    });
+    expect(findings).toMatchObject([{ category: 'json_secret', keptByUser: false }]);
   });
 });
