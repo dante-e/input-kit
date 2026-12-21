@@ -466,3 +466,27 @@ describe('pipeline: custom label renaming and suggested outputHighlights', () =>
     }
   });
 });
+
+describe('pipeline: overlapping masks', () => {
+  it.each([
+    ['{"password":"summerday"}', '{"password":"VALUE_1"}', ['summer']],
+    ['password=summerday', 'password=VALUE_1', ['summer']],
+    ['{"note":"xsummerdayz"}', '{"note":"xVALUE_1z"}', ['summer', 'erday']],
+    ['xsummerdayz', 'xVALUE_1z', ['summer', 'erday']],
+    ['xsummerdaylightz', 'xVALUE_1z', ['summer', 'erday', 'aylight']],
+    ['{"password":"summ\\u0065rday"}', '{"password":"VALUE_1"}', ['summer']],
+  ] as const)('protects the full range in %s', (content, expected, literals) => {
+    const rules = createEmptyReviewRules();
+    rules.customLiterals = literals.map(literal => ({ id: literal, literal, labelPrefix: 'VALUE' }));
+    const result = runPipeline({
+      revision: 1,
+      sources: [createSource({ name: 'note.txt', content, origin: 'paste' })],
+      rules,
+      cleanup: createDefaultCleanupOptions(),
+      outputFormat: 'plain',
+      replacementMap: createEmptyReplacementMap(),
+    });
+    expect(result.outputText).toBe(expected);
+    expect(result.summary.unresolvedCount).toBe(0);
+  });
+});

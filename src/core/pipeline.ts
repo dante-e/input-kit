@@ -101,7 +101,7 @@ export function runPipelineWithProgress(
 
   onProgress?.('detecting', 15);
   const rawFindings = detectAllFindings(activeSources, request.rules);
-  const nonOverlapping = resolveOverlaps(rawFindings);
+  const nonOverlapping = resolveOverlaps(rawFindings, request.rules);
   const { resolved: resolvedFindings, nextMap } = assignReplacementLabels({
     findings: nonOverlapping,
     sources: activeSources,

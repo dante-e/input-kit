@@ -35,7 +35,7 @@ Input Kit uses local rules. It checks input text, decoded JSON strings, and inpu
 - Input Kit skips labels that already appear in your input text (for example, if `EMAIL_1` exists in the input, the first masked email becomes `EMAIL_2`).
 - Click the summary count in the bottom bar to rename any masked label (for example, change `VALUE_1` to `PORT_1`).
 - Click **+ Rule** to add a custom literal value or field name. Regular expressions are not required.
-- When two matches overlap, Input Kit keeps the higher-priority match: user rule, then automatic mask, then suggestion, then longer match, then earlier position.
+- Overlapping masks cover their full combined range, including chains of overlaps. A user rule takes priority for the label, followed by automatic masks, then suggestions marked for masking. Ties favor longer matches, then earlier positions. Keep removes that match from coverage. Other masks still protect any shared characters.
 - When no rule matches, Input Kit displays **No matches found**. It does not display an "all safe" indicator. Always check the output before you share it.
 
 ## Cleanup order

@@ -282,14 +282,22 @@ describe('review: overlaps, stickiness, and collision avoidance', () => {
       { ...base, id: 'auto', start: 0, end: 10, category: 'credential', severity: 'mask', userDefined: false, matchValue: '0123456789', lookupKey: '0123456789' },
       { ...base, id: 'user', start: 2, end: 5, category: 'custom_literal', severity: 'mask', userDefined: true, matchValue: '234', lookupKey: '234' },
     ]);
-    expect(r1.map((f) => f.id)).toEqual(['user']);
+    expect(r1).toMatchObject([{ id: 'user', start: 0, end: 10 }]);
+
+    const rules = createEmptyReviewRules();
+    rules.valueDecisions[makeDecisionKey('custom_literal', '234')] = 'keep';
+    const kept = resolveOverlaps([
+      { ...base, id: 'auto', start: 0, end: 10, category: 'credential', severity: 'mask', userDefined: false, matchValue: '0123456789', lookupKey: '0123456789' },
+      { ...base, id: 'user', start: 2, end: 5, category: 'custom_literal', severity: 'mask', userDefined: true, matchValue: '234', lookupKey: '234' },
+    ], rules);
+    expect(kept).toMatchObject([{ id: 'auto', start: 0, end: 10 }]);
 
     // mask beats longer suggest
     const r2 = resolveOverlaps([
       { ...base, id: 'sug', start: 0, end: 20, category: 'hostname', severity: 'suggest', userDefined: false, matchValue: 'a'.repeat(20), lookupKey: 'a'.repeat(20) },
       { ...base, id: 'msk', start: 5, end: 10, category: 'email', severity: 'mask', userDefined: false, matchValue: 'b'.repeat(5), lookupKey: 'b'.repeat(5) },
     ]);
-    expect(r2.map((f) => f.id)).toEqual(['msk']);
+    expect(r2).toMatchObject([{ id: 'msk', start: 5, end: 10 }]);
 
     // longer beats shorter at same severity
     const r3 = resolveOverlaps([

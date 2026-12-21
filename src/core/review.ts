@@ -97,6 +97,7 @@ function compareDisplayOrder(a: RawFinding, b: RawFinding): number {
 }
 
 interface WrappedFinding {
+  mask: boolean;
   finding: RawFinding;
   start: number;
   end: number;
@@ -170,14 +171,75 @@ function binarySearchCoord(coords: number[], target: number): number {
   return lo;
 }
 
+function reviewDecision(finding: RawFinding, rules: ReviewRules) {
+  const decisionKey = makeDecisionKey(finding.category, finding.lookupKey);
+  const valueDecision = rules.valueDecisions[decisionKey];
+  const categoryDecision = rules.categoryDecisions[finding.category];
+
+  let action: DecisionAction;
+  let userOverride: boolean;
+
+  if (finding.userDefined) {
+    if (valueDecision === 'keep') {
+      action = 'keep';
+      userOverride = true;
+    } else {
+      action = 'mask';
+      userOverride = true;
+    }
+  } else if (valueDecision !== undefined) {
+    action = valueDecision;
+    userOverride = true;
+  } else if (categoryDecision !== undefined) {
+    action = categoryDecision;
+    userOverride = true;
+  } else {
+    action = finding.severity === 'mask' ? 'mask' : 'keep';
+    userOverride = false;
+  }
+
+  return { action, userOverride };
+}
+
+// Walk in start order. Only masks can extend coverage or connect two ranges.
+// Keep the winning rule's identity for decisions and stable replacement labels.
+function mergeMasks(cluster: WrappedFinding[]): WrappedFinding[] {
+  const result: WrappedFinding[] = [];
+  let current: WrappedFinding | undefined;
+  for (const item of cluster) {
+    if (!item.mask) {
+      result.push(item);
+    } else if (!current || item.start >= current.end) {
+      current = item;
+      result.push(current);
+    } else {
+      current.end = Math.max(current.end, item.end);
+      if (comparePrecedence(item.finding, current.finding) < 0) {
+        current.finding = item.finding;
+      }
+    }
+  }
+  for (const item of result) {
+    if (!item.mask) continue;
+    const { finding, start, end } = item;
+    const span = effectiveSpan(finding);
+    if (start === span.start && end === span.end) continue;
+    item.finding = finding.jsonInfo
+      ? { ...finding, jsonInfo: { ...finding.jsonInfo, innerStart: start, innerEnd: end } }
+      : { ...finding, start, end };
+  }
+  return result;
+}
+
 function resolveCluster(cluster: WrappedFinding[], accepted: RawFinding[]): void {
+  cluster = mergeMasks(cluster);
   const k = cluster.length;
   if (k === 1) {
     accepted.push(cluster[0]!.finding);
     return;
   }
 
-  cluster.sort((a, b) => comparePrecedence(a.finding, b.finding));
+  cluster.sort((a, b) => Number(b.mask) - Number(a.mask) || comparePrecedence(a.finding, b.finding));
 
   if (k <= 64) {
     const chosen: SpanInterval[] = [];
@@ -234,6 +296,7 @@ function resolveCluster(cluster: WrappedFinding[], accepted: RawFinding[]): void
 function resolveGroupOverlaps(
   list: RawFinding[],
   useEffectiveSpan: boolean,
+  rules: ReviewRules,
   accepted: RawFinding[],
 ): void {
   const n = list.length;
@@ -246,11 +309,12 @@ function resolveGroupOverlaps(
   const wrapped = new Array<WrappedFinding>(n);
   for (let i = 0; i < n; i++) {
     const f = list[i]!;
+    const mask = reviewDecision(f, rules).action === 'mask';
     if (useEffectiveSpan) {
       const sp = effectiveSpan(f);
-      wrapped[i] = { finding: f, start: sp.start, end: sp.end };
+      wrapped[i] = { finding: f, mask, start: sp.start, end: sp.end };
     } else {
-      wrapped[i] = { finding: f, start: f.start, end: f.end };
+      wrapped[i] = { finding: f, mask, start: f.start, end: f.end };
     }
   }
 
@@ -282,7 +346,7 @@ function resolveGroupOverlaps(
   }
 }
 
-export function resolveOverlaps(findings: RawFinding[]): RawFinding[] {
+export function resolveOverlaps(findings: RawFinding[], rules = createEmptyReviewRules()): RawFinding[] {
   if (findings.length <= 1) {
     return findings.slice();
   }
@@ -316,11 +380,11 @@ export function resolveOverlaps(findings: RawFinding[]): RawFinding[] {
   const accepted: RawFinding[] = [];
 
   for (const list of plainGroups.values()) {
-    resolveGroupOverlaps(list, false, accepted);
+    resolveGroupOverlaps(list, false, rules, accepted);
   }
 
   for (const list of jsonLeafGroups.values()) {
-    resolveGroupOverlaps(list, true, accepted);
+    resolveGroupOverlaps(list, true, rules, accepted);
   }
 
   accepted.sort(compareDisplayOrder);
@@ -376,30 +440,7 @@ export function assignReplacementLabels(params: {
 
   for (const finding of findings) {
     const decisionKey = makeDecisionKey(finding.category, finding.lookupKey);
-    const valueDecision = rules.valueDecisions[decisionKey];
-    const categoryDecision = rules.categoryDecisions[finding.category];
-
-    let action: DecisionAction;
-    let userOverride: boolean;
-
-    if (finding.userDefined) {
-      if (valueDecision === 'keep') {
-        action = 'keep';
-        userOverride = true;
-      } else {
-        action = 'mask';
-        userOverride = true;
-      }
-    } else if (valueDecision !== undefined) {
-      action = valueDecision;
-      userOverride = true;
-    } else if (categoryDecision !== undefined) {
-      action = categoryDecision;
-      userOverride = true;
-    } else {
-      action = finding.severity === 'mask' ? 'mask' : 'keep';
-      userOverride = false;
-    }
+    const { action, userOverride } = reviewDecision(finding, rules);
 
     if (action === 'mask') {
       const mapKey = makeMapKey(finding.labelPrefix, finding.lookupKey);
