@@ -13,6 +13,7 @@ import type {
 } from './types.ts';
 
 interface TextSpanMatch {
+  quoteReplacement?: boolean;
   start: number;
   end: number;
   category: FindingCategory;
@@ -1393,6 +1394,45 @@ function buildCustomFieldMap(rules: ReviewRules): Map<string, CustomFieldRule> {
   return map;
 }
 
+// Scan field spans directly so prefixes, adjacent records and whitespace survive.
+// Consume escaped characters in pairs so an escaped quote cannot end a value.
+function scanEmbeddedJsonFields(text: string, out: TextSpanMatch[]): void {
+  if (!text.includes('"') || !text.includes(':')) return;
+  const field = /(?<!\\)"((?:[^"\\\r\n]|\\[^\r\n])*)"\s*:\s*/g;
+  const scalar = /"(?:[^"\\\r\n]|\\[^\r\n])*"|(?:-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false)(?=[\s,}\]]|$)/y;
+  let match: RegExpExecArray | null;
+  while ((match = field.exec(text)) !== null) {
+    let key = match[1]!;
+    if (key.includes('\\')) {
+      const parsed = parseJsonCst('"' + key + '"');
+      if (!parsed.valid) continue;
+      key = parsed.leaves[0]!.decodedValue;
+    }
+    if (!isSensitiveJsonKey(key)) continue;
+    scalar.lastIndex = field.lastIndex;
+    const value = scalar.exec(text);
+    if (!value) continue;
+    field.lastIndex = scalar.lastIndex;
+    const parsed = parseJsonCst(value[0]);
+    if (!parsed.valid) continue;
+    const leaf = parsed.leaves[0]!;
+    if (!leaf.decodedValue) continue;
+    const inset = leaf.type === 'string' ? 1 : 0;
+    out.push({
+      quoteReplacement: inset === 0,
+      start: value.index + inset,
+      end: scalar.lastIndex - inset,
+      category: 'json_secret',
+      severity: 'mask',
+      reason: 'Sensitive JSON key "' + key + '" detected',
+      matchValue: leaf.decodedValue,
+      lookupKey: normalizeLookupKey('json_secret', leaf.decodedValue),
+      labelPrefix: getSensitiveKeyPrefix(key),
+      userDefined: false,
+    });
+  }
+}
+
 function runTextDetectors(
   text: string,
   rules: ReviewRules,
@@ -1569,11 +1609,13 @@ export function detectTextFindings(params: {
 
   params.onRegion?.(text);
   const matches = runTextDetectors(text, rules, customFieldMap);
+  if (target === 'content') scanEmbeddedJsonFields(text, matches);
   for (const match of matches) {
     findings.push({
       id: nextId(),
       sourceId,
       target,
+      quoteReplacement: match.quoteReplacement,
       start: match.start,
       end: match.end,
       category: match.category,

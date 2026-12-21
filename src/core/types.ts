@@ -78,6 +78,8 @@ export interface RawFinding {
   userDefined: boolean;
   /** Present when detected inside a valid JSON token */
   jsonInfo?: JsonSpanInfo;
+  /** Quote the label when replacing an embedded JSON number or boolean. */
+  quoteReplacement?: boolean;
 }
 
 export type DecisionAction = 'mask' | 'keep';
