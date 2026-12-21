@@ -937,6 +937,18 @@ function extractAssignedValue(
   return { valStart: start, valEnd: end, value };
 }
 
+function sensitiveAssignmentKey(rawKey: string, normalized: string): string | undefined {
+  if (KV_SENSITIVE_KEYS.has(normalized)) return normalized;
+
+  // Check boundaries before normalization removes them (e.g. SERVICE_API_KEY).
+  for (let i = 0; i < rawKey.length; i++) {
+    if (rawKey[i] !== '_' && rawKey[i] !== '-') continue;
+    const suffix = normalizeFieldKey(rawKey.slice(i + 1));
+    if (KV_SENSITIVE_KEYS.has(suffix)) return suffix;
+  }
+  return undefined;
+}
+
 function scanKeyValueAssignments(
   text: string,
   customFieldMap: Map<string, CustomFieldRule>,
@@ -954,8 +966,8 @@ function scanKeyValueAssignments(
     // Avoid treating trailing part of a URL or header line as duplicate kv
     const normKey = normalizeFieldKey(rawKey);
     const customRule = customFieldMap.get(normKey);
-    const isBuiltIn = KV_SENSITIVE_KEYS.has(normKey);
-    if (!customRule && !isBuiltIn) continue;
+    const sensitiveKey = sensitiveAssignmentKey(rawKey, normKey);
+    if (!customRule && !sensitiveKey) continue;
 
     // For colon separator, require a space after `:` or quote after `:`? Actually `password:foo` is valid in logs/YAML
     // but avoid matching inside `http://` or timestamps
@@ -979,8 +991,8 @@ function scanKeyValueAssignments(
         labelPrefix,
         userDefined: true,
       });
-    } else if (isBuiltIn) {
-      const labelPrefix = getSensitiveKeyPrefix(rawKey);
+    } else if (sensitiveKey) {
+      const labelPrefix = getSensitiveKeyPrefix(sensitiveKey);
       out.push({
         start: valStart,
         end: valEnd,
