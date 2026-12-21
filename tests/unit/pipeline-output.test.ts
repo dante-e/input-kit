@@ -545,3 +545,30 @@ describe('repeated credentials', () => {
     expect(run(sources, rules).outputText).toContain('password=PASSWORD_1\nhello PASSWORD_1');
   });
 });
+
+describe('pipeline: prefixed environment credentials', () => {
+  it.each(['paste', 'file'] as const)('masks only credential values from %s', (origin) => {
+    const content = [
+      'DB_PASSWORD=summerday',
+      'export SERVICE_API_KEY = "winter night" # keep',
+      "GITHUB_TOKEN='autumnsky'",
+      'PASSWORD_LENGTH=12',
+      'DB_PASSWORD_ENABLED=yes',
+      'NOTPASSWORD=unchanged',
+      'echo summerday',
+    ].join('\n');
+    const result = runPipeline({
+      revision: 1,
+      sources: [createSource({ name: origin === 'file' ? '.env' : 'Paste', origin, content })],
+      rules: createEmptyReviewRules(),
+      cleanup: createDefaultCleanupOptions(),
+      outputFormat: 'markdown',
+      replacementMap: createEmptyReplacementMap(),
+    });
+    expect(result.outputText).toBe(
+      content.replaceAll('summerday', 'PASSWORD_1')
+        .replace('winter night', 'API_KEY_1')
+        .replace('autumnsky', 'TOKEN_1'),
+    );
+  });
+});
