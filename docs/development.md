@@ -4,7 +4,7 @@
 
 ## Start the application
 
-Use Node.js 20 or a later version. The project uses npm.
+Use Node.js 20 (the CI version), 22, or 24 and later with npm.
 
 1. Open a terminal in the project directory.
 2. Run `npm ci` to install the dependencies.
