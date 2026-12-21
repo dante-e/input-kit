@@ -72,7 +72,8 @@ export class GuideModalComponent {
     privacySection.append(createElement('h3', 'modal-section-title', 'Privacy'));
     const privacyList = createElement('ul', 'modal-list');
     const privacyItems = [
-      'All processing runs locally in your browser. Zero network requests run after the page loads.',
+      'Your browser processes the inputs locally. Input Kit does not send them to a server.',
+      'For large inputs, the browser can load a worker script from the Input Kit site.',
       'The app uses no analytics, no remote logs, and no model downloads.',
       'Input text never writes to URLs, localStorage, sessionStorage, cookies, or console logs.',
       'HTML, terminal sequences, and Markdown fences render as plain text. They do not execute.',

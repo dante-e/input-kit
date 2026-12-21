@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { readdirSync } from 'node:fs';
+import { expect, test, type Page, type Request } from '@playwright/test';
 
 async function installClipboardSpy(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -17,7 +18,7 @@ async function installClipboardSpy(page: Page): Promise<void> {
 }
 
 test.describe('Input Kit privacy and security guarantees', () => {
-  test('zero network requests after initial page load', async ({ page }) => {
+  test('the payment example makes no network requests after page load', async ({ page }) => {
     await installClipboardSpy(page);
     await page.goto('/');
     await expect(page.getByTestId('try-example')).toBeVisible();
@@ -45,6 +46,39 @@ test.describe('Input Kit privacy and security guarantees', () => {
     await expect(page.getByTestId('copy-output')).toHaveText('Copied');
 
     expect(attemptedRequests).toEqual([]);
+  });
+
+  test('large imports can fetch only the worker script, including after Clear', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByTestId('try-example')).toBeVisible();
+
+    const worker = readdirSync('dist/assets').find(name => /^processor\.worker-.*\.js$/.test(name));
+    expect(worker).toBeDefined();
+    const workerUrl = new URL(`assets/${worker}`, page.url()).href;
+    const requests: Request[] = [];
+    page.context().on('request', request => requests.push(request));
+
+    for (const marker of ['before-clear', 'after-clear']) {
+      await page.getByTestId('file-input').setInputFiles({
+        name: `private-${marker}.log`,
+        mimeType: 'text/plain',
+        buffer: Buffer.from(`INFO private-${marker} payment started\n`.repeat(2500)),
+      });
+      await expect(page.getByTestId('copy-output')).toBeEnabled();
+      await expect(page.getByTestId('output-preview')).toContainText(`INFO private-${marker}`);
+      await page.getByTestId('more-options-btn').click();
+      await page.getByTestId('menu-clear').click();
+      await expect(page.getByTestId('empty-state')).toBeVisible();
+    }
+
+    // The second worker can use the browser cache.
+    expect(requests.length).toBeGreaterThan(0);
+    for (const request of requests) {
+      expect(request.method()).toBe('GET');
+      expect(request.url()).toBe(workerUrl);
+      expect(request.postData()).toBeNull();
+      expect(JSON.stringify(await request.allHeaders())).not.toContain('private-');
+    }
   });
 
   test('no secrets stored in localStorage, sessionStorage, cookies, or URL', async ({ page }) => {

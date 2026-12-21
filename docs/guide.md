@@ -1,5 +1,7 @@
 # Input Kit User Guide
 
+[Open Input Kit](https://dante-e.github.io/input-kit/) · [Project overview](../README.md)
+
 Input Kit prepares logs, JSON responses, and code for an AI assistant. All processing runs locally in your browser.
 
 ## Quick start
@@ -74,8 +76,8 @@ For text larger than **256 KiB**, the Input and Output panes show a bounded prev
 
 ## Privacy
 
-- All processing runs inside your browser tab.
-- The app makes zero network requests after the page loads.
+- Your browser processes the inputs locally. Input Kit does not send them to a server.
+- For large inputs, the browser can load a worker script from the Input Kit site.
 - It uses no analytics, no remote logs, no external fonts, and no model downloads.
 - Input text is never stored in URLs, `localStorage`, `sessionStorage`, cookies, IndexedDB, or console logs.
 - Production builds enforce this Content Security Policy: `default-src 'self'; connect-src 'none'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'`.
