@@ -490,3 +490,58 @@ describe('pipeline: overlapping masks', () => {
     expect(result.summary.unresolvedCount).toBe(0);
   });
 });
+
+describe('repeated credentials', () => {
+  const source = (content: string, name = 'app.log') => createSource({ name, content, origin: 'paste' });
+  const run = (sources: ReturnType<typeof source>[], rules = createEmptyReviewRules(),
+    replacementMap = createEmptyReplacementMap()) => runPipeline({
+      revision: 1, sources, rules, replacementMap, outputFormat: 'markdown',
+      cleanup: createDefaultCleanupOptions(),
+    });
+
+  it('masks decoded copies in JSON without changing case variants or keys', () => {
+    const json = String.raw`{"password":"summerday","echo":"summerday","summerday":"hi summer\u0064ay Summerday"}`;
+    const result = run([source(json, 'data.json')]);
+    expect(result.outputText).toContain('{"password":"PASSWORD_1","echo":"PASSWORD_1","summerday":"hi PASSWORD_1 Summerday"}');
+    expect(result.summary.unresolvedCount).toBe(0);
+  });
+
+  it.each([true, false])('shares labels across content and headings, seed first = %s', (first) => {
+    const seed = source('password=summerday\nsummerday');
+    const echo = source('echo summerday', 'summerday.log');
+    const result = run(first ? [seed, echo] : [echo, seed]);
+    expect(result.outputText.match(/PASSWORD_1/g)).toHaveLength(4);
+    expect(result.outputText).not.toContain('summerday');
+    const excluded = run([{ ...seed, excluded: true }, echo], createEmptyReviewRules(), result.replacementMap);
+    expect(excluded.sourceResults[0]?.transformedName).toBe('summerday.log');
+    expect(excluded.outputText).toContain('echo summerday');
+    expect(excluded.resolvedFindings).toHaveLength(0);
+  });
+
+  it('uses one label when different sensitive fields contain the same value', () => {
+    const result = run([source('token=summerday\npassword=summerday\nsummerday')]);
+    expect(result.outputText).toBe('token=PASSWORD_1\npassword=PASSWORD_1\nPASSWORD_1');
+  });
+
+  it('honors explicit Keep on the detected value', () => {
+    const rules = createEmptyReviewRules();
+    rules.valueDecisions[makeDecisionKey('credential', 'summerday')] = 'keep';
+    expect(run([source('password=summerday\nsummerday')], rules).outputText)
+      .toContain('password=summerday\nsummerday');
+  });
+
+  it.each(['cat', 'welcome'])('reviews %s independently of the original mask', (value) => {
+    const sources = [source('password=' + value + '\nhello ' + value)];
+    const result = run(sources);
+    expect(result.outputText).toContain('password=PASSWORD_1\nhello ' + value);
+    expect(result.summary.unresolvedCount).toBe(1);
+    const rules = createEmptyReviewRules();
+    const key = makeDecisionKey('possible_credential', value);
+    rules.valueDecisions[key] = 'keep';
+    const kept = run(sources, rules);
+    expect(kept.outputText).toBe(result.outputText);
+    expect(kept.summary.unresolvedCount).toBe(0);
+    rules.valueDecisions[key] = 'mask';
+    expect(run(sources, rules).outputText).toContain('password=PASSWORD_1\nhello PASSWORD_1');
+  });
+});

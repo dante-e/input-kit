@@ -11,6 +11,7 @@ export type FindingSeverity = 'mask' | 'suggest';
 
 export type FindingCategory =
   | 'credential'
+  | 'possible_credential'
   | 'private_key'
   | 'api_key'
   | 'email'

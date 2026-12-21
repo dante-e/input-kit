@@ -203,6 +203,7 @@ function toSafeSnippet(matchValue: string): string {
 
 export function recheckFinalOutput(params: {
   outputText: string;
+  outputHighlights?: OutputHighlight[];
   rules: ReviewRules;
   replacementMap: ReplacementMapState;
   resolvedFindings: ResolvedFinding[];
@@ -221,8 +222,16 @@ export function recheckFinalOutput(params: {
     rules,
   });
 
-  if (rawFindings.length === 0) {
-    return [];
+  // Unlabeled suggestions cannot be rediscovered by the context detectors.
+  // Use final offsets so filtered lines and omitted headings stay excluded.
+  for (const h of params.outputHighlights ?? []) {
+    if (h.category !== 'possible_credential' || h.kind !== 'suggested' || !h.lookupKey) continue;
+    rawFindings.push({
+      id: 'repeat:' + h.start, sourceId: '__output__', target: 'content',
+      start: h.start, end: h.end, category: h.category, severity: 'suggest',
+      reason: h.reason ?? 'Possible repeated credential', matchValue: h.lookupKey,
+      lookupKey: h.lookupKey, labelPrefix: '', userDefined: false,
+    });
   }
 
   const findings = resolveOverlaps(rawFindings, rules);
