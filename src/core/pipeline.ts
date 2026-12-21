@@ -17,6 +17,7 @@ export type PipelineProgressCallback = (phase: PipelinePhase, percent: number) =
 
 const ALL_CATEGORIES: readonly FindingCategory[] = [
   'credential',
+  'possible_credential',
   'private_key',
   'api_key',
   'email',
@@ -138,6 +139,7 @@ export function runPipelineWithProgress(
 
   const recheckFindings = recheckFinalOutput({
     outputText,
+    outputHighlights,
     rules: request.rules,
     replacementMap: nextMap,
     resolvedFindings,
