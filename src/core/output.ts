@@ -225,7 +225,7 @@ export function recheckFinalOutput(params: {
     return [];
   }
 
-  const findings = resolveOverlaps(rawFindings);
+  const findings = resolveOverlaps(rawFindings, rules);
 
   const userKeptKeys = new Set<string>();
   for (let i = 0; i < resolvedFindings.length; i++) {
