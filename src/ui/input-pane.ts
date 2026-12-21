@@ -249,6 +249,11 @@ export class InputPaneComponent {
       'empty-state-title',
       'Prepare logs, JSON, and code for AI',
     );
+    const emptyHint = createElement(
+      'p',
+      'empty-state-hint',
+      'Mask a value once to use the same label in all inputs.',
+    );
     const emptyActions = createElement('div', 'empty-state-actions');
 
     const pasteBtn = createElement('button', 'btn btn-primary btn-lg', 'Paste');
@@ -266,7 +271,7 @@ export class InputPaneComponent {
     });
 
     emptyActions.append(pasteBtn, exampleBtn);
-    emptyCard.append(emptyTitle, emptyActions);
+    emptyCard.append(emptyTitle, emptyHint, emptyActions);
     this.emptyOverlayEl.append(emptyCard);
 
     body.append(editorWrap, this.emptyOverlayEl);

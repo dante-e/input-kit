@@ -2,20 +2,23 @@
 
 [Open Input Kit](https://dante-e.github.io/input-kit/) · [User guide](docs/guide.md) · [Development](docs/development.md)
 
-Input Kit prepares logs, JSON responses, and code for an AI assistant. You can mask sensitive values, remove noise, and copy one clean message.
+Input Kit prepares logs, JSON responses, and code for an AI assistant. You can mask sensitive values and copy the result as one message.
 
-[![Load the payment example, mask ORD-8841, collapse repeated lines, and copy the output.](docs/input-kit-demo.gif)](https://dante-e.github.io/input-kit/)
+[![Mask ORD-8841 in the service log and the API response. Combine repeated lines and copy the output.](docs/input-kit-demo.gif)](https://dante-e.github.io/input-kit/#example)
 
-## Prepare a payment error
+## Mask an order ID
 
-1. Open [Input Kit](https://dante-e.github.io/input-kit/).
-2. Select **Try example**.
-3. Select `ORD-8841` in the **Output** pane.
-4. Select **Repeats**.
-5. Select **Copy output**.
+1. Open the [payment example](https://dante-e.github.io/input-kit/#example).
+2. In the **Output** pane, select `ORD-8841`.
+3. Select **Repeats**.
+4. Select **Copy output**.
 
-The clipboard now contains both inputs in Markdown with `ORDER_1`, `EMAIL_1`, and `[2 occurrences]`. Neither section contains the original email address or order ID.
+The clipboard now contains the log and the JSON response in Markdown. Both use `ORDER_1` for the order ID and `EMAIL_1` for the email address. The text `[2 occurrences]` shows that the retry message occurred twice.
+
+To find the path of a value in a JSON response, use [JSON Grid](https://github.com/dante-e/grid#find-a-payment-error).
 
 ## Data privacy
 
-Your browser processes all inputs locally. Zero network requests run after the page loads. **Clear** removes in-memory data, but it cannot erase your clipboard or freed RAM.
+Your browser processes the inputs locally. For large inputs, the browser can load a worker script from the Input Kit site. Input Kit does not send your inputs to a server.
+
+Check the output before you share it. **Clear** removes the inputs from the workspace. It does not erase the clipboard. Some data can remain in memory.

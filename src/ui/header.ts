@@ -77,6 +77,13 @@ export class HeaderComponent {
       this.store.setShowGuideModal(true);
     });
 
+    const sourceLink = createElement('a', 'dropdown-item', 'GitHub ↗');
+    sourceLink.href = 'https://github.com/dante-e/input-kit';
+    sourceLink.target = '_blank';
+    sourceLink.rel = 'noopener noreferrer';
+    sourceLink.setAttribute('role', 'menuitem');
+    sourceLink.addEventListener('click', () => this.closeMenu());
+
     const divider = createElement('div', 'dropdown-divider');
     divider.setAttribute('role', 'separator');
 
@@ -89,7 +96,7 @@ export class HeaderComponent {
       this.store.clearWorkspace();
     });
 
-    this.menuEl.append(tryExampleItem, guideItem, divider, clearItem);
+    this.menuEl.append(tryExampleItem, guideItem, sourceLink, divider, clearItem);
     this.menuAnchor.append(this.moreBtn, this.menuEl);
 
     actions.append(this.menuAnchor);

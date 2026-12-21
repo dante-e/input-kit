@@ -27,6 +27,38 @@ async function waitForCopyReady(page: Page): Promise<void> {
   await expect(page.getByTestId('copy-output')).toBeEnabled({ timeout: 10000 });
 }
 
+test('the README link opens the payment example on a narrow screen', async ({ page }) => {
+  await installClipboardSpy(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/#example');
+  const output = page.getByTestId('output-preview');
+  await expect(output).toBeVisible();
+  await output.getByText('ORD-8841', { exact: true }).first().click();
+  await page.getByTestId('toggle-collapse-repeats').check();
+  await waitForCopyReady(page);
+  await page.getByTestId('copy-output').click();
+  await expect(page.getByTestId('copy-output')).toHaveText('Copied');
+  const copied = await getCopiedText(page);
+  expect(copied).toContain('INFO retry order=ORDER_1 email=EMAIL_1  [2 occurrences]');
+  expect(copied).toContain('"orderId":"ORDER_1"');
+  expect(copied).not.toContain('ORD-8841');
+});
+
+test('the production page links to its source and preview image', async ({ page, request }) => {
+  await page.goto('/');
+  const site = 'https://dante-e.github.io/input-kit/';
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', site);
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', site);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', site + 'input-kit.png');
+  const image = await request.get('/input-kit.png');
+  expect(image.ok()).toBe(true);
+  expect(image.headers()['content-type']).toContain('image/png');
+  await page.getByTestId('more-options-btn').click();
+  await expect(page.getByRole('menuitem', { name: 'GitHub' })).toHaveAttribute(
+    'href', 'https://github.com/dante-e/input-kit',
+  );
+});
+
 test.describe('Input Kit core workflows', () => {
   test.beforeEach(async ({ page }) => {
     await installClipboardSpy(page);

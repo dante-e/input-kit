@@ -9,4 +9,8 @@ if (!root) {
 }
 
 const store = new WorkspaceStore();
+if (location.hash === '#example') {
+  store.loadExample();
+  store.setMobileTab('output');
+}
 new InputKitApp(root, store);
