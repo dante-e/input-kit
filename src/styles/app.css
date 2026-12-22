@@ -442,6 +442,17 @@ button:disabled {
   background: var(--bg-hover);
 }
 
+.dropdown-item[aria-checked]::after {
+  content: '✓';
+  margin-left: auto;
+  padding-left: 14px;
+  visibility: hidden;
+}
+
+.dropdown-item[aria-checked='true']::after {
+  visibility: visible;
+}
+
 .dropdown-item-danger {
   color: var(--danger);
 }
@@ -949,29 +960,68 @@ button:disabled {
   background: var(--bg-input);
 }
 
+/* Lies under the editor and has the same text box, scroll bar included, so both wrap
+ * at the same points. Only the numbers are visible. */
 .editor-gutter {
-  width: 44px;
-  min-width: 44px;
-  padding: 16px 10px 40px 0;
+  position: absolute;
+  inset: 0;
+  /* Extra space at the bottom lets it scroll as far as the editor. */
+  padding: 16px 16px 80px 52px;
   margin: 0;
-  text-align: right;
   font-family: var(--font-mono);
   font-size: var(--text-base);
   line-height: 22px;
   color: var(--text-gutter);
   background: var(--bg-input);
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: scroll;
   user-select: none;
   font-variant-numeric: tabular-nums;
+  tab-size: 2;
   white-space: pre;
-  flex-shrink: 0;
+  pointer-events: none;
+  counter-reset: line;
+}
+
+.gutter-line {
+  position: relative;
+  color: transparent;
+}
+
+.gutter-line::before {
+  counter-increment: line;
+  content: counter(line);
+  position: absolute;
+  top: 0;
+  left: -52px;
+  width: 34px;
+  text-align: right;
+  color: var(--text-gutter);
+}
+
+.is-wrapped .editor-gutter,
+.is-wrapped .code-editor,
+.is-wrapped .output-preview {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.out-line {
+  display: block;
+}
+
+/* Indent the rest of a wrapped line, so the start of each log line stands out. */
+.is-wrapped .out-line {
+  padding-left: 2ch;
+  text-indent: -2ch;
 }
 
 .code-editor {
+  position: relative;
   flex: 1 1 auto;
-  width: 100%;
+  width: calc(100% - 44px);
   height: 100%;
-  margin: 0;
+  margin: 0 0 0 44px;
   padding: 16px 16px 40px 8px;
   border: none;
   resize: none;
@@ -983,7 +1033,8 @@ button:disabled {
   line-height: 22px;
   tab-size: 2;
   white-space: pre;
-  overflow: auto;
+  overflow-x: auto;
+  overflow-y: scroll;
   caret-color: var(--text-primary);
 }
 
