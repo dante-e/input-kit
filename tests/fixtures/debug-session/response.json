@@ -1,0 +1,20 @@
+{
+  "orderId": "ORD-9042",
+  "customer": {
+    "email": "maya.lin@example.com"
+  },
+  "auth": {
+    "password": "ambervault-914",
+    "clientSecret": "maple-secret-602"
+  },
+  "echo": "cobalt-ridge-4821",
+  "note": "replayed cobalt-ridge-\u0034821 and spruce-key-7731",
+  "traceNote": "xvelvet-pinez",
+  "cobalt-ridge-4821": "key-name-preserved",
+  "caseVariant": "Cobalt-Ridge-4821",
+  "metadata": {
+    "hasPassword": true,
+    "tokenCount": 18,
+    "result": "timeout"
+  }
+}

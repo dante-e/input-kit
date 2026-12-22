@@ -1,0 +1,6 @@
+2026-12-20T14:22:01Z INFO checkout started order=ORD-9042 email=maya.lin@example.com
+2026-12-20T14:22:02Z WARN upstream {"password":"cobalt-ridge-4821","hasPassword":true,"status":502} retrying
+2026-12-20T14:22:03Z ERROR payload {"api\u004bey":"oak-k\"ey\\99","pin":4815,"tokenCount":12}
+2026-12-20T14:22:04Z INFO cache miss Cobalt-Ridge-4821 followed by cobalt-ridge-4821
+2026-12-20T14:22:05Z INFO fallback AUTH_PASSWORD=ambervault-914 tag=xvelvet-pinez
+2026-12-20T14:22:06Z INFO status=200 qty=3 price=$19.99 version=v2.4.1 err=ERR_TIMEOUT
