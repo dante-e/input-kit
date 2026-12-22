@@ -286,8 +286,7 @@ export class InputPaneComponent {
       try {
         const text = await readText.call(navigator.clipboard);
         if (text.length > 0) {
-          this.store.pasteText(text, 'replace-if-empty-else-add');
-          this.store.setMobileTab('input');
+          this.store.pasteFromClipboard(text);
           return;
         }
       } catch {

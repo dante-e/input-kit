@@ -44,6 +44,7 @@ export function countUnreviewed(summary: PipelineSummary): number {
 export interface FooterCallbacks {
   onToggleSummary: () => void;
   onOpenFilters: () => void;
+  onPasteReply: () => void;
 }
 
 export class FooterComponent {
@@ -53,6 +54,7 @@ export class FooterComponent {
   private readonly summaryBtn: HTMLButtonElement;
   private readonly undoBtn: HTMLButtonElement;
   private readonly restoreBtn: HTMLButtonElement;
+  private readonly replyBtn: HTMLButtonElement;
   private readonly filtersBtn: HTMLButtonElement;
   private readonly metaEl: HTMLElement;
 
@@ -93,6 +95,15 @@ export class FooterComponent {
     // Right: Filters + byte delta + ? + mobile Copy slot
     const right = createElement('div', 'footer-right');
 
+    this.replyBtn = createElement('button', 'btn btn-xs btn-ghost footer-reply-btn', 'Paste reply');
+    this.replyBtn.type = 'button';
+    this.replyBtn.hidden = true;
+    this.replyBtn.title = 'Turn the labels in a reply back into your values';
+    this.replyBtn.dataset.testid = 'paste-reply-btn';
+    this.replyBtn.addEventListener('click', () => {
+      callbacks.onPasteReply();
+    });
+
     this.filtersBtn = createElement('button', 'btn btn-xs btn-ghost', 'Filters');
     this.filtersBtn.type = 'button';
     this.filtersBtn.dataset.testid = 'more-filters-btn';
@@ -115,7 +126,7 @@ export class FooterComponent {
     this.copySlot = createElement('div', 'footer-copy-slot');
     this.copySlot.hidden = true;
 
-    right.append(this.filtersBtn, this.metaEl, guideBtn, this.copySlot);
+    right.append(this.replyBtn, this.filtersBtn, this.metaEl, guideBtn, this.copySlot);
     footer.append(left, right);
     this.element = footer;
   }
@@ -192,6 +203,8 @@ export class FooterComponent {
     } else {
       this.restoreBtn.hidden = true;
     }
+
+    this.replyBtn.hidden = Object.keys(state.replacementMap.originals ?? {}).length === 0;
 
     // Filters button active indicator
     this.filtersBtn.classList.toggle(

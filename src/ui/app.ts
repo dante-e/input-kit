@@ -4,6 +4,7 @@ import { GuideModalComponent } from './guide-modal.ts';
 import { HeaderComponent } from './header.ts';
 import { InputPaneComponent } from './input-pane.ts';
 import { OutputPaneComponent } from './output-pane.ts';
+import { ReplyModalComponent } from './reply-modal.ts';
 import { ReviewBarComponent } from './review-bar.ts';
 
 function createElement<K extends keyof HTMLElementTagNameMap>(
@@ -62,6 +63,7 @@ export class InputKitApp {
   private readonly reviewBar: ReviewBarComponent;
   private readonly footer: FooterComponent;
   private readonly guideModal: GuideModalComponent;
+  private readonly replyModal: ReplyModalComponent;
   private readonly workspaceEl: HTMLElement;
   private readonly splitterEl: HTMLElement;
   private readonly mobileInputBtn: HTMLButtonElement;
@@ -92,7 +94,13 @@ export class InputKitApp {
 
     this.inputPane = new InputPaneComponent(store);
 
-    this.header = new HeaderComponent(store);
+    this.replyModal = new ReplyModalComponent(store);
+
+    this.header = new HeaderComponent(store, {
+      onPasteReply: () => {
+        void this.replyModal.pasteReply();
+      },
+    });
 
     this.outputPane = new OutputPaneComponent(store, {
       onToggleCustomRules: () => {
@@ -109,6 +117,9 @@ export class InputKitApp {
       },
       onOpenFilters: () => {
         this.reviewBar.toggleFilters();
+      },
+      onPasteReply: () => {
+        void this.replyModal.pasteReply();
       },
     });
 
@@ -214,6 +225,7 @@ export class InputKitApp {
       this.reviewBar.element,
       this.footer.element,
       this.guideModal.element,
+      this.replyModal.element,
       this.dropOverlayEl,
     );
 
@@ -243,8 +255,11 @@ export class InputKitApp {
         return;
       }
       event.preventDefault();
-      this.store.pasteText(text, 'replace-if-empty-else-add');
-      this.store.setMobileTab('input');
+      if (this.store.getState().reply !== null) {
+        this.store.setReply(text);
+        return;
+      }
+      this.store.pasteFromClipboard(text);
     };
 
     // Global Escape precedence: guide modal -> more menu -> floating popover
@@ -253,6 +268,11 @@ export class InputKitApp {
         return;
       }
       const state = this.store.getState();
+      if (state.reply !== null) {
+        event.preventDefault();
+        this.store.setReply(null);
+        return;
+      }
       if (state.showGuideModal) {
         event.preventDefault();
         this.store.setShowGuideModal(false);
@@ -355,6 +375,7 @@ export class InputKitApp {
     this.reviewBar.update(state);
     this.footer.update(state);
     this.guideModal.update(state);
+    this.replyModal.update(state);
   }
 
   destroy(): void {
@@ -374,5 +395,6 @@ export class InputKitApp {
     this.outputPane.destroy();
     this.footer.destroy();
     this.guideModal.destroy();
+    this.replyModal.destroy();
   }
 }

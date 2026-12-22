@@ -1,3 +1,4 @@
+import { stripAnsiForScan } from './cleanup.ts';
 import type {
   DecisionAction,
   FindingCategory,
@@ -29,6 +30,7 @@ export function createEmptyReplacementMap(): ReplacementMapState {
   return {
     entries: {},
     nextIndex: {},
+    originals: {},
   };
 }
 
@@ -409,6 +411,16 @@ export function collectLiteralPlaceholderCollisions(sources: SourceItem[]): Set<
   return collisions;
 }
 
+/** The exact text that a mask replaces. An overlap can make it longer than `matchValue`. */
+function maskedText(finding: RawFinding, source: SourceItem | undefined): string {
+  if (finding.jsonInfo) {
+    const { start, end } = effectiveSpan(finding);
+    return finding.jsonInfo.decodedValue.slice(start, end);
+  }
+  const text = source?.[finding.target].slice(finding.start, finding.end) ?? finding.matchValue;
+  return stripAnsiForScan(text)?.text ?? text;
+}
+
 export function assignReplacementLabels(params: {
   findings: RawFinding[];
   sources: SourceItem[];
@@ -423,7 +435,11 @@ export function assignReplacementLabels(params: {
   const nextMap: ReplacementMapState = {
     entries: { ...existingMap.entries },
     nextIndex: { ...existingMap.nextIndex },
+    originals: { ...existingMap.originals },
   };
+  const sourceById = new Map(sources.map((source) => [source.id, source]));
+  /** Value of each label in this run, or null when one label stands for two values */
+  const labelKeys = new Map<string, string | null>();
 
   const collisions = collectLiteralPlaceholderCollisions(sources);
   const usedLabels = new Set<string>();
@@ -473,6 +489,23 @@ export function assignReplacementLabels(params: {
         finding.jsonInfo &&
           (finding.jsonInfo.valueType === 'number' || finding.jsonInfo.valueType === 'boolean'),
       );
+
+      const unquoted = jsonTypeChanged || finding.quoteReplacement === true;
+      const labelKey = labelKeys.get(label);
+      if (labelKey === undefined) {
+        labelKeys.set(label, finding.lookupKey);
+        nextMap.originals![label] = {
+          value: maskedText(finding, sourceById.get(finding.sourceId)),
+          unquoted,
+        };
+      } else if (labelKey !== null && labelKey !== finding.lookupKey) {
+        // The user gave two values the same label, so it cannot be turned back.
+        labelKeys.set(label, null);
+        delete nextMap.originals![label];
+      } else if (labelKey !== null && !unquoted) {
+        // The value also occurs as text, so quotes around the label can be real.
+        nextMap.originals![label]!.unquoted = false;
+      }
 
       resolved.push({
         ...finding,

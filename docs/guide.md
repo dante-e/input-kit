@@ -46,6 +46,21 @@ Input Kit uses local rules and a small model. Both run in your browser. They che
 - A password without quotes ends at the first space. If a password contains spaces, check the text after its label.
 - When no rule matches, Input Kit displays **No matches found**. It does not display an "all safe" indicator. Always check the output before you share it.
 
+## Restore a reply
+
+The reply from your AI assistant contains labels such as `ORDER_1`. Input Kit can change them back to your values.
+
+1. Copy the output and send it to the assistant.
+2. Copy the reply.
+3. Return to the same Input Kit tab. Press `Ctrl+V` (or `Cmd+V`) outside a text field, or click **Paste reply** in the bottom bar. On a phone, **Paste reply** is in the **More** menu.
+4. Click **Copy** to copy the reply with your values.
+
+- After you copy an output, Input Kit treats pasted text that contains its labels as a reply. If the text is a new input, click **Add as input**.
+- Labels must match exactly. `ORDER_10` and `order_1` are not `ORDER_1`.
+- A label keeps its value after you rename it or remove its input. If you give two values the same label, Input Kit does not restore that label.
+- The values stay in the memory of this tab. After you click **Clear**, reload the page, or close the tab, Input Kit cannot restore them.
+- The restored text contains your real values. Do not send it back to the assistant.
+
 ## Cleanup order
 
 Input Kit applies changes in this fixed order:
@@ -95,7 +110,7 @@ For text larger than **256 KiB**, the Input and Output panes show a bounded prev
 
 ### Limitations of Clear
 
-Click **More**, then **Clear** to reset the workspace. Clear removes all inputs, matches, undo history, label maps, and notices. It also stops and resets the background worker.
+Click **More**, then **Clear** to reset the workspace. Clear removes all inputs, matches, undo history, label maps, replies, and notices. It also stops and resets the background worker.
 
 Clear cannot do these actions:
 
@@ -108,7 +123,7 @@ If you handled sensitive credentials, clear your clipboard or close this tab whe
 
 | Shortcut | Action |
 |---|---|
-| `Ctrl+V` / `Cmd+V` | Paste normally inside an editor or text field. Outside editable fields, fill an empty workspace or add a new input. |
-| `Escape` | Close the user guide, More menu, or open popover. |
+| `Ctrl+V` / `Cmd+V` | Paste normally inside an editor or text field. Outside editable fields, fill an empty workspace, add a new input, or open a reply. |
+| `Escape` | Close the reply, user guide, More menu, or open popover. |
 | `Ctrl+Z` / `Cmd+Z` | Undo text edits inside the input editor. Use **Undo** in the bottom bar to undo workspace actions. |
 | `Ctrl+C` / `Cmd+C` | Copy selected text normally. |

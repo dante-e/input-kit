@@ -2154,6 +2154,45 @@ button:disabled {
   flex-shrink: 0;
 }
 
+.reply-dialog {
+  width: min(760px, 100%);
+}
+
+.reply-text {
+  flex: 1 1 auto;
+  min-height: 240px;
+  margin: 0;
+  padding: 14px 16px;
+  border: none;
+  outline: none;
+  resize: none;
+  overflow: auto;
+  background: var(--bg-output);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-base);
+  line-height: 22px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.reply-input::placeholder {
+  color: var(--text-muted);
+}
+
+.hl-restored {
+  padding: 0 1px;
+  border-radius: var(--radius-xs);
+  background: var(--mask-bg);
+  color: var(--mask-fg);
+}
+
+.reply-status {
+  margin-right: auto;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
 /* ==========================================================================
  * Responsive Layout (< 860px) & Touch Devices
  * ========================================================================== */
@@ -2589,8 +2628,9 @@ button:disabled {
     height: 36px;
   }
 
-  /* The Input and Output switch above already names the pane. */
+  /* The switch above already names the pane, and the More menu has the other two. */
   .pane-output .pane-label,
+  .footer-reply-btn,
   .footer-guide-btn {
     display: none;
   }
@@ -2712,6 +2752,18 @@ button:disabled {
   .dropdown-item {
     min-height: 40px;
   }
+
+  .reply-dialog .modal-footer {
+    flex-wrap: wrap;
+  }
+
+  .reply-dialog .btn {
+    min-height: 34px;
+  }
+
+  .reply-status {
+    flex: 1 0 100%;
+  }
 }
 
 /* iOS Safari zooms the page when a focused field has text smaller than 16px. */
@@ -2720,6 +2772,7 @@ button:disabled {
   .editor-gutter,
   .text-input,
   .source-rename-input,
+  .reply-input,
   .fpop-input,
   .fpop-label-input {
     font-size: 16px;

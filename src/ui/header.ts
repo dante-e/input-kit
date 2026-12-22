@@ -15,6 +15,10 @@ function createElement<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
+export interface HeaderCallbacks {
+  onPasteReply: () => void;
+}
+
 export class HeaderComponent {
   readonly element: HTMLElement;
   private readonly store: WorkspaceStore;
@@ -25,7 +29,7 @@ export class HeaderComponent {
   private readonly wrapItem: HTMLButtonElement;
   private menuOpen = false;
 
-  constructor(store: WorkspaceStore) {
+  constructor(store: WorkspaceStore, callbacks: HeaderCallbacks) {
     this.store = store;
 
     const header = createElement('header', 'app-header');
@@ -69,6 +73,15 @@ export class HeaderComponent {
       this.store.loadExample();
     });
 
+    const replyItem = createElement('button', 'dropdown-item', 'Paste reply');
+    replyItem.type = 'button';
+    replyItem.setAttribute('role', 'menuitem');
+    replyItem.dataset.testid = 'menu-paste-reply';
+    replyItem.addEventListener('click', () => {
+      this.closeMenu();
+      callbacks.onPasteReply();
+    });
+
     this.wrapItem = createElement('button', 'dropdown-item', 'Wrap long lines');
     this.wrapItem.type = 'button';
     this.wrapItem.setAttribute('role', 'menuitemcheckbox');
@@ -106,7 +119,15 @@ export class HeaderComponent {
       this.store.clearWorkspace();
     });
 
-    this.menuEl.append(tryExampleItem, this.wrapItem, guideItem, sourceLink, divider, clearItem);
+    this.menuEl.append(
+      tryExampleItem,
+      replyItem,
+      this.wrapItem,
+      guideItem,
+      sourceLink,
+      divider,
+      clearItem,
+    );
     this.menuAnchor.append(this.moreBtn, this.menuEl);
 
     actions.append(this.menuAnchor);
