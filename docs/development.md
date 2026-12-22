@@ -26,3 +26,5 @@ Playwright starts a local server on port 4179. Stop any other application on por
 GitHub Actions tests and builds each push to `main` or `master`. If the checks pass, the workflow publishes `dist` to GitHub Pages.
 
 The [workflow file](../.github/workflows/deploy-pages.yml) defines the deployment steps.
+
+The tests run in the Playwright container image. When you upgrade `@playwright/test`, change the image tag in the workflow file to the same version.
