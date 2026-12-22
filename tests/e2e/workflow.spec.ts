@@ -33,7 +33,6 @@ test('the README link opens the payment example on a narrow screen', async ({ pa
   await page.goto('/#example');
   const output = page.getByTestId('output-preview');
   await expect(output).toBeVisible();
-  await output.getByText('ORD-8841', { exact: true }).first().click();
   await page.getByTestId('toggle-collapse-repeats').check();
   await waitForCopyReady(page);
   await page.getByTestId('copy-output').click();
@@ -83,13 +82,15 @@ test.describe('Input Kit core workflows', () => {
     await page.getByTestId('try-example').click();
     await waitForCopyReady(page);
 
-    // Inspect findings and mask ORD-8841
+    // Show ORD-8841 again, then mask it again
     await page.getByTestId('summary-btn').click();
     const panel = page.getByTestId('review-panel');
     await expect(panel).toBeVisible();
 
     const ordRow = panel.locator('.fpop-finding-row').filter({ hasText: 'ORD-8841' });
     await expect(ordRow).toBeVisible();
+    await ordRow.getByTestId('decision-keep').click();
+    await expect(page.getByTestId('output-preview')).toContainText('order=ORD-8841');
     await ordRow.getByTestId('decision-mask').click();
     await waitForCopyReady(page);
 

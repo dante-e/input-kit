@@ -97,8 +97,7 @@ describe('experimental ML detector (ContextNet + GBDT hybrid)', () => {
       'qzxwvkjtrgbnmp',
     ]);
     expect(mlHits('a.json', '{"customerName":"Ada Brandt","title":"Blue Shirt"}')).toEqual([
-      'Ada',
-      'Brandt',
+      'Ada Brandt',
     ]);
   });
 
@@ -129,17 +128,18 @@ describe('experimental ML detector (ContextNet + GBDT hybrid)', () => {
       replacementMap: createEmptyReplacementMap(),
       experimentalMl: true,
     };
-    const before = runPipeline(request);
-    expect(before.summary.byCategory.identifier.suggested).toBe(2);
-    expect(before.recheckFindings.map((f) => [f.snippet, f.reason])).toEqual([
-      ['ord_8841x', ML_REASON],
-    ]);
+    const masked = runPipeline(request);
+    expect(masked.outputText).not.toContain('ord_8841x');
+    expect(masked.outputText.match(/ORDER_1/g)).toHaveLength(2);
+    expect(masked.outputText).not.toContain('VALUE_');
+    expect(masked.recheckFindings).toEqual([]);
 
-    request.rules.valueDecisions[makeDecisionKey('identifier', 'ord_8841x')] = 'mask';
-    const after = runPipeline(request);
-    expect(after.outputText).not.toContain('ord_8841x');
-    expect(after.outputText.match(/ORDER_1/g)).toHaveLength(2);
-    expect(after.outputText).not.toContain('VALUE_');
+    request.rules.valueDecisions[makeDecisionKey('identifier', 'ord_8841x')] = 'keep';
+    const kept = runPipeline(request);
+    expect(kept.outputText.match(/ord_8841x/g)).toHaveLength(2);
+    expect(kept.recheckFindings.map((f) => [f.snippet, f.reason, f.keptByUser])).toEqual([
+      ['ord_8841x', ML_REASON, true],
+    ]);
   });
 
   it('assigns smart semantic labels and catches raw-context patterns (URL hosts, syslog, auth actors, JSON)', () => {
@@ -163,8 +163,7 @@ describe('experimental ML detector (ContextNet + GBDT hybrid)', () => {
     expect(byValue.get('amara')).toBe('USER');
     expect(byValue.get('004518823')).toBe('MRN');
     expect(byValue.get('hbrandt')).toBe('USER');
-    expect(byValue.get('Maria')).toBe('NAME');
-    expect(byValue.get('Lopez')).toBe('NAME');
+    expect(byValue.get('Maria Lopez')).toBe('NAME');
     expect(byValue.get('20-45-53')).toBe('BANK_CODE');
   });
 });

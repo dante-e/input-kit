@@ -9,24 +9,26 @@ test('the Copy button counts values that still need a decision', async ({ page }
   await editor.fill('email=maya@example.com');
   await expect(copy).toHaveText('Copy output');
 
-  await editor.fill('order=ORD-8841 ref=ORD-9912 email=maya@example.com');
+  // Copies of a short password can be ordinary words, so Input Kit asks about them.
+  await editor.fill('password=admin token=welcome\nopened the admin page\nwelcome back');
   await expect(copy).toHaveText('Copy · 2 unreviewed');
   await expect(copy).toBeEnabled();
   await expect(page.getByTestId('summary-btn')).toContainText('2 review');
 
   // Masking a value and keeping a value are both decisions.
-  await output.getByText('ORD-8841', { exact: true }).click();
+  await output.getByText('admin', { exact: true }).click();
   await expect(copy).toHaveText('Copy · 1 unreviewed');
-  await output.getByText('ORD-9912', { exact: true }).click();
+  await output.getByText('welcome', { exact: true }).click();
   await expect(copy).toHaveText('Copy output');
-  await output.getByText('ORDER_2', { exact: true }).click();
-  await expect(output).toContainText('ORD-9912');
+  await output.getByText('TOKEN_1', { exact: true }).last().click();
+  await expect(output).toContainText('welcome back');
   await expect(copy).toHaveText('Copy output');
 });
 
 test('the Copy button copies in one click and fits a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  await page.goto('/#example');
+  await page.goto('/');
+  await page.getByTestId('input-editor').fill(`password=admin${'\nopened the admin page'.repeat(4)}`);
   const copy = page.getByTestId('copy-output');
   await expect(copy).toHaveText('Copy · 4 unreviewed');
   const box = (await copy.boundingBox())!;

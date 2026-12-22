@@ -17,13 +17,6 @@ async function openExample(page: Page): Promise<void> {
   });
   await page.goto('/#example');
   await expect(page.getByTestId('copy-output')).toBeEnabled();
-  // Mask the order as well, whether or not that happens by default.
-  await page.getByTestId('summary-btn').click();
-  const maskAll = page.getByTestId('mask-all-btn');
-  if (await maskAll.isEnabled()) await maskAll.click();
-  await page.keyboard.press('Escape');
-  await expect(page.getByTestId('output-preview')).toContainText('ORDER_1');
-  await expect(page.getByTestId('copy-output')).toBeEnabled();
 }
 
 async function pasteOutsideFields(page: Page, text: string): Promise<void> {

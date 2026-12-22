@@ -9,7 +9,7 @@ Input Kit prepares logs, JSON responses, and code for an AI assistant. All proce
 1. Paste your first input. Press `Ctrl+V` (or `Cmd+V` on macOS) or click **Paste**. Click **Try example** to load synthetic sample data.
 2. Add more inputs if needed. Click **+** on the Input pane to add a blank tab. Click **Files** (or drag and drop UTF-8 text files) to add files.
 3. Drag tabs left or right to reorder inputs.
-4. Review the Output pane. Input Kit highlights masked labels in lavender and suggested values in gold.
+4. Review the Output pane. Input Kit masks what looks sensitive and highlights the labels in lavender. Values that need your decision stay visible in gold.
    - Click a masked label to keep the original value.
    - Click a suggested or kept value to mask it across all inputs.
 5. Select text in the Input pane and click **Mask** to mask every occurrence of that text.
@@ -21,16 +21,18 @@ Input Kit prepares logs, JSON responses, and code for an AI assistant. All proce
 
 Input Kit uses local rules and a small model. Both run in your browser. They check input text, decoded JSON strings, and input names.
 
-- **Rules** find values with a clear shape or field name, such as `DB_PASSWORD=`. Most of these are masked automatically.
-- **The model** looks at everything the rules did not match, such as an unfamiliar customer ID or a person's name. It only suggests values. It never masks them for you.
+- **Rules** find values with a clear shape or field name, such as `DB_PASSWORD=`.
+- **The model** looks at everything the rules did not match, such as an unfamiliar customer ID or a person's name. It makes mistakes. When it masks a harmless value, click the label to show the value again.
+- Input Kit masks first and does not ask, because you can [restore a reply](#restore-a-reply). It asks only when a mask is likely to be wrong.
+- In code and Markdown, the model only suggests values. It often mistakes ordinary names there, and a mask could break the code.
 - Both read logs without their ANSI color codes, so a color in the middle of a line does not hide a value.
 - To turn off the model, add `?ml=0` to the address.
 
 | Default action | Examples |
 |---|---|
-| Mask automatically | Authorization headers, credentials, passwords in URLs and commands, private key blocks, API keys, email addresses, card numbers, labeled Social Security numbers, sensitive JSON and XML fields (such as `password` and `access_token`) |
-| Suggest for review | IPv4 and IPv6 addresses, user directories, hostnames, phone numbers, structured identifiers (such as `ORD-8841`) |
-| Keep | Timestamps, HTTP status codes, quantities, prices, error codes, line numbers, version numbers |
+| Mask automatically | Authorization headers, credentials, passwords in URLs and commands, private key blocks, API keys, email addresses, card numbers, Social Security numbers, labeled Social Insurance numbers, certificate serial numbers, MAC addresses, sensitive JSON and XML fields (such as `password` and `access_token`), IPv4 and IPv6 addresses, user directories, hostnames, phone numbers, structured identifiers (such as `ORD-8841`), values that the model finds |
+| Suggest for review | Copies of a short or common password (such as `admin`), values that the model finds in code or Markdown |
+| Keep | Timestamps, HTTP status codes, addresses of this machine (such as `127.0.0.1`), quantities, prices, error codes, line numbers, version numbers |
 
 ### Labels and custom rules
 
@@ -42,7 +44,7 @@ Input Kit uses local rules and a small model. Both run in your browser. They che
 - Input Kit skips labels that already appear in your input text (for example, if `EMAIL_1` exists in the input, the first masked email becomes `EMAIL_2`).
 - Click the summary count in the bottom bar to rename any masked label (for example, change `VALUE_1` to `PORT_1`).
 - Click **+ Rule** to add a custom literal value or field name. Regular expressions are not required.
-- Overlapping masks cover their full combined range, including chains of overlaps. A user rule takes priority for the label, followed by automatic masks, then suggestions marked for masking. Ties favor longer matches, then earlier positions. Keep removes that match from coverage. Other masks still protect any shared characters.
+- Overlapping masks cover their full combined range, including chains of overlaps. A user rule takes priority for the label, followed by credentials and email addresses, then other values. Ties favor longer matches, then earlier positions. Keep removes that match from coverage. Other masks still protect any shared characters.
 - A password without quotes ends at the first space. If a password contains spaces, check the text after its label.
 - When no rule matches, Input Kit displays **No matches found**. It does not display an "all safe" indicator. Always check the output before you share it.
 

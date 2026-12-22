@@ -137,7 +137,7 @@ function createInitialState(): WorkspaceState {
 }
 
 export class WorkspaceStore {
-  /** Set from ?ml=1 in the address; off for everyone else */
+  /** On unless the address has ?ml=0 */
   experimentalMl = true;
   private state: WorkspaceState = createInitialState();
   private readonly listeners = new Set<(state: WorkspaceState) => void>();

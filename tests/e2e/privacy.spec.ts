@@ -36,6 +36,8 @@ test.describe('Input Kit privacy and security guarantees', () => {
     const ordRow = page.getByTestId('review-panel').locator('.fpop-finding-row').filter({
       hasText: 'ORD-8841',
     });
+    await ordRow.getByTestId('decision-keep').click();
+    await expect(page.getByTestId('copy-output')).toBeEnabled({ timeout: 10000 });
     await ordRow.getByTestId('decision-mask').click();
     await expect(page.getByTestId('copy-output')).toBeEnabled({ timeout: 10000 });
 
