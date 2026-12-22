@@ -59,6 +59,8 @@ export interface WorkspaceState {
   /** UI view states */
   showHighlights: boolean;
   mobileTab: 'input' | 'output';
+  /** Wrap long lines in both panes instead of scrolling sideways */
+  wrapLines: boolean;
   reviewPanelCategory: FindingCategory | 'all' | 'affected' | 'recheck' | null;
   showGuideModal: boolean;
   undoStack: UndoEntry[];
@@ -120,6 +122,7 @@ function createInitialState(): WorkspaceState {
     outputReady: false,
     showHighlights: true,
     mobileTab: 'input',
+    wrapLines: true,
     reviewPanelCategory: null,
     showGuideModal: false,
     undoStack: [],
@@ -801,8 +804,14 @@ export class WorkspaceStore {
       ...createInitialState(),
       revision: nextRevision,
       showHighlights: this.state.showHighlights,
+      wrapLines: this.state.wrapLines,
     };
     this.emit();
+  }
+
+  setWrapLines(wrapLines: boolean): void {
+    if (this.state.wrapLines === wrapLines) return;
+    this.setState({ wrapLines });
   }
 
   setCopyStatus(status: string | null): void {

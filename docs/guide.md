@@ -74,6 +74,10 @@ Input Kit parses valid JSON with an RFC 8259 scanner that records exact source p
 - Binary files and invalid UTF-8 files are skipped and reported.
 - Files such as `.env`, `.pem`, `.key`, and `id_rsa` show a warning notice.
 
+## Long lines
+
+Long lines wrap in both panes, and line numbers follow the original lines. Wrapping never changes the copied text. To scroll sideways instead, click **More**, then **Wrap long lines**.
+
 ## Large inputs and final check
 
 After Input Kit builds the output, it scans the final text (including headings) for remaining secrets. It ignores its own generated labels. It separates values you chose to keep from unresolved matches.

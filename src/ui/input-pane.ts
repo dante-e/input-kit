@@ -28,27 +28,20 @@ function truncateDisplay(text: string, maxLen: number): string {
   return `${singleLine.slice(0, maxLen - 1)}…`;
 }
 
-function countLinesFast(text: string): number {
-  let lines = 1;
-  const len = text.length;
-  for (let i = 0; i < len; i += 1) {
-    if (text.charCodeAt(i) === 0x0a) {
-      lines += 1;
-      if (lines >= MAX_GUTTER_LINES) {
-        return MAX_GUTTER_LINES;
-      }
+/** The first MAX_GUTTER_LINES lines. Later lines get no number. */
+function splitGutterLines(text: string): string[] {
+  const lines: string[] = [];
+  let pos = 0;
+  while (lines.length < MAX_GUTTER_LINES) {
+    const end = text.indexOf('\n', pos);
+    if (end === -1) {
+      lines.push(text.slice(pos));
+      break;
     }
+    lines.push(text.slice(pos, end));
+    pos = end + 1;
   }
   return lines;
-}
-
-function buildGutterText(lineCount: number): string {
-  if (lineCount <= 0) return '';
-  const parts = new Array<string>(lineCount);
-  for (let i = 0; i < lineCount; i += 1) {
-    parts[i] = String(i + 1);
-  }
-  return parts.join('\n');
 }
 
 export class InputPaneComponent {
@@ -71,7 +64,8 @@ export class InputPaneComponent {
   private lastSourceId: string | null = null;
   private lastNoticesRef: NoticeMessage[] | null = null;
   private lastBoundedKey = '';
-  private lastGutterCount = -1;
+  private gutterText = '';
+  private gutterLines: string[] = [];
   private selectedText = '';
   private lastSelectionRevision = -1;
   private pasteHintTimer: number | null = null;
@@ -178,7 +172,8 @@ export class InputPaneComponent {
     this.boundedBannerEl.hidden = true;
     this.boundedBannerEl.dataset.testid = 'input-bounded-banner';
 
-    // Editor body with synced line-number gutter
+    // Editor body with line numbers. The gutter holds an invisible copy of each line that
+    // wraps exactly like the editor, so every number stays beside the start of its line.
     const body = createElement('div', 'pane-body pane-input-body');
     const editorWrap = createElement('div', 'editor-wrap');
 
@@ -382,7 +377,7 @@ export class InputPaneComponent {
       } else if (this.textarea.value !== activeSource.content) {
         this.textarea.value = activeSource.content;
         this.syncGutter(activeSource.content);
-      } else if (this.lastGutterCount <= 0) {
+      } else {
         this.syncGutter(activeSource.content);
       }
     }
@@ -420,10 +415,32 @@ export class InputPaneComponent {
   }
 
   private syncGutter(text: string): void {
-    const count = text.length === 0 ? 0 : countLinesFast(text);
-    if (count === this.lastGutterCount) return;
-    this.lastGutterCount = count;
-    this.gutterEl.textContent = count > 0 ? buildGutterText(count) : '';
+    if (text === this.gutterText) return;
+    this.gutterText = text;
+    const prev = this.gutterLines;
+    const next = text.length === 0 ? [] : splitGutterLines(text);
+    this.gutterLines = next;
+
+    // Typing changes one line, so replace only the rows between the unchanged ends.
+    let head = 0;
+    while (head < prev.length && head < next.length && prev[head] === next[head]) head += 1;
+    let tail = 0;
+    while (
+      tail < prev.length - head &&
+      tail < next.length - head &&
+      prev[prev.length - 1 - tail] === next[next.length - 1 - tail]
+    ) {
+      tail += 1;
+    }
+
+    const rows = this.gutterEl.children;
+    for (let i = prev.length - tail - 1; i >= head; i -= 1) rows[i]!.remove();
+    const frag = document.createDocumentFragment();
+    for (let i = head; i < next.length - tail; i += 1) {
+      // A zero-width space keeps the height of an empty line.
+      frag.append(createElement('div', 'gutter-line', next[i] || '\u200b'));
+    }
+    this.gutterEl.insertBefore(frag, rows[head] ?? null);
   }
 
   private renderNotices(notices: NoticeMessage[]): void {

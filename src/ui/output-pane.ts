@@ -379,11 +379,6 @@ export class OutputPaneComponent {
       activeSources.length >= 2,
     );
 
-    if (result.outputHighlights.length === 0 && mdSpans.length === 0) {
-      this.outputPre.textContent = previewText;
-      return;
-    }
-
     this.renderAnnotatedText(
       previewText,
       result.outputHighlights,
@@ -440,7 +435,9 @@ export class OutputPaneComponent {
     }
 
     if (tokens.length === 0) {
-      this.outputPre.textContent = previewText;
+      const plain = document.createDocumentFragment();
+      plain.append(previewText);
+      this.setOutput(plain);
       return;
     }
 
@@ -590,7 +587,38 @@ export class OutputPaneComponent {
       appendPlainWithMd(cursor, limit);
     }
 
-    this.outputPre.replaceChildren(frag);
+    this.setOutput(frag);
+  }
+
+  /**
+   * Puts each line in its own block, so the rest of a wrapped line can be indented.
+   * The text stays the same, line breaks included.
+   */
+  private setOutput(content: DocumentFragment): void {
+    const out = document.createDocumentFragment();
+    let line = createElement('span', 'out-line');
+    const endLine = (): void => {
+      out.append(line);
+      line = createElement('span', 'out-line');
+    };
+    for (const node of Array.from(content.childNodes)) {
+      const text = node.textContent ?? '';
+      if (node.nodeType !== Node.TEXT_NODE) {
+        // Marks and Markdown styles
+        line.append(node);
+        if (text.endsWith('\n')) endLine();
+        continue;
+      }
+      let pos = 0;
+      for (let nl = text.indexOf('\n'); nl !== -1; nl = text.indexOf('\n', pos)) {
+        line.append(text.slice(pos, nl + 1));
+        endLine();
+        pos = nl + 1;
+      }
+      if (pos < text.length) line.append(text.slice(pos));
+    }
+    if (line.childNodes.length > 0) out.append(line);
+    this.outputPre.replaceChildren(out);
   }
 
   private async handleCopy(): Promise<void> {
