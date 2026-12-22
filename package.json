@@ -2,6 +2,7 @@
   "name": "input-kit",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Prepare logs, API responses, and code for an AI assistant.",
   "type": "module",
   "scripts": {

@@ -22,3 +22,7 @@ To find the path of a value in a JSON response, use [JSON Grid](https://github.c
 Your browser processes the inputs locally. For large inputs, the browser can load a worker script from the Input Kit site. Input Kit does not send your inputs to a server.
 
 Check the output before you share it. **Clear** removes the inputs from the workspace. It does not erase the clipboard. Some data can remain in memory.
+
+## License
+
+Input Kit is licensed under the MIT License. See [LICENSE](LICENSE) for the full text.
