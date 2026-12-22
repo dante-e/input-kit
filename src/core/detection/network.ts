@@ -25,7 +25,8 @@ function isEmailLocalChar(ch: number): boolean {
     ch === 95 || // _
     ch === 37 || // %
     ch === 43 || // +
-    ch === 45 // -
+    ch === 45 || // -
+    (ch >= 0xc0 && ch <= 0x24f) // accented Latin letters: müller@
   );
 }
 
@@ -37,6 +38,29 @@ function isEmailDomainChar(ch: number): boolean {
     ch === 46 || // .
     ch === 45 // -
   );
+}
+
+const ENCODED_EMAIL_RE =
+  /(?<![A-Za-z0-9._%+-])([A-Za-z0-9._+-]{1,64})%40([A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){0,8}\.[A-Za-z]{2,24})(?![A-Za-z0-9-])/gi;
+
+/** An email in a URL: ?email=maya%40example.com. It gets the same label as maya@example.com. */
+export function scanEncodedEmails(text: string, out: TextSpanMatch[]): void {
+  if (!text.includes('%40')) return;
+  ENCODED_EMAIL_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = ENCODED_EMAIL_RE.exec(text)) !== null) {
+    out.push({
+      start: m.index,
+      end: m.index + m[0].length,
+      category: 'email',
+      severity: 'mask',
+      reason: 'URL-encoded email address detected',
+      matchValue: m[0],
+      lookupKey: normalizeLookupKey('email', `${m[1]}@${m[2]}`),
+      labelPrefix: 'EMAIL',
+      userDefined: false,
+    });
+  }
 }
 
 export function scanEmails(text: string, out: TextSpanMatch[]): void {

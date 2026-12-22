@@ -1,5 +1,12 @@
 import type { CustomFieldRule } from '../types.ts';
-import { COOKIE_ATTR_NAMES, getSensitiveKeyPrefix, sensitiveAssignmentKey } from './rules.ts';
+import {
+  COOKIE_ATTR_NAMES,
+  getSensitiveKeyPrefix,
+  isSensitiveJsonKey,
+  isTypedSecretKey,
+  isWeakPasswordKey,
+  sensitiveAssignmentKey,
+} from './rules.ts';
 import {
   NON_SECRET_KV_LITERALS,
   PLACEHOLDER_TOKEN_RE,
@@ -18,11 +25,26 @@ const X_API_KEY_HEADER_RE =
   /\bx-api-key[ \t]*:[ \t]*["']?([^\s"',;<>\]}\r\n]+)/gi;
 const COOKIE_HEADER_RE =
   /\b(set-cookie|cookie)[ \t]*:[ \t]*([^\r\n]+)/gi;
-const URL_CREDENTIAL_RE =
-  /\b[a-zA-Z][a-zA-Z0-9+.-]{1,15}:\/\/([^\s/:@?#"'<>]+:[^\s/@?#"'<>]+)@/g;
+const BEARER_RE = /\bBearer[ \t]+([A-Za-z0-9._~+/=-]{16,2048})/gi;
+const URL_SCHEME_RE = /\b([a-zA-Z][a-zA-Z0-9+.-]{1,15}):\/\//g;
+const URL_HOST_RE = /[A-Za-z0-9.\-[\]:]+(?=[/?#\s"'<>`,;)\]}\\]|$)/y;
+const MAX_URL_CREDENTIAL = 512;
 
+// The key may be quoted or in brackets, as in 'key': , \"key\": , "key" => , and [key] =>
 const KV_ASSIGNMENT_RE =
-  /(?<![A-Za-z0-9_.-])([A-Za-z][A-Za-z0-9_-]{1,63})[ \t]*([:=])[ \t]*/g;
+  /(?<![A-Za-z0-9_.-])([A-Za-z][A-Za-z0-9_-]{1,63})(\\*["'`]|\])?[ \t]*(=>|[:=])[ \t]*/g;
+const XML_FIELD_RE =
+  /<([A-Za-z][\w:.-]{0,63})(?:[ \t][^<>\r\n]{0,200})?>([^<>\r\n]{1,1024})<\/\1>/g;
+const CLI_FLAG_RE =
+  /(?<![\w-])--([a-zA-Z][a-zA-Z0-9-]{1,40})(?:=|[ \t]+)(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"'`]+))/g;
+const DB_CLIENT_PASSWORD_RE = /\b(?:mysql|mysqldump|mysqladmin|mariadb)\b[^\r\n|;]{0,200}?[ \t]-p([^\s"'-][^\s"']*)/g;
+const CURL_USER_RE = /\bcurl\b[^\r\n|;]{0,400}?[ \t](?:-u|--user)[ \t]*["']?([^\s"':]+:[^\s"']+)/g;
+
+/** Words that start an expression in code, as in `password = await prompt()`. */
+const CODE_WORDS = new Set([
+  'await', 'new', 'this', 'self', 'function', 'async', 'typeof', 'return', 'require',
+  'yield', 'str', 'bytes', 'optional', 'readonly', 'const', 'let', 'var',
+]);
 
 const API_KEY_PATTERNS: ReadonlyArray<{
   marker: string;
@@ -84,12 +106,69 @@ const API_KEY_PATTERNS: ReadonlyArray<{
     labelPrefix: 'TOKEN',
     reason: 'JWT token format detected',
   },
+  {
+    marker: 'npm_',
+    re: /(?<![A-Za-z0-9_-])npm_[A-Za-z0-9]{36}(?![A-Za-z0-9_-])/g,
+    labelPrefix: 'TOKEN',
+    reason: 'npm access token detected',
+  },
+  {
+    marker: 'hf_',
+    re: /(?<![A-Za-z0-9_-])hf_[A-Za-z0-9]{30,64}(?![A-Za-z0-9_-])/g,
+    labelPrefix: 'TOKEN',
+    reason: 'Hugging Face token detected',
+  },
+  {
+    marker: 'whsec_',
+    re: /(?<![A-Za-z0-9_-])whsec_[A-Za-z0-9+/=]{24,128}(?![A-Za-z0-9_-])/g,
+    labelPrefix: 'SECRET',
+    reason: 'Webhook signing secret detected',
+  },
+  {
+    marker: 'hooks.slack.com/',
+    re: /(?<=hooks\.slack\.com\/(?:services|workflows|triggers)\/)[A-Za-z0-9/_-]{16,200}/g,
+    labelPrefix: 'SECRET',
+    reason: 'Slack webhook path detected',
+  },
+  {
+    marker: '/api/webhooks/',
+    re: /(?<=discord(?:app)?\.com\/api\/webhooks\/)\d{15,22}\/[A-Za-z0-9_-]{20,200}/g,
+    labelPrefix: 'SECRET',
+    reason: 'Discord webhook path detected',
+  },
 ];
+
+/** The body of a key whose END line was cut off, on real lines or after a written \\n. */
+const PRIVATE_KEY_BODY_RE =
+  /(?:(?:\r?\n|\\r|\\n)+[ \t]*(?:(?:Proc-Type|DEK-Info|Version|Comment):[^\r\n\\]*|[A-Za-z0-9+/=]{8,}))+/y;
 
 export function scanPrivateKeys(text: string, out: TextSpanMatch[]): void {
   if (!text.includes(PRIVATE_KEY_BEGIN_MARKER)) return;
 
   const missingEndMarkers = new Set<string>();
+  const pushKey = (start: number, end: number, reason: string): void => {
+    const value = text.slice(start, end);
+    out.push({
+      start,
+      end,
+      category: 'private_key',
+      severity: 'mask',
+      reason,
+      matchValue: value,
+      lookupKey: normalizeLookupKey('private_key', value),
+      labelPrefix: 'PRIVATE_KEY',
+      userDefined: false,
+    });
+  };
+  /** Without an END line, mask the lines that look like key data. */
+  const pushTruncated = (start: number, headerEnd: number, keyType: string): number => {
+    PRIVATE_KEY_BODY_RE.lastIndex = headerEnd;
+    const body = PRIVATE_KEY_BODY_RE.exec(text);
+    if (!body) return headerEnd;
+    const end = headerEnd + body[0].length;
+    pushKey(start, end, `Private key block (${keyType}) without an end line detected`);
+    return end;
+  };
   let pos = 0;
 
   while (pos < text.length) {
@@ -108,31 +187,52 @@ export function scanPrivateKeys(text: string, out: TextSpanMatch[]): void {
     const endMarker = `-----END ${keyType}-----`;
 
     if (missingEndMarkers.has(endMarker)) {
-      pos = headerEnd;
+      pos = pushTruncated(start, headerEnd, keyType);
       continue;
     }
 
     const endIdx = text.indexOf(endMarker, headerEnd);
     if (endIdx === -1) {
       missingEndMarkers.add(endMarker);
-      pos = headerEnd;
+      pos = pushTruncated(start, headerEnd, keyType);
       continue;
     }
 
     const end = endIdx + endMarker.length;
-    const value = text.slice(start, end);
-    out.push({
-      start,
-      end,
-      category: 'private_key',
-      severity: 'mask',
-      reason: `Private key block (${keyType}) detected`,
-      matchValue: value,
-      lookupKey: normalizeLookupKey('private_key', value),
-      labelPrefix: 'PRIVATE_KEY',
-      userDefined: false,
-    });
+    pushKey(start, end, `Private key block (${keyType}) detected`);
     pos = end;
+  }
+}
+
+function pushCredential(
+  out: TextSpanMatch[],
+  start: number,
+  value: string,
+  labelPrefix: string,
+  reason: string,
+): void {
+  if (value.length === 0 || PLACEHOLDER_TOKEN_RE.test(value)) return;
+  out.push({
+    start,
+    end: start + value.length,
+    category: 'credential',
+    severity: 'mask',
+    reason,
+    matchValue: value,
+    lookupKey: normalizeLookupKey('credential', value),
+    labelPrefix,
+    userDefined: false,
+  });
+}
+
+/** A bearer token outside a header line, as in a log message or a JSON header list. */
+export function scanBearerTokens(text: string, out: TextSpanMatch[]): void {
+  BEARER_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = BEARER_RE.exec(text)) !== null) {
+    const token = m[1]!;
+    if (!/\d/.test(token)) continue;
+    pushCredential(out, m.index + m[0].length - token.length, token, 'CREDENTIAL', 'Bearer token detected');
   }
 }
 
@@ -167,8 +267,10 @@ export function scanAuthHeaders(text: string, out: TextSpanMatch[]): void {
       const schemeMatch = /^(bearer|basic|token|digest)[ \t]+([^\s"',;<>\]}]+)/i.exec(trimmedRight);
       if (schemeMatch && schemeMatch[2]) {
         const token = schemeMatch[2];
+        // Already masked: "Bearer CREDENTIAL_1" in the output is not a leftover.
+        if (PLACEHOLDER_TOKEN_RE.test(token)) continue;
         const rest = trimmedRight.slice(schemeMatch[0].length).trim();
-        if (rest.length === 0 && !PLACEHOLDER_TOKEN_RE.test(token)) {
+        if (rest.length === 0) {
           const tokenStart = valStart + schemeMatch[0].length - token.length;
           const tokenEnd = tokenStart + token.length;
           const scheme = (schemeMatch[1] ?? '').toLowerCase();
@@ -267,27 +369,82 @@ export function scanAuthHeaders(text: string, out: TextSpanMatch[]): void {
   }
 }
 
+/**
+ * Finds `user:password@` in a URL. People paste passwords without encoding them, so
+ * the password may contain `@`, and for databases also `/`, `?` or `#`.
+ */
 export function scanUrlCredentials(text: string, out: TextSpanMatch[]): void {
   if (!text.includes('://') || !text.includes('@')) return;
-  URL_CREDENTIAL_RE.lastIndex = 0;
+  URL_SCHEME_RE.lastIndex = 0;
   let m: RegExpExecArray | null;
-  while ((m = URL_CREDENTIAL_RE.exec(text)) !== null) {
-    const creds = m[1];
-    if (!creds) continue;
-    const start = m.index + m[0].length - creds.length - 1;
-    const end = start + creds.length;
-    out.push({
-      start,
-      end,
-      category: 'credential',
-      severity: 'mask',
-      reason: 'Embedded credentials in URL detected',
-      matchValue: creds,
-      lookupKey: normalizeLookupKey('credential', creds),
-      labelPrefix: 'CREDENTIAL',
-      userDefined: false,
-    });
+  while ((m = URL_SCHEME_RE.exec(text)) !== null) {
+    const start = m.index + m[0].length;
+    const tail = text.slice(start, start + MAX_URL_CREDENTIAL);
+    const token = /^[^\s"'<>`]*/.exec(tail)![0];
+    const authority = /^[^/?#]*/.exec(token)![0];
+    let at = lastAtBeforeHost(authority, token);
+    if (at === -1 && !authority.includes('@') && !/^https?$/i.test(m[1]!)) {
+      // host:5432/db?owner=a@b.com has a port, not a password
+      if (!/^[^:]*:\d+$/.test(authority)) at = lastAtBeforeHost(token, token);
+    }
+    if (at === -1) continue;
+    const creds = token.slice(0, at);
+    const colon = creds.indexOf(':');
+    if (colon === -1 || colon === creds.length - 1) continue;
+    pushCredential(out, start, creds, 'CREDENTIAL', 'Embedded credentials in URL detected');
   }
+}
+
+/** The last `@` in `part` that is followed by something shaped like a host. */
+function lastAtBeforeHost(part: string, token: string): number {
+  for (let at = part.lastIndexOf('@'); at > 0; at = part.lastIndexOf('@', at - 1)) {
+    URL_HOST_RE.lastIndex = at + 1;
+    if (URL_HOST_RE.test(token)) return at;
+  }
+  return -1;
+}
+
+const NEXT_FIELD_RE = /[ \t]*(?:["']?[A-Za-z_][\w.[\]-]{0,63}["']?|[A-Z]\w*(?: [A-Z]\w*){1,3})[ \t]*(?:=|:(?!\/\/))/y;
+const MAX_TYPED_VALUE = 256;
+const OPENER: Record<string, string> = { ')': '(', ']': '[', '}': '{', '>': '<' };
+
+function countChar(text: string, ch: string, from: number, to: number): number {
+  let n = 0;
+  for (let i = from; i < to; i++) if (text[i] === ch) n++;
+  return n;
+}
+
+/**
+ * Decides whether the punctuation at `pos` ends a typed password or belongs to it.
+ * Stopping too early masks half of the password and leaves the rest in the output,
+ * so this only stops where the text around it shows a real boundary.
+ */
+function isValueBoundary(text: string, valStart: number, pos: number): boolean {
+  if (pos - valStart > MAX_TYPED_VALUE) return true;
+  const ch = text[pos]!;
+  const next = text[pos + 1];
+  const atEnd = next === undefined || next <= ' ';
+  const nextIsField = (): boolean => {
+    NEXT_FIELD_RE.lastIndex = pos + 1;
+    return NEXT_FIELD_RE.test(text);
+  };
+  // Look back a fixed distance, because some logs are one very long line.
+  const windowStart = Math.max(0, valStart - MAX_TYPED_VALUE);
+  const lineStart = windowStart + text.slice(windowStart, valStart).lastIndexOf('\n') + 1;
+
+  if (ch === '&') {
+    // In a query string every & separates fields.
+    const before = text.slice(lineStart, valStart);
+    return atEnd || /[?&][\w.[\]-]*=$/.test(before) || nextIsField();
+  }
+  if (ch === ';' || ch === ',') return atEnd || /["')\]}]/.test(next!) || nextIsField();
+  if (ch === '<') return next !== undefined && /[A-Za-z/!]/.test(next);
+  if (ch === '"' || ch === "'") {
+    return atEnd || /[,;)\]}>]/.test(next!) || countChar(text, ch, lineStart, valStart) % 2 === 1;
+  }
+  const opener = OPENER[ch]!;
+  if (countChar(text, opener, valStart, pos) > countChar(text, ch, valStart, pos)) return false;
+  return countChar(text, opener, lineStart, valStart) > countChar(text, ch, lineStart, valStart);
 }
 
 function extractAssignedValue(
@@ -295,6 +452,7 @@ function extractAssignedValue(
   start: number,
   separator: string,
   isCustomField: boolean,
+  isTyped: boolean,
 ): {
   valStart: number;
   valEnd: number;
@@ -302,6 +460,15 @@ function extractAssignedValue(
 } | null {
   if (start >= text.length) return null;
   const first = text[start];
+  // JSON inside a string: \"password\": \"value\"
+  const escapedQuote = first === '\\' ? /^\\+["']/.exec(text.slice(start, start + 16))?.[0] : undefined;
+  if (escapedQuote) {
+    const valStart = start + escapedQuote.length;
+    const close = text.indexOf(escapedQuote, valStart);
+    const value = close === -1 ? '' : text.slice(valStart, close);
+    if (value.length === 0 || /[\r\n]/.test(value)) return null;
+    return { valStart, valEnd: close, value };
+  }
   if (first === '"' || first === "'") {
     const quote = first;
     let i = start + 1;
@@ -338,7 +505,7 @@ function extractAssignedValue(
       ch === 62 || // >
       ch === 60 // <
     ) {
-      break;
+      if (ch <= 32 || !isTyped || isValueBoundary(text, start, end)) break;
     }
     end += 1;
   }
@@ -347,7 +514,12 @@ function extractAssignedValue(
   const value = text.slice(start, end);
   // Avoid matching code annotations or obvious non-secret literals
   const lower = value.toLowerCase();
-  if (!isCustomField && NON_SECRET_KV_LITERALS.has(lower)) return null;
+  if (!isCustomField) {
+    const word = lower.replace(/[)\]}>;,&:]+$/, '');
+    if (NON_SECRET_KV_LITERALS.has(word) || CODE_WORDS.has(word)) return null;
+    // `password: {` opens a block
+    if (/^[^A-Za-z0-9]{1,2}$/.test(value)) return null;
+  }
   if (isCustomField && (lower === 'null' || lower === 'undefined')) return null;
   if (separator === ':' && (value.startsWith('//') || value.startsWith('='))) return null;
   if (!isCustomField && (value.startsWith('process.env.') || value.startsWith('os.environ'))) return null;
@@ -366,8 +538,14 @@ export function scanKeyValueAssignments(
   let m: RegExpExecArray | null;
   while ((m = KV_ASSIGNMENT_RE.exec(text)) !== null) {
     const rawKey = m[1];
-    const separator = m[2];
+    const keyClose = m[2];
+    const separator = m[3];
     if (!rawKey || !separator) continue;
+    // `token => fetch(token)` is a function. A quoted key or a :symbol is a field.
+    if (separator === '=>' && !keyClose && text[m.index - 1] !== ':') continue;
+    // "key": value is JSON, which has its own scanner. arr[key] = value is code.
+    if (separator === ':' && (keyClose === '"' || keyClose === ']')) continue;
+    if (separator === '=' && keyClose === ']') continue;
 
     // Avoid treating trailing part of a URL or header line as duplicate kv
     const normKey = normalizeFieldKey(rawKey);
@@ -378,11 +556,14 @@ export function scanKeyValueAssignments(
     // For colon separator, require a space after `:` or quote after `:`? Actually `password:foo` is valid in logs/YAML
     // but avoid matching inside `http://` or timestamps
     const valuePos = m.index + m[0].length;
-    const extracted = extractAssignedValue(text, valuePos, separator, customRule !== undefined);
+    const isTyped = !customRule && isTypedSecretKey(sensitiveKey!);
+    const extracted = extractAssignedValue(text, valuePos, separator, customRule !== undefined, isTyped);
     if (!extracted) continue;
 
     const { valStart, valEnd, value } = extracted;
     if (PLACEHOLDER_TOKEN_RE.test(value)) continue;
+    // pass=12 is a test count and pass: src/a.test.ts is a file. Leave those to the model.
+    if (!customRule && isWeakPasswordKey(rawKey) && !/^(?=.*\d)(?=.*[A-Za-z])[^/]{6,}$/.test(value)) continue;
 
     if (customRule) {
       const labelPrefix = sanitizeLabelPrefix(customRule.labelPrefix, 'FIELD');
@@ -410,6 +591,47 @@ export function scanKeyValueAssignments(
         labelPrefix,
         userDefined: false,
       });
+    }
+  }
+}
+
+/** <password>value</password> */
+export function scanXmlFields(text: string, out: TextSpanMatch[]): void {
+  if (!text.includes('</')) return;
+  XML_FIELD_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = XML_FIELD_RE.exec(text)) !== null) {
+    const key = m[1]!.slice(m[1]!.lastIndexOf(':') + 1);
+    if (!isSensitiveJsonKey(key)) continue;
+    const raw = m[2]!;
+    const value = raw.trim();
+    const start = m.index + m[0].length - m[1]!.length - 3 - raw.length + raw.indexOf(value);
+    pushCredential(out, start, value, getSensitiveKeyPrefix(key), `Sensitive XML field "${key}" detected`);
+  }
+}
+
+/** Passwords on a command line: --password value, mysql -pvalue, curl -u user:value */
+export function scanCommandLineSecrets(text: string, out: TextSpanMatch[]): void {
+  if (!text.includes('-')) return;
+  let m: RegExpExecArray | null;
+  CLI_FLAG_RE.lastIndex = 0;
+  while ((m = CLI_FLAG_RE.exec(text)) !== null) {
+    const flag = m[1]!;
+    const key = sensitiveAssignmentKey(flag, normalizeFieldKey(flag));
+    if (!key) continue;
+    const quoted = m[2] ?? m[3];
+    const value = quoted ?? m[4]!;
+    // Skip the next flag, a variable, <a placeholder>, and prose such as "use --password to log in".
+    if (quoted === undefined && (/^[-$<[{%]/.test(value) || /^[a-z]+[.,;:]?$/i.test(value))) continue;
+    const start = m.index + m[0].length - value.length - (quoted === undefined ? 0 : 1);
+    pushCredential(out, start, value, getSensitiveKeyPrefix(key), `Command-line --${flag} value detected`);
+  }
+  for (const [re, label] of [[DB_CLIENT_PASSWORD_RE, 'PASSWORD'], [CURL_USER_RE, 'CREDENTIAL']] as const) {
+    re.lastIndex = 0;
+    while ((m = re.exec(text)) !== null) {
+      const value = m[1]!;
+      if (value.startsWith('$')) continue;
+      pushCredential(out, m.index + m[0].length - value.length, value, label, 'Command-line password detected');
     }
   }
 }
