@@ -15,7 +15,7 @@ Input Kit prepares logs, JSON responses, and code for an AI assistant. All proce
 5. Select text in the Input pane and click **Mask** to mask every occurrence of that text.
 6. Toggle cleanup options as needed (**Repeats**, **ANSI**, **Compact**, or **Filters**).
 7. When you have two or more inputs, select **MD** (Markdown) or **TXT** (Plain text).
-8. Click **Copy output** to copy the complete output text.
+8. Click **Copy output** to copy the complete output text. If suggested values are still visible, the button shows how many, for example **Copy · 4 unreviewed**. It still copies in one click. Mask or keep a value to remove it from the count.
 
 ## Masking rules
 
