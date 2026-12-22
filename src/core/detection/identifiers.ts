@@ -137,3 +137,63 @@ export function scanIdentifiers(text: string, out: TextSpanMatch[]): void {
     });
   }
 }
+
+const CARD_RE = /(?<![A-Za-z0-9_.+-])(?:\d{4}([ -])\d{4}\1\d{4}\1\d{1,4}|\d{4}([ -])\d{6}\2\d{4,5}|\d{13,19})(?![A-Za-z0-9_-]|\.\d)/g;
+/** Visa, Mastercard, American Express, Discover, JCB, Diners Club */
+const CARD_ISSUER_RE =
+  /^(?:4(?:\d{12}|\d{15}|\d{18})|(?:5[1-5]\d\d|222[1-9]|22[3-9]\d|2[3-6]\d\d|27[01]\d|2720)\d{12}|3[47]\d{13}|6(?:011|4[4-9]\d|5\d\d)\d{12}|35\d{14}|3(?:0[0-5]|[689]\d)\d{11})$/;
+
+function passesLuhn(digits: string): boolean {
+  let sum = 0;
+  for (let i = 0; i < digits.length; i++) {
+    let d = digits.charCodeAt(digits.length - 1 - i) - 48;
+    if (i % 2 === 1) d = d > 4 ? d * 2 - 9 : d * 2;
+    sum += d;
+  }
+  return sum % 10 === 0;
+}
+
+/** Card numbers: a known issuer, the right length, and a valid check digit. */
+export function scanCardNumbers(text: string, out: TextSpanMatch[]): void {
+  CARD_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = CARD_RE.exec(text)) !== null) {
+    const value = m[0];
+    const digits = value.replace(/\D/g, '');
+    if (!CARD_ISSUER_RE.test(digits) || !passesLuhn(digits)) continue;
+    out.push({
+      start: m.index,
+      end: m.index + value.length,
+      category: 'identifier',
+      severity: 'mask',
+      reason: 'Card number detected',
+      matchValue: value,
+      // The same card with and without spaces gets one label.
+      lookupKey: digits,
+      labelPrefix: 'CARD',
+      userDefined: false,
+    });
+  }
+}
+
+const SSN_RE = /(?<![A-Za-z0-9_.-])(?!000|666|9)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?![A-Za-z0-9_-])/g;
+
+/** US Social Security numbers. Masked beside a label that says so, suggested otherwise. */
+export function scanSsns(text: string, out: TextSpanMatch[]): void {
+  SSN_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = SSN_RE.exec(text)) !== null) {
+    const labeled = /ssn|social.?security/i.test(text.slice(Math.max(0, m.index - 32), m.index));
+    out.push({
+      start: m.index,
+      end: m.index + m[0].length,
+      category: 'identifier',
+      severity: labeled ? 'mask' : 'suggest',
+      reason: 'Social Security number format detected',
+      matchValue: m[0],
+      lookupKey: normalizeLookupKey('identifier', m[0]),
+      labelPrefix: 'SSN',
+      userDefined: false,
+    });
+  }
+}
