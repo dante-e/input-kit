@@ -185,9 +185,9 @@ test.describe('Input Kit core workflows', () => {
     await maskBtn.click();
     await waitForCopyReady(page);
 
-    const afterLiteral = await page.getByTestId('output-preview').textContent();
-    expect(afterLiteral).not.toContain('ACME-99');
-    expect(afterLiteral).toContain('VALUE_1');
+    const outputPreview = page.getByTestId('output-preview');
+    await expect(outputPreview).toContainText('VALUE_1');
+    await expect(outputPreview).not.toContainText('ACME-99');
 
     // Add a custom field rule without regex
     await page.getByTestId('add-mask-rule-btn').click();
@@ -196,20 +196,19 @@ test.describe('Input Kit core workflows', () => {
     await page.getByTestId('add-custom-field-btn').click();
     await waitForCopyReady(page);
 
-    const afterField = await page.getByTestId('output-preview').textContent();
-    expect(afterField).not.toContain('topsecret1');
-    expect(afterField).toContain('TENANT_1');
+    await expect(outputPreview).toContainText('TENANT_1');
+    await expect(outputPreview).not.toContainText('topsecret1');
 
     // Direct 1-click toggle: clicking masked VALUE_1 immediately restores ACME-99; clicking kept ACME-99 re-masks it
-    const valueToken = page.getByTestId('output-preview').locator('mark.hl-masked', { hasText: 'VALUE_1' }).first();
+    const valueToken = outputPreview.locator('mark.hl-masked', { hasText: 'VALUE_1' }).first();
     await valueToken.click();
     await waitForCopyReady(page);
-    expect(await page.getByTestId('output-preview').textContent()).toContain('ACME-99');
+    await expect(outputPreview).toContainText('ACME-99');
 
-    const keptToken = page.getByTestId('output-preview').locator('mark.hl-kept', { hasText: 'ACME-99' }).first();
+    const keptToken = outputPreview.locator('mark.hl-kept', { hasText: 'ACME-99' }).first();
     await keptToken.click();
     await waitForCopyReady(page);
-    expect(await page.getByTestId('output-preview').textContent()).toContain('VALUE_1');
+    await expect(outputPreview).toContainText('VALUE_1');
 
     // Rename VALUE_1 -> CUSTOMER_CODE from the compact summary popover
     await page.getByTestId('summary-btn').click();
@@ -220,9 +219,8 @@ test.describe('Input Kit core workflows', () => {
     await valueLabelInput.press('Enter');
     await waitForCopyReady(page);
 
-    const afterRename = await page.getByTestId('output-preview').textContent();
-    expect(afterRename).toContain('CUSTOMER_CODE');
-    expect(afterRename).not.toContain('VALUE_1');
+    await expect(outputPreview).toContainText('CUSTOMER_CODE');
+    await expect(outputPreview).not.toContainText('VALUE_1');
   });
 
   test('paste scoping keeps input pastes local and global paste adds a new source', async ({
