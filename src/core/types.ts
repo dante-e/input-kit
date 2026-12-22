@@ -122,11 +122,19 @@ export interface CleanupOptions {
   compactJson: boolean;
 }
 
+export interface OriginalValue {
+  value: string;
+  /** True for a JSON number or boolean, whose label has quotes that the value did not have */
+  unquoted?: boolean;
+}
+
 export interface ReplacementMapState {
   /** Map from `${labelPrefix}:${lookupKey}` -> assigned placeholder label (e.g. EMAIL_1) */
   entries: Record<string, string>;
   /** Next counter per prefix */
   nextIndex: Record<string, number>;
+  /** Map from each label used in this session to the text it replaced. Labels keep their value after a rename. */
+  originals?: Record<string, OriginalValue>;
 }
 
 export interface ResolvedFinding extends RawFinding {

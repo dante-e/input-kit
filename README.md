@@ -15,6 +15,8 @@ Input Kit prepares logs, JSON responses, and code for an AI assistant. You can m
 
 The clipboard now contains the log and the JSON response in Markdown. Both use `ORDER_1` for the order ID and `EMAIL_1` for the email address. The text `[2 occurrences]` shows that the retry message occurred twice.
 
+When the assistant answers, paste its reply into Input Kit. `ORDER_1` changes back to `ORD-8841`.
+
 To find the path of a value in a JSON response, use [JSON Grid](https://github.com/dante-e/grid#find-a-payment-error).
 
 ## Data privacy
