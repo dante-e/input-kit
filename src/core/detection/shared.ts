@@ -1,0 +1,79 @@
+import type { JsonValueNode } from '../json-cst.ts';
+import type { FindingCategory, FindingSeverity, FindingTarget } from '../types.ts';
+
+export interface TextSpanMatch {
+  quoteReplacement?: boolean;
+  start: number;
+  end: number;
+  category: FindingCategory;
+  severity: FindingSeverity;
+  reason: string;
+  matchValue: string;
+  lookupKey: string;
+  labelPrefix: string;
+  userDefined: boolean;
+}
+
+export interface SearchRegion {
+  sourceId: string;
+  target: FindingTarget;
+  text: string;
+  leaf?: JsonValueNode;
+}
+
+export const NON_SECRET_KV_LITERALS = new Set([
+  'null',
+  'undefined',
+  'true',
+  'false',
+  'none',
+  'nil',
+  'string',
+  'number',
+  'boolean',
+  'object',
+  'any',
+  'unknown',
+  'void',
+  'never',
+  'redacted',
+]);
+
+export const PLACEHOLDER_TOKEN_RE = /^[A-Z][A-Z0-9_]*_\d+$/;
+
+export function normalizeFieldKey(key: string): string {
+  return key.toLowerCase().replace(/[\s_-]+/g, '');
+}
+
+export function normalizeLookupKey(category: FindingCategory, value: string): string {
+  if (category === 'email' || category === 'hostname' || category === 'ip_address') {
+    return value.toLowerCase();
+  }
+  return value;
+}
+
+export function sanitizeLabelPrefix(raw: string, fallback: string): string {
+  const cleaned = raw
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  if (cleaned.length === 0) {
+    return fallback;
+  }
+  return /^[A-Z]/.test(cleaned) ? cleaned : `VAL_${cleaned}`;
+}
+
+export function isAsciiAlpha(ch: number): boolean {
+  return (ch >= 65 && ch <= 90) || (ch >= 97 && ch <= 122);
+}
+
+export function isWordOrDashChar(ch: number): boolean {
+  return (
+    (ch >= 65 && ch <= 90) ||
+    (ch >= 97 && ch <= 122) ||
+    (ch >= 48 && ch <= 57) ||
+    ch === 95 ||
+    ch === 45
+  );
+}
