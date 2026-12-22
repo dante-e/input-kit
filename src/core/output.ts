@@ -1,4 +1,5 @@
 import { detectTextFindings } from './detection.ts';
+import { ML_REASON } from './detection/ml/index.ts';
 import { makeDecisionKey, resolveOverlaps } from './review.ts';
 import type {
   OutputFormat,
@@ -225,7 +226,8 @@ export function recheckFinalOutput(params: {
   // Unlabeled suggestions cannot be rediscovered by the context detectors.
   // Use final offsets so filtered lines and omitted headings stay excluded.
   for (const h of params.outputHighlights ?? []) {
-    if (h.category !== 'possible_credential' || h.kind !== 'suggested' || !h.lookupKey) continue;
+    const needsContext = h.category === 'possible_credential' || h.reason === ML_REASON;
+    if (!needsContext || !h.category || h.kind !== 'suggested' || !h.lookupKey) continue;
     rawFindings.push({
       id: 'repeat:' + h.start, sourceId: '__output__', target: 'content',
       start: h.start, end: h.end, category: h.category, severity: 'suggest',

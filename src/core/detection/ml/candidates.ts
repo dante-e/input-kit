@@ -1,0 +1,469 @@
+import type { RawFinding } from '../../types.ts';
+import type { SearchRegion } from '../shared.ts';
+import { getKeyFlags } from './features.ts';
+
+/** One value the model is asked about: "is this sensitive?" */
+export interface Candidate {
+  region: SearchRegion;
+  /** Offsets inside region.text */
+  start: number;
+  end: number;
+  value: string;
+  /** The field name next to the value, or '' when there is none */
+  key: string;
+  /** The key is a real label, as in user=sam, not just the word before: user sam */
+  explicit: boolean;
+  /** Raw surrounding text before the value (up to 36 chars, same line / JSON key) */
+  leftCtx: string;
+  /** Raw surrounding text after the value (up to 28 chars, same line / JSON tail) */
+  rightCtx: string;
+}
+
+const MIN_LENGTH = 2;
+const MAX_LENGTH = 128;
+const MAX_KEY_LENGTH = 64;
+const LEFT_CTX_LEN = 36;
+const RIGHT_CTX_LEN = 28;
+
+/** Ultra-common stopwords & log boilerplate that are never sensitive on their own (no digits). */
+const STOP_WORDS = new Set([
+  'a', 'an', 'the', 'and', 'or', 'of', 'to', 'in', 'on', 'at', 'for', 'by', 'from', 'with',
+  'is', 'are', 'was', 'were', 'be', 'been', 'it', 'its', 'this', 'that', 'as', 'if', 'not',
+  'no', 'but', 'so', 'do', 'did', 'does', 'has', 'had', 'have', 'can', 'will', 'may',
+  'info', 'warn', 'warning', 'error', 'debug', 'trace', 'fatal', 'notice',
+  'get', 'post', 'put', 'delete', 'head', 'options', 'patch', 'http', 'https',
+  'true', 'false', 'null', 'none', 'undefined', 'ok', 'failed', 'success', 'done',
+  'started', 'finished', 'loading',
+]);
+let MAX_STOP_LEN = 0;
+for (const w of STOP_WORDS) if (w.length > MAX_STOP_LEN) MAX_STOP_LEN = w.length;
+
+// ASCII lookup tables for zero-regex tokenization and key scanning.
+// TOKEN_CHAR bits: 1 = letter, 2 = digit, 4 = word-sym (_.-), 8 = other token sym (+/~)
+const TOKEN_CHAR = new Uint8Array(128);
+const IS_TRIM = new Uint8Array(128);
+const IS_KEY_CHAR = new Uint8Array(128);
+const IS_LETTER = new Uint8Array(128);
+
+for (let c = 65; c <= 90; c++) {
+  TOKEN_CHAR[c] = 1;
+  IS_KEY_CHAR[c] = 1;
+  IS_LETTER[c] = 1;
+}
+for (let c = 97; c <= 122; c++) {
+  TOKEN_CHAR[c] = 1;
+  IS_KEY_CHAR[c] = 1;
+  IS_LETTER[c] = 1;
+}
+for (let c = 48; c <= 57; c++) {
+  TOKEN_CHAR[c] = 2;
+  IS_KEY_CHAR[c] = 1;
+}
+for (const c of [95, 46, 45]) {
+  TOKEN_CHAR[c] = 4;
+  IS_KEY_CHAR[c] = 1;
+}
+for (const c of [43, 47, 126]) TOKEN_CHAR[c] = 8;
+for (const c of [46, 45, 47, 126, 43]) IS_TRIM[c] = 1;
+
+/** Step back over one quote, including an escaped one from JSON inside a string. */
+function skipQuote(text: string, i: number): number {
+  if (i < 0) return i;
+  const ch = text.charCodeAt(i);
+  if (ch !== 34 && ch !== 39 && ch !== 96) return i;
+  i--;
+  while (i >= 0 && text.charCodeAt(i) === 92) i--;
+  return i;
+}
+
+// Module-level scratch for findKeyBefore to avoid per-token object allocation.
+let kbStart = 0;
+let kbEnd = 0;
+let kbExplicit = false;
+
+/**
+ * Read backwards from a value to find its key: `key=`, `key: `, `"key": "`, or
+ * `[key] => ` from PHP and Ruby. Without one, use the word before it, as in
+ * `member 4410 signed in`. Writes results to kbStart/kbEnd/kbExplicit.
+ */
+function findKeyBefore(text: string, start: number): void {
+  let i = skipQuote(text, start - 1);
+  const spaced = i >= 0 && text.charCodeAt(i) === 32;
+  while (i >= 0 && text.charCodeAt(i) === 32) i--;
+  if (i >= 1 && text.charCodeAt(i) === 62 && text.charCodeAt(i - 1) === 61) i--;
+  const sepCh = i >= 0 ? text.charCodeAt(i) : -1;
+  const separated = sepCh === 61 || sepCh === 58;
+  if (separated) {
+    i--;
+    while (i >= 0 && text.charCodeAt(i) === 32) i--;
+    if (i >= 0 && text.charCodeAt(i) === 93) i--;
+    i = skipQuote(text, i);
+  } else if (!spaced) {
+    kbStart = 0;
+    kbEnd = 0;
+    kbExplicit = false;
+    return;
+  }
+  const end = i + 1;
+  const minI = end - MAX_KEY_LENGTH;
+  let allLetters = true;
+  while (i >= 0 && i >= minI) {
+    const ch = text.charCodeAt(i);
+    if (ch >= 128 || IS_KEY_CHAR[ch] === 0) break;
+    if (IS_LETTER[ch] === 0) allLetters = false;
+    i--;
+  }
+  const ks = i + 1;
+  if (separated) {
+    kbStart = ks;
+    kbEnd = end;
+    kbExplicit = true;
+    return;
+  }
+  // The end of a path is not a label: GET /orders 406
+  if (ks < end && allLetters && (i < 0 || text.charCodeAt(i) !== 47)) {
+    kbStart = ks;
+    kbEnd = end;
+    kbExplicit = false;
+    return;
+  }
+  kbStart = 0;
+  kbEnd = 0;
+  kbExplicit = false;
+}
+
+/** A short JSON value with no labels of its own, such as "Maria Lopez", belongs to its JSON key. */
+function isPlainLeaf(leaf: SearchRegion['leaf'], text: string): boolean {
+  if (leaf === undefined || text.length > 64) return false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charCodeAt(i);
+    if (ch === 61 || ch === 58) return false;
+  }
+  return true;
+}
+
+function regionKey(sourceId: string, target: string, rawStart: number | undefined): string {
+  return `${sourceId}|${target}|${rawStart ?? -1}`;
+}
+
+const SPAN_SHIFT = 0x4000000;
+
+interface SortedSpans {
+  starts: Int32Array;
+  ends: Int32Array;
+}
+
+function buildCoveredMap(findings: RawFinding[]): Map<string, SortedSpans> {
+  const raw = new Map<string, number[]>();
+  let lastSourceId = '';
+  let lastTarget = '';
+  let lastRawStart: number | undefined = -2;
+  let lastList: number[] | undefined;
+
+  for (let i = 0; i < findings.length; i++) {
+    const f = findings[i]!;
+    const rawStart = f.jsonInfo?.rawStart;
+    let list: number[] | undefined;
+    if (f.sourceId === lastSourceId && f.target === lastTarget && rawStart === lastRawStart) {
+      list = lastList;
+    } else {
+      const key = regionKey(f.sourceId, f.target, rawStart);
+      list = raw.get(key);
+      if (!list) {
+        list = [];
+        raw.set(key, list);
+      }
+      lastSourceId = f.sourceId;
+      lastTarget = f.target;
+      lastRawStart = rawStart;
+      lastList = list;
+    }
+    const s = f.jsonInfo ? (f.jsonInfo.innerStart ?? 0) : f.start;
+    const e = f.jsonInfo ? (f.jsonInfo.innerEnd ?? f.jsonInfo.decodedValue.length) : f.end;
+    list!.push(s * SPAN_SHIFT + e);
+  }
+
+  const out = new Map<string, SortedSpans>();
+  for (const [key, list] of raw) {
+    const packed = Float64Array.from(list);
+    if (packed.length > 1) packed.sort();
+    const n = packed.length;
+    const starts = new Int32Array(n);
+    const ends = new Int32Array(n);
+    for (let i = 0; i < n; i++) {
+      const p = packed[i]!;
+      const s = Math.floor(p / SPAN_SHIFT);
+      starts[i] = s;
+      ends[i] = p - s * SPAN_SHIFT;
+    }
+    out.set(key, { starts, ends });
+  }
+  return out;
+}
+
+export type CandidateVisitor = (
+  region: SearchRegion,
+  start: number,
+  end: number,
+  value: string,
+  key: string,
+  keyFlags: number,
+  explicit: boolean,
+  lText: string,
+  lStart: number,
+  lEnd: number,
+  rText: string,
+  rStart: number,
+  rEnd: number,
+) => void;
+
+function emitSpan(
+  region: SearchRegion,
+  text: string,
+  len: number,
+  leaf: SearchRegion['leaf'],
+  plainLeaf: boolean,
+  leafKey: string,
+  leafKeyFlags: number,
+  leafLeftPrefix: string,
+  start: number,
+  end: number,
+  hasDigit: boolean,
+  hasPathKey: boolean,
+  pathKeyStart: number,
+  pathKeyEnd: number,
+  lineStart: number,
+  lineEnd: number,
+  visit: CandidateVisitor,
+): void {
+  const vlen = end - start;
+  if (vlen < MIN_LENGTH || vlen > MAX_LENGTH) return;
+  // 2-digit numbers (e.g. TIMEOUT=30, retries=12) are almost never sensitive; CVV/PIN/ZIP are >= 3 chars.
+  if (hasDigit && vlen < 3) return;
+  const isJson = leaf !== undefined;
+  const wholeLeaf = isJson && vlen === len;
+  // A number can only be replaced as a whole, never in part.
+  if (leaf?.type === 'number' && !wholeLeaf) return;
+  // Skip URL schemes like http://
+  if (
+    end + 2 < len &&
+    text.charCodeAt(end) === 58 &&
+    text.charCodeAt(end + 1) === 47 &&
+    text.charCodeAt(end + 2) === 47
+  ) {
+    return;
+  }
+
+  // Skip obvious field keys in non-JSON text: `key=`, `"key":`, `[key] =>`
+  if (!isJson && end < len) {
+    const nextCh = text.charCodeAt(end);
+    if (nextCh === 61 && (end + 1 >= len || text.charCodeAt(end + 1) !== 61)) return;
+    if ((nextCh === 34 || nextCh === 39) && end + 1 < len && text.charCodeAt(end + 1) === 58) return;
+    if (
+      nextCh === 93 &&
+      end + 3 < len &&
+      text.charCodeAt(end + 1) === 32 &&
+      text.charCodeAt(end + 2) === 61 &&
+      text.charCodeAt(end + 3) === 62
+    ) {
+      return;
+    }
+  }
+
+  const value = text.slice(start, end);
+  if (!hasDigit && vlen <= MAX_STOP_LEN && STOP_WORDS.has(value.toLowerCase())) return;
+
+  let key: string;
+  let keyFlags: number;
+  let explicit: boolean;
+  if (hasPathKey) {
+    key = text.slice(pathKeyStart, pathKeyEnd);
+    keyFlags = getKeyFlags(key);
+    explicit = true;
+  } else if (wholeLeaf || plainLeaf) {
+    key = leafKey;
+    keyFlags = leafKeyFlags;
+    explicit = true;
+  } else {
+    findKeyBefore(text, start);
+    explicit = kbExplicit;
+    if (kbStart < kbEnd) {
+      key = text.slice(kbStart, kbEnd);
+      keyFlags = getKeyFlags(key);
+    } else {
+      key = '';
+      keyFlags = 0;
+    }
+  }
+
+  if (isJson) {
+    const innerL = start > 0 ? text.slice(start > 20 ? start - 20 : 0, start) : '';
+    const fullL = innerL.length > 0 ? leafLeftPrefix + innerL : leafLeftPrefix;
+    const lStart = fullL.length > LEFT_CTX_LEN ? fullL.length - LEFT_CTX_LEN : 0;
+    const innerR = end < len ? text.slice(end, end + 20 < len ? end + 20 : len) : '';
+    const fullR = innerR + '",';
+    const rEnd = fullR.length > RIGHT_CTX_LEN ? RIGHT_CTX_LEN : fullR.length;
+    visit(region, start, end, value, key, keyFlags, explicit, fullL, lStart, fullL.length, fullR, 0, rEnd);
+  } else {
+    const ls = start - LEFT_CTX_LEN > lineStart ? start - LEFT_CTX_LEN : lineStart;
+    const re = end + RIGHT_CTX_LEN < lineEnd ? end + RIGHT_CTX_LEN : lineEnd;
+    visit(region, start, end, value, key, keyFlags, explicit, text, ls, start, text, end, re);
+  }
+}
+
+/**
+ * Wide, zero-regex context scanner: streams uncovered candidate tokens along with
+ * their surrounding left/right text windows so ContextNet can read full context.
+ */
+export function forEachCandidate(
+  regions: SearchRegion[],
+  findings: RawFinding[],
+  visit: CandidateVisitor,
+): void {
+  const covered = findings.length > 0 ? buildCoveredMap(findings) : null;
+
+  for (let r = 0; r < regions.length; r++) {
+    const region = regions[r]!;
+    const { text, leaf } = region;
+    if (leaf?.type === 'boolean') continue;
+    const len = text.length;
+    if (len < MIN_LENGTH) continue;
+
+    const entry = covered?.get(regionKey(region.sourceId, region.target, leaf?.rawStart));
+    const starts = entry?.starts;
+    const ends = entry?.ends;
+    const spanCount = starts ? starts.length : 0;
+    let nextSpan = 0;
+    let coveredTo = 0;
+
+    const plainLeaf = isPlainLeaf(leaf, text);
+    const leafKey = leaf?.keyName ?? '';
+    const leafKeyFlags = leaf !== undefined ? getKeyFlags(leafKey) : 0;
+    const leafLeftPrefix = leaf !== undefined ? `"${leafKey}": ` : '';
+
+    let lineStart = 0;
+    let lineEnd = text.indexOf('\n');
+    if (lineEnd < 0) lineEnd = len;
+
+    let pos = 0;
+    while (pos < len) {
+      let ch = text.charCodeAt(pos);
+      while (pos < len && (ch >= 128 || TOKEN_CHAR[ch] === 0)) {
+        if (ch === 10) {
+          lineStart = pos + 1;
+          lineEnd = text.indexOf('\n', lineStart);
+          if (lineEnd < 0) lineEnd = len;
+        }
+        pos++;
+        if (pos < len) ch = text.charCodeAt(pos);
+      }
+      if (pos >= len) break;
+
+      const tokStart = pos;
+      let tokHasDigit = ch >= 48 && ch <= 57;
+      pos++;
+      while (pos < len) {
+        ch = text.charCodeAt(pos);
+        if (ch < 128) {
+          const tc = TOKEN_CHAR[ch]!;
+          if (tc !== 0) {
+            if (tc === 2) tokHasDigit = true;
+            pos++;
+            continue;
+          }
+          if (
+            ch === 58 &&
+            pos + 1 < len &&
+            text.charCodeAt(pos - 1) >= 48 &&
+            text.charCodeAt(pos - 1) <= 57 &&
+            text.charCodeAt(pos + 1) >= 48 &&
+            text.charCodeAt(pos + 1) <= 57
+          ) {
+            tokHasDigit = true;
+            pos++;
+            continue;
+          }
+        }
+        break;
+      }
+
+      let tokEnd = pos;
+      while (tokEnd > tokStart && IS_TRIM[text.charCodeAt(tokEnd - 1)!] === 1) tokEnd--;
+      if (tokEnd === tokStart) continue;
+
+      if (text.charCodeAt(tokStart) !== 47) {
+        if (starts) {
+          while (nextSpan < spanCount && starts[nextSpan]! < tokEnd) {
+            const e = ends![nextSpan]!;
+            if (e > coveredTo) coveredTo = e;
+            nextSpan++;
+          }
+          if (coveredTo > tokStart) continue;
+        }
+        emitSpan(
+          region, text, len, leaf, plainLeaf, leafKey, leafKeyFlags, leafLeftPrefix,
+          tokStart, tokEnd, tokHasDigit, false, 0, 0, lineStart, lineEnd, visit,
+        );
+      } else {
+        let segStart = tokStart;
+        let prevKeyStart = -1;
+        let prevKeyEnd = -1;
+        while (segStart < tokEnd) {
+          while (segStart < tokEnd && text.charCodeAt(segStart) === 47) segStart++;
+          if (segStart >= tokEnd) break;
+          let segEnd = segStart + 1;
+          let segHasDigit = text.charCodeAt(segStart) >= 48 && text.charCodeAt(segStart) <= 57;
+          while (segEnd < tokEnd) {
+            const c = text.charCodeAt(segEnd);
+            if (c === 47) break;
+            if (c >= 48 && c <= 57) segHasDigit = true;
+            segEnd++;
+          }
+          let skip = false;
+          if (starts) {
+            while (nextSpan < spanCount && starts[nextSpan]! < segEnd) {
+              const e = ends![nextSpan]!;
+              if (e > coveredTo) coveredTo = e;
+              nextSpan++;
+            }
+            if (coveredTo > segStart) skip = true;
+          }
+          if (!skip) {
+            emitSpan(
+              region, text, len, leaf, plainLeaf, leafKey, leafKeyFlags, leafLeftPrefix,
+              segStart, segEnd, segHasDigit, prevKeyStart >= 0, prevKeyStart, prevKeyEnd, lineStart, lineEnd, visit,
+            );
+          }
+          prevKeyStart = segStart;
+          prevKeyEnd = segEnd;
+          segStart = segEnd + 1;
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Find candidate values and their surrounding context windows.
+ * Anything a rule already caught is skipped.
+ */
+export function extractCandidates(regions: SearchRegion[], findings: RawFinding[]): Candidate[] {
+  const out: Candidate[] = [];
+  forEachCandidate(
+    regions,
+    findings,
+    (region, start, end, value, key, _flags, explicit, lText, lStart, lEnd, rText, rStart, rEnd) => {
+      out.push({
+        region,
+        start,
+        end,
+        value,
+        key,
+        explicit,
+        leftCtx: lText.slice(lStart, lEnd),
+        rightCtx: rText.slice(rStart, rEnd),
+      });
+    },
+  );
+  return out;
+}

@@ -1,7 +1,11 @@
 node_modules/
+ml/out/
+# Third-party excerpts without a clear license stay local
+ml/data/real-*.txt
 dist/
 playwright-report/
 test-results/
 .vite/
 *.local
+.DS_Store
 Input-Kit-Plan.md

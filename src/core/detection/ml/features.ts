@@ -1,0 +1,425 @@
+import type { Candidate } from './candidates.ts';
+import { LETTER_PAIRS } from './letter-pairs.ts';
+
+/** Column order is a contract: training and the browser must agree on it. */
+export const FEATURE_NAMES = [
+  'length',
+  'digitRatio',
+  'entropy',
+  'transitions',
+  'hexOnly',
+  'keyHasSecretWord',
+  'keyHasIdWord',
+  'keyHasSafeWord',
+  'slashesAndDots',
+  'keyHasNameWord',
+  'keyIsExplicit',
+  'everydayWord',
+  'oddLetters',
+  'underscoreAndHyphen',
+  'prefixedIdShape',
+  'looksLikeCodeOrFile',
+  'leadingZeroDigits',
+] as const;
+
+export const KEY_PERSONAL = 1;
+export const KEY_SECRET = 2;
+export const KEY_ID = 4;
+export const KEY_SAFE = 8;
+export const KEY_NAME = 16;
+export const KEY_CODE_FILE = 32;
+
+const SECRET_WORDS = new Set([
+  'auth', 'session', 'sess', 'token', 'secret', 'credential', 'cred', 'key',
+  'signature', 'sig', 'sign', 'nonce', 'otp', 'salt', 'passphrase', 'apikey',
+  'jwt', 'bearer', 'cookie', 'csrf', 'xsrf', 'password', 'passwd', 'pwd',
+]);
+/** Compound suffixes that reliably indicate a secret even without a separator, e.g. _wpnonce, authtoken. */
+const SECRET_SUFFIXES = ['nonce', 'token', 'secret', 'passwd', 'password', 'credential'];
+/** Personal and card details. Counted as secret words, and never cancelled by a safe word: postal_code. */
+const PERSONAL_WORDS = new Set([
+  'cvv', 'cvc', 'ccv', 'pin', 'zip', 'zipcode', 'postal', 'postcode',
+  'phone', 'mobile', 'expiry', 'expires', 'dob', 'birth', 'ssn', 'iban', 'mrn',
+  'sortcode', 'passcode', 'routing', 'areacode',
+]);
+const ID_WORDS = new Set([
+  'id', 'ref', 'reference', 'no', 'num', 'number', 'acct', 'account',
+  'customer', 'cust', 'order', 'policy', 'invoice', 'member', 'user',
+  'patient', 'claim', 'cart', 'payment', 'shipment', 'device', 'buyer',
+  'transaction', 'trace', 'card', 'address',
+]);
+const SAFE_WORDS = new Set([
+  'version', 'ver', 'status', 'error', 'err', 'commit', 'type', 'mode',
+  'code', 'ts', 'time', 'timestamp', 'date', 'at', 'build', 'duration', 'ms',
+  'size', 'bytes', 'count', 'etag', 'checksum', 'sha', 'line', 'port', 'fee',
+  'gross', 'amount', 'total', 'price', 'tax', 'currency', 'quantity',
+  'agent', 'method', 'ttl', 'integrity', 'digest', 'timeout', 'limit',
+  'length', 'pid', 'tid', 'width', 'height', 'release',
+]);
+
+/** Keys whose value is often a person's name, login, hostname, or place, with no digits in it. */
+const NAME_WORDS = new Set([
+  'user', 'username', 'login', 'logon', 'owner', 'customer', 'member',
+  'buyer', 'recipient', 'principal', 'author', 'firstname', 'lastname',
+  'surname', 'nickname', 'fullname', 'street', 'street1', 'street2',
+  'address1', 'address2', 'line1', 'line2', 'city', 'hostname',
+]);
+/** "name" or "id" alone is too vague, so it needs one of these beside it: first_name, login_id. */
+const NAME_PARTNERS = new Set([
+  'first', 'last', 'middle', 'full', 'given', 'family', 'display',
+  'billing', 'shipping', 'card', 'holder', 'contact', 'user',
+  'customer', 'member', 'account', 'login', 'owner',
+]);
+/** Words that often follow "user", "owner", "for", or "by" in a log without naming anyone. */
+const EVERYDAY_WORDS = new Set(
+  ('a an and are as at be been being but by can cannot could did do does for from go had has have he if in into io ip is it its js may me might must my no not of off ok on or os out py rb ' +
+    'should so than that the their then this to ts ui up us under was we were when which while who will with without would you your ' +
+    'about accessed account accounts action active added address after again against agent all already any api attempt attempted auth authenticated authentication authorization authorized ' +
+    'back backup batch before below between blocked both build cache called canceled cancelled cart changed check checked clicked close closed code commit committed completed config configuration confirmed connect connected connection context count created creation credentials ' +
+    'data date days db debug default delay deleted denied deploy deployed details disabled disconnect disconnected disk down during ' +
+    'each email empty enabled end entered error etc event events every example exists expired external failed failure false fatal fetch fetching field file finished first flag flags for format found ' +
+    'get got group guard has health here host hours html http https id ids inactive index info init input internal invalid interval invited item items job joined json ' +
+    'key last latency left length limit line list load loaded loading local locked logged login logout lookup lost ' +
+    'made main management max memory message metric metrics min minutes missing mode model modified more most ' +
+    'name network new next node nodes none notice now null object offset once only open opened option options order other over ' +
+    'page panic password path per period permission permissions phase policy port preferences prev previous primary private process profile public ' +
+    'query queue ran range rate read reason received record registered registration rejected remote removed request requested response result results retries retry role roles run ' +
+    'same save saved saving search second seconds selected send sending sent server service session sessions settings signed size some stage start started state static status step stop stopped store submitted succeeded success sum sync ' +
+    'table task test text there third thread through time timeout timestamp token total tried true type undefined unknown unlocked update updated uri url used user username users using valid validation value verified version via visited warn warning window write xml')
+    .split(' '),
+);
+
+const FILE_EXTENSIONS = new Set([
+  'html', 'htm', 'js', 'ts', 'jsx', 'tsx', 'css', 'scss', 'json', 'xml', 'php', 'py',
+  'go', 'java', 'rb', 'kt', 'rs', 'cpp', 'hpp', 'png', 'jpg', 'jpeg', 'gif', 'svg',
+  'ico', 'webp', 'jar', 'war', 'conf', 'cfg', 'ini', 'txt', 'log', 'yml', 'yaml',
+  'toml', 'sql', 'csv', 'map', 'pdf', 'md', 'sh', 'class', 'zip', 'gz', 'tar', 'woff', 'woff2',
+]);
+
+let MAX_EVERYDAY_LEN = 0;
+for (const w of EVERYDAY_WORDS) if (w.length > MAX_EVERYDAY_LEN) MAX_EVERYDAY_LEN = w.length;
+
+/** Bitmask of valid final lowercase letters (a-z) for any key that could match hasNameWord. */
+export let NAME_KEY_END_CHAR_MASK = 1 << (115 - 97); // 's' for plurals
+for (const w of NAME_WORDS) {
+  const c = w.charCodeAt(w.length - 1);
+  if (c >= 97 && c <= 122) NAME_KEY_END_CHAR_MASK |= 1 << (c - 97);
+}
+NAME_KEY_END_CHAR_MASK |= 1 << (101 - 97); // 'e' for *name
+NAME_KEY_END_CHAR_MASK |= 1 << (100 - 97); // 'd' for *id
+
+/** A place in code, such as auth.go:206. */
+const CODE_FILE_RE = /\.(?:go|java|kt|scala|py|rb|php|js|ts|c|cc|cpp|rs|cs)$/;
+
+/** Lookup tables for ASCII character classification, vowels, and entropy. */
+const CHAR_CLASS = new Uint8Array(128);
+const IS_HEX = new Uint8Array(128);
+const IS_VOWEL = new Uint8Array(128);
+for (let c = 48; c <= 57; c++) {
+  CHAR_CLASS[c] = 1;
+  IS_HEX[c] = 1;
+}
+for (let c = 97; c <= 122; c++) {
+  CHAR_CLASS[c] = 2;
+  if (c <= 102) IS_HEX[c] = 1;
+}
+for (let c = 65; c <= 90; c++) {
+  CHAR_CLASS[c] = 3;
+  if (c <= 70) IS_HEX[c] = 1;
+}
+for (const ch of 'aeiouyAEIOUY') IS_VOWEL[ch.charCodeAt(0)] = 1;
+
+const LETTER_PAIR_SCORE = new Uint8Array(676);
+for (let i = 0; i < 676; i++) LETTER_PAIR_SCORE[i] = LETTER_PAIRS.charCodeAt(i) - 48;
+
+const MAX_TABLE_LEN = 128;
+const LOG2_TABLE = new Float64Array(MAX_TABLE_LEN + 1);
+const N_LOG2_N = new Float64Array(MAX_TABLE_LEN + 1);
+for (let n = 1; n <= MAX_TABLE_LEN; n++) {
+  const l = Math.log2(n);
+  LOG2_TABLE[n] = l;
+  N_LOG2_N[n] = n * l;
+}
+
+// Reusable scratch buffers for ASCII Shannon entropy (single-threaded JS).
+const asciiCounts = new Uint16Array(128);
+const asciiTouched = new Uint8Array(128);
+
+/** merchantAuthRef, merchant_auth_ref and MERCHANT-AUTH-REF all become [merchant, auth, ref]. */
+export function keyWords(key: string): string[] {
+  return key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[\s_.-]+/)
+    .filter(Boolean);
+}
+
+/** Also matches simple plurals, since paths use them: /customers/123. */
+const includes = (set: Set<string>, words: string[]): boolean =>
+  words.some((w) => set.has(w) || (w.endsWith('s') && set.has(w.slice(0, -1))) || (w.endsWith('es') && set.has(w.slice(0, -2))));
+
+const hasSecretSuffix = (words: string[]): boolean =>
+  words.some((w) => w.length >= 6 && SECRET_SUFFIXES.some((s) => w.endsWith(s)));
+
+export const hasPersonalWord = (words: string[]): boolean =>
+  includes(PERSONAL_WORDS, words) || (words.length >= 2 && PERSONAL_WORDS.has(words.join('')));
+export const hasSecretWord = (words: string[]): boolean =>
+  includes(SECRET_WORDS, words) || hasSecretSuffix(words) || hasPersonalWord(words);
+export const hasIdWord = (words: string[]): boolean => includes(ID_WORDS, words);
+export const hasSafeWord = (words: string[]): boolean => includes(SAFE_WORDS, words);
+
+/** Only the end of a key counts: account_owner and login_id are names, user_agent and UserService are not. */
+export const hasNameWord = (words: string[]): boolean => {
+  const last = words.at(-1);
+  if (!last) return false;
+  if (includes(NAME_WORDS, [last])) return true;
+  if ((last === 'name' || last === 'id') && NAME_PARTNERS.has(words.at(-2) ?? '')) return true;
+  return false;
+};
+export const isEverydayWord = (value: string): boolean =>
+  value.length <= MAX_EVERYDAY_LEN && EVERYDAY_WORDS.has(value.toLowerCase());
+
+const keyFlagsCache = new Map<string, number>();
+
+/** Cached bitmask of key word categories, avoiding repeated regex/split per token. */
+export function getKeyFlags(key: string): number {
+  if (key.length === 0) return 0;
+  const cached = keyFlagsCache.get(key);
+  if (cached !== undefined) return cached;
+  const words = keyWords(key);
+  let flags = 0;
+  if (hasPersonalWord(words)) flags |= KEY_PERSONAL | KEY_SECRET;
+  else if (includes(SECRET_WORDS, words) || hasSecretSuffix(words)) flags |= KEY_SECRET;
+  if (hasIdWord(words)) flags |= KEY_ID;
+  if (hasSafeWord(words)) flags |= KEY_SAFE;
+  if (hasNameWord(words)) flags |= KEY_NAME;
+  if (CODE_FILE_RE.test(key)) flags |= KEY_CODE_FILE;
+  if (keyFlagsCache.size >= 4096) keyFlagsCache.clear();
+  keyFlagsCache.set(key, flags);
+  return flags;
+}
+
+/** Oddness directly on a substring of `text` without allocating a slice. */
+export function oddLettersSlice(text: string, start: number, end: number): number {
+  let sum = 0;
+  let pairs = 0;
+  let prevCh = text.charCodeAt(start);
+  let prevCls = prevCh < 128 ? CHAR_CLASS[prevCh]! : 0;
+  for (let i = start + 1; i < end; i++) {
+    const ch = text.charCodeAt(i);
+    const cls = ch < 128 ? CHAR_CLASS[ch]! : 0;
+    // A small letter then a capital starts a new word, as in OrderService.
+    if (cls >= 2 && prevCls >= 2 && !(prevCls === 2 && cls === 3)) {
+      sum += LETTER_PAIR_SCORE[((prevCh | 32) - 97) * 26 + ((ch | 32) - 97)]!;
+      pairs++;
+    }
+    prevCh = ch;
+    prevCls = cls;
+  }
+  // Too few pairs say nothing: the AH in AH01617 is not odd.
+  return pairs < 4 ? 0 : sum / pairs;
+}
+
+/** How unusual the letter pairs are, 0 to 9: about 1 for English, 4 or more for random letters. */
+export function oddLetters(value: string): number {
+  if (value.length < 5) return 0;
+  return oddLettersSlice(value, 0, value.length);
+}
+
+function entropyFallback(value: string): number {
+  const counts = new Map<string, number>();
+  for (const ch of value) counts.set(ch, (counts.get(ch) ?? 0) + 1);
+  let bits = 0;
+  for (const n of counts.values()) bits -= (n / value.length) * Math.log2(n / value.length);
+  return bits;
+}
+
+/** Single-pass feature extraction into a caller-supplied array or Float32Array. */
+export function extractFeaturesInto(
+  value: string,
+  keyFlags: number,
+  explicit: boolean,
+  out: Float32Array | number[],
+): void {
+  const len = value.length;
+  let digits = 0;
+  let lower = 0;
+  let upper = 0;
+  let vowels = 0;
+  let transitions = 0;
+  let slashesAndDots = 0;
+  let underscores = 0;
+  let hyphens = 0;
+  let firstUnderscore = -1;
+  let lastDot = -1;
+  let prefixAllLower = true;
+  let suffixHasUpper = false;
+  let suffixHasLower = false;
+  let suffixHasDigit = false;
+  let hasCamelStep = false;
+  let hexOnly = len > 0 ? 1 : 0;
+  let oddSum = 0;
+  let oddPairs = 0;
+  let prevCh = 0;
+  let prevCls = 0;
+  let touchedCount = 0;
+  let asciiOnly = len <= MAX_TABLE_LEN;
+
+  for (let i = 0; i < len; i++) {
+    const ch = value.charCodeAt(i);
+    let cls: number;
+    if (ch < 128) {
+      cls = CHAR_CLASS[ch]!;
+      if (hexOnly && IS_HEX[ch] === 0) hexOnly = 0;
+      if (IS_VOWEL[ch] === 1) vowels++;
+      if (asciiOnly) {
+        const prev = asciiCounts[ch]!;
+        if (prev === 0) asciiTouched[touchedCount++] = ch;
+        asciiCounts[ch] = prev + 1;
+      }
+    } else {
+      cls = 0;
+      hexOnly = 0;
+      asciiOnly = false;
+    }
+
+    if (cls === 1) {
+      digits++;
+      if (firstUnderscore >= 0) suffixHasDigit = true;
+      else prefixAllLower = false;
+    } else if (cls === 2) {
+      lower++;
+      if (firstUnderscore >= 0) suffixHasLower = true;
+    } else if (cls === 3) {
+      upper++;
+      if (firstUnderscore >= 0) suffixHasUpper = true;
+      else prefixAllLower = false;
+    } else {
+      if (ch === 46) {
+        slashesAndDots++;
+        lastDot = i;
+      } else if (ch === 47) {
+        slashesAndDots++;
+      } else if (ch === 95) {
+        underscores++;
+        if (firstUnderscore < 0) firstUnderscore = i;
+      } else if (ch === 45) {
+        hyphens++;
+      }
+      if (firstUnderscore < 0) prefixAllLower = false;
+    }
+
+    if (i > 0) {
+      if (cls !== prevCls) transitions++;
+      if (prevCls === 2 && cls === 3) hasCamelStep = true;
+      if (cls >= 2 && prevCls >= 2 && !(prevCls === 2 && cls === 3)) {
+        oddSum += LETTER_PAIR_SCORE[((prevCh | 32) - 97) * 26 + ((ch | 32) - 97)]!;
+        oddPairs++;
+      }
+    }
+    prevCh = ch;
+    prevCls = cls;
+  }
+
+  let ent: number;
+  if (asciiOnly) {
+    let nLogSum = 0;
+    for (let i = 0; i < touchedCount; i++) {
+      const idx = asciiTouched[i]!;
+      nLogSum += N_LOG2_N[asciiCounts[idx]!]!;
+      asciiCounts[idx] = 0;
+    }
+    ent = len > 0 ? LOG2_TABLE[len]! - nLogSum / len : 0;
+  } else {
+    for (let i = 0; i < touchedCount; i++) asciiCounts[asciiTouched[i]!] = 0;
+    ent = entropyFallback(value);
+  }
+
+  const letters = lower + upper;
+  // Prefixed random ID shape: 2-6 lowercase letters + '_' + >=4-char suffix with digits or mixed case.
+  const suffixLen = firstUnderscore >= 0 ? len - firstUnderscore - 1 : 0;
+  const prefixedIdShape =
+    underscores >= 1 &&
+    underscores <= 2 &&
+    slashesAndDots === 0 &&
+    firstUnderscore >= 2 &&
+    firstUnderscore <= 6 &&
+    prefixAllLower &&
+    suffixLen >= 4 &&
+    (suffixHasDigit || (suffixHasUpper && suffixHasLower))
+      ? 1
+      : 0;
+
+  // Code, file, constant, or SQL identifier shapes that commonly trigger false alarms.
+  let looksLikeCodeOrFile = 0;
+  if (lastDot > 0 && len - lastDot - 1 >= 2 && len - lastDot - 1 <= 5) {
+    if (FILE_EXTENSIONS.has(value.slice(lastDot + 1).toLowerCase())) looksLikeCodeOrFile = 1;
+  }
+  if (!looksLikeCodeOrFile && digits === 0 && lower === 0 && upper > 0 && underscores >= 1) {
+    // SCREAMING_SNAKE_CASE constant, e.g. YARN_AM_RM_TOKEN
+    looksLikeCodeOrFile = 1;
+  }
+  if (
+    !looksLikeCodeOrFile &&
+    digits === 0 &&
+    hasCamelStep &&
+    letters === len &&
+    letters >= 4 &&
+    vowels * 5 >= letters
+  ) {
+    // camelCase or PascalCase identifier, e.g. updatePassword, WooCommerce
+    looksLikeCodeOrFile = 1;
+  }
+  if (
+    !looksLikeCodeOrFile &&
+    len <= 5 &&
+    lower === 1 &&
+    upper === 0 &&
+    underscores === 1 &&
+    digits === len - 2 &&
+    value.charCodeAt(0) >= 97 &&
+    value.charCodeAt(0) <= 122
+  ) {
+    // Short SQL table alias like u1_0, r1_1
+    looksLikeCodeOrFile = 1;
+  }
+  if (!looksLikeCodeOrFile && lastDot > 0 && underscores >= 1 && lastDot < len - 3) {
+    // Dotted SQL/code column like r1_0.role_id (after dot: lowercase letters and underscore)
+    let afterDotCol = false;
+    let validAfter = true;
+    for (let i = lastDot + 1; i < len; i++) {
+      const c = value.charCodeAt(i);
+      if (c === 95) afterDotCol = true;
+      else if (c < 97 || c > 122) {
+        validAfter = false;
+        break;
+      }
+    }
+    if (validAfter && afterDotCol) looksLikeCodeOrFile = 1;
+  }
+
+  out[0] = len;
+  out[1] = digits / len;
+  out[2] = ent;
+  out[3] = transitions / len;
+  out[4] = hexOnly;
+  out[5] = (keyFlags & KEY_SECRET) !== 0 ? 1 : 0;
+  out[6] = (keyFlags & KEY_ID) !== 0 ? 1 : 0;
+  out[7] = (keyFlags & KEY_PERSONAL) === 0 && (keyFlags & (KEY_SAFE | KEY_CODE_FILE)) !== 0 ? 1 : 0;
+  out[8] = slashesAndDots;
+  out[9] = (keyFlags & KEY_NAME) !== 0 ? 1 : 0;
+  out[10] = explicit ? 1 : 0;
+  out[11] = letters === len && len <= MAX_EVERYDAY_LEN && EVERYDAY_WORDS.has(value.toLowerCase()) ? 1 : 0;
+  out[12] = oddPairs < 4 ? 0 : oddSum / oddPairs;
+  out[13] = underscores + hyphens;
+  out[14] = prefixedIdShape;
+  out[15] = looksLikeCodeOrFile;
+  out[16] = len >= 5 && digits === len && value.charCodeAt(0) === 48 ? 1 : 0;
+}
+
+/** Turn a candidate into the row of numbers the model sees. It never sees the text. */
+export function extractFeatures({ value, key, explicit }: Pick<Candidate, 'value' | 'key' | 'explicit'>): number[] {
+  const out = new Array<number>(FEATURE_NAMES.length);
+  extractFeaturesInto(value, getKeyFlags(key), explicit, out);
+  return out;
+}

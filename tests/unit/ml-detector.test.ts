@@ -1,0 +1,170 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { createSource } from '../../src/core/input.ts';
+import { predictContextNet } from '../../src/core/detection/ml/context-net.ts';
+import { ML_REASON, predictHybridProb } from '../../src/core/detection/ml/index.ts';
+import { predict } from '../../src/core/detection/ml/infer.ts';
+import { CONTEXT_NET } from '../../src/core/detection/ml/nn-weights.ts';
+import { MODEL } from '../../src/core/detection/ml/weights.ts';
+import { detectAllFindings } from '../../src/core/detection/orchestration.ts';
+import { createDefaultCleanupOptions, runPipeline } from '../../src/core/pipeline.ts';
+import {
+  createEmptyReplacementMap,
+  createEmptyReviewRules,
+  makeDecisionKey,
+} from '../../src/core/review.ts';
+
+const rules = createEmptyReviewRules;
+const source = (name: string, content: string) =>
+  createSource({ id: name, name, content, origin: 'paste' });
+const mlHits = (name: string, content: string) =>
+  detectAllFindings([source(name, content)], rules(), { experimentalMl: true })
+    .filter((f) => f.target === 'content' && f.reason === ML_REASON)
+    .map((f) => f.matchValue);
+
+describe('experimental ML detector (ContextNet + GBDT hybrid)', () => {
+  it('gives the same GBDT, ContextNet, and hybrid probabilities as quantized Python', () => {
+    const cases = JSON.parse(
+      readFileSync(new URL('../fixtures/ml-parity.json', import.meta.url), 'utf8'),
+    ) as Array<{
+      features: number[];
+      leftCtx: string;
+      value: string;
+      rightCtx: string;
+      probability: number;
+      nnProbability: number;
+      hybridProbability: number;
+    }>;
+    expect(cases.length).toBeGreaterThan(100);
+    for (const c of cases) {
+      expect(predict(MODEL, c.features)).toBeCloseTo(c.probability, 8);
+      expect(predictContextNet(CONTEXT_NET, c.leftCtx, c.value, c.rightCtx, c.features)).toBeCloseTo(
+        c.nnProbability,
+        5,
+      );
+      const hybProb = predictHybridProb(c.leftCtx, c.value, c.rightCtx, Float32Array.from(c.features));
+      expect(hybProb).toBeCloseTo(c.hybridProbability, 5);
+    }
+  });
+
+  it('catches unfamiliar IDs and tokens in logs and JSON while skipping timestamps', () => {
+    expect(mlHits('a.log', 'INFO acctRef=92a8f1b77 policy: 88410023 at 11:49:03 done')).toEqual([
+      '92a8f1b77',
+      '88410023',
+    ]);
+    expect(mlHits('a.json', '{"acctRef":"92a8f1b77","n":88410023,"ok":true}')).toContain('92a8f1b77');
+  });
+
+  it('reads surrounding prose words when there is no explicit key', () => {
+    expect(mlHits('a.log', 'bad token Zx81mQ4c from client, took 912 for member 4410')).toEqual([
+      'Zx81mQ4c',
+      '4410',
+    ]);
+  });
+
+  it('catches path IDs while ignoring browser versions', () => {
+    expect(mlHits('a.log', 'GET http://shop/customers/5d20e7b1c6f4/items agent=Firefox/34.0')).toEqual([
+      '5d20e7b1c6f4',
+    ]);
+  });
+
+  it('reads keys inside escaped JSON', () => {
+    expect(mlHits('a.log', String.raw`got "{\"userRef\":\"5d20e7b1c6f4\"}"`)).toEqual([
+      '5d20e7b1c6f4',
+    ]);
+  });
+
+  it('catches short sensitive codes while ignoring HTTP statuses and durations', () => {
+    expect(mlHits('a.log', 'ccv=384 postal_code=94063 status=504 took 384 order_status=200')).toEqual([
+      '384',
+      '94063',
+    ]);
+  });
+
+  it('reads keys from PHP, Ruby and quoted text', () => {
+    expect(mlHits('a.log', `[ref_id] => 4K7Q2X91 "acctRef"=>"92a8f1b77" user "hbrandt7" failed`)).toEqual([
+      '4K7Q2X91',
+      '92a8f1b77',
+      'hbrandt7',
+    ]);
+  });
+
+  it('catches names, logins, and random strings without digits while ignoring code and prose', () => {
+    expect(mlHits('a.log', 'user hbrandt signed in, user not found, loading report for user_agent=Firefox')).toEqual([
+      'hbrandt',
+    ]);
+    expect(mlHits('a.log', 'UserService : Starting http://user/settings got qzxwvkjtrgbnmp')).toEqual([
+      'qzxwvkjtrgbnmp',
+    ]);
+    expect(mlHits('a.json', '{"customerName":"Ada Brandt","title":"Blue Shirt"}')).toEqual([
+      'Ada',
+      'Brandt',
+    ]);
+  });
+
+  it('skips values a rule already caught', () => {
+    expect(mlHits('a.log', 'password=hunter2222 order=ORD-8841')).toEqual([]);
+    expect(mlHits('a.json', '{"password":"hunter2222","orderId":"ord_8841"}')).toEqual([]);
+  });
+
+  it('runs by default and can be switched off with experimentalMl: false', () => {
+    const sources = [source('a.log', 'customer=cust_92a8f1b')];
+    expect(detectAllFindings(sources, rules(), { experimentalMl: false })).toEqual([]);
+    const found = detectAllFindings(sources, rules());
+    expect(found).toMatchObject([
+      { matchValue: 'cust_92a8f1b', severity: 'suggest', reason: ML_REASON },
+    ]);
+  });
+
+  it('gives a value one placeholder across JSON and logs, and rechecks it', () => {
+    const request = {
+      revision: 1,
+      sources: [
+        source('a.json', '{"orderId":"ord_8841x"}'),
+        source('a.log', 'INFO order=ord_8841x done'),
+      ],
+      rules: rules(),
+      cleanup: createDefaultCleanupOptions(),
+      outputFormat: 'plain' as const,
+      replacementMap: createEmptyReplacementMap(),
+      experimentalMl: true,
+    };
+    const before = runPipeline(request);
+    expect(before.summary.byCategory.identifier.suggested).toBe(2);
+    expect(before.recheckFindings.map((f) => [f.snippet, f.reason])).toEqual([
+      ['ord_8841x', ML_REASON],
+    ]);
+
+    request.rules.valueDecisions[makeDecisionKey('identifier', 'ord_8841x')] = 'mask';
+    const after = runPipeline(request);
+    expect(after.outputText).not.toContain('ord_8841x');
+    expect(after.outputText.match(/ORDER_1/g)).toHaveLength(2);
+    expect(after.outputText).not.toContain('VALUE_');
+  });
+
+  it('assigns smart semantic labels and catches raw-context patterns (URL hosts, syslog, auth actors, JSON)', () => {
+    const log = [
+      'acctRef=92a8f1b77 parent=00f067aa0ba902b7 GET /v2/charges/ch_3Qk2LmZ81x',
+      'Default file system [hdfs://node-ab-12:9000]',
+      'Dec 10 06:55:46 ridgeway sshd[24200]: Failed authentication attempt for amara from 127.0.0.1',
+    ].join('\n');
+    const json = '{"mrn":"004518823","login_id":"hbrandt","name":"Maria Lopez","sortCode":"20-45-53"}';
+    const found = detectAllFindings(
+      [source('a.log', log), source('a.json', json)],
+      rules(),
+      { experimentalMl: true },
+    );
+    const byValue = new Map(found.map((f) => [f.matchValue, f.labelPrefix]));
+    expect(byValue.get('92a8f1b77')).toBe('ACCOUNT');
+    expect(byValue.get('00f067aa0ba902b7')).toBe('TRACE');
+    expect(byValue.get('ch_3Qk2LmZ81x')).toBe('CHARGE');
+    expect(byValue.get('node-ab-12:9000')).toBe('HOST');
+    expect(byValue.get('ridgeway')).toBe('HOST');
+    expect(byValue.get('amara')).toBe('USER');
+    expect(byValue.get('004518823')).toBe('MRN');
+    expect(byValue.get('hbrandt')).toBe('USER');
+    expect(byValue.get('Maria')).toBe('NAME');
+    expect(byValue.get('Lopez')).toBe('NAME');
+    expect(byValue.get('20-45-53')).toBe('BANK_CODE');
+  });
+});

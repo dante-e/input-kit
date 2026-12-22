@@ -1,0 +1,78 @@
+### payment.json
+{
+  "acctRef": "«92a8f1b77»",
+  "merchantAuth": "«q8ZkP2vLx90Trw»",
+  "amount": 129900,
+  "apiVersion": "2026-11-20",
+  "gitCommitHash": "a94a8fe5ccb19ba61c4c0873d391e987982fbbd3"
+}
+### insurance.json
+{
+  "policyNo": "«88410023»",
+  "claim": { "reference": "«CLM8820441»", "openedAt": "2026-03-04T09:12:44Z" },
+  "form": "HO-3-2024"
+}
+### gateway.log
+2026-12-22T11:49:03Z INFO upstream ok customer=«cust_92a8f1b» order=«ord_8841» took=142.55ms
+2026-12-22T11:49:04Z WARN slow call xSessionHash=«9f8e7d6c5b4a3210» attempt=2 build=20261222.4
+2026-12-22T11:49:05Z ERROR code=ERR_TIMEOUT_504 commit=48b5334 bundle=index-5NlCX6EX.js
+### nginx.log
+10.0.0.4 - - [22/Dec/2026:11:49:03 +0000] "GET /static/app.3f9a1c22.css HTTP/1.1" 200 18233 "-" "Mozilla/5.0"
+10.0.0.4 - - [22/Dec/2026:11:49:07 +0000] "GET /reset?t=«Zx81kQpL02mVn7Rt» HTTP/1.1" 302 1540 "-" "Mozilla/5.0"
+### kubernetes.log
+I1222 11:49:03.120331 1 controller.go:114] pod=checkout-7d9f8b6c5-x2x9k node=ip-pool-3a phase=Running
+W1222 11:49:03.881200 1 reflector.go:302] resourceVersion=883120114 image=checkout@sha256:9b2c1d44e0a1
+### app.env
+RELEASE=2026.12.4
+SMTP_CRED=«h7Gt55wPq0Zb»
+SENTRY_SAMPLE=0.250000
+ENCRYPTION_SALT=«b7e23ec29af22b0b»
+CDN_ROOT=/assets/v20261201
+### webhook.json
+{
+  "event": "charge.updated.v2",
+  "signature": "«t9Qw2LmZ81xRbN45»",
+  "deliveredAt": 1766404143,
+  "data": { "buyer": "«buyer_77ab91»", "idempotency": "«01HZX3K9QWERTY7VBNM2PASD4F»" }
+}
+### stack.log
+TypeError: Cannot read properties of undefined (reading 'id0')
+    at checkout (/srv/app/dist/server-8f2a11.js:1204:18)
+    at node:internal/process/task_queues:95:5
+request failed for member «MBR0045512» after 3 retries
+### java.log
+2026-12-22 11:49:03,221 [http-nio-8080-exec-7] INFO c.a.OrderService - loaded account «ACC99120381» in 88.120ms
+2026-12-22 11:49:03,940 [http-nio-8080-exec-7] DEBUG c.a.Cache - cacheKey=user-list-v2 ttl=360000
+### patient.json
+{
+  "mrn": "«004518823»",
+  "visitNumber": "«7730019»",
+  "ward": "B12-04",
+  "icd10": "J45.909"
+}
+### curl.txt
+curl -H 'X-Partner-Signature: «8c1f0e77aa90bd3345»' -H 'X-Client-Version: 14.2.1' https://pay.example.com/v2/charges/«ch_3Qk2LmZ81x»
+### worker.log
+job=resize-9000 input=IMG_20261222_114903.jpg width=1920x1080 userRef=«u8823k1»
+job=email-9001 template=welcome-v3 nonce=«e41c90aa72» queue=mail-02
+### build.json
+{
+  "integrity": "sha512-Zk91LmQ8xPz0Rt5Vn2Bw7Yc3",
+  "node": "v22.11.0",
+  "chunk": "vendor-Bx81Kq2z.js",
+  "bytes": 1482210,
+  "etag": "W/33a64df551425fcc"
+}
+### trace.log
+traceparent=«00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01» sampled=1
+span finished parent=«00f067aa0ba902b7» loyaltyNo=«5520198834» tier=gold-2026
+### bank.json
+{
+  "iban": "«DE89370400440532013000»",
+  "sortCode": "«20-45-53»",
+  "statement": "2026-Q4-v1",
+  "seq": 1000482
+}
+### queue.jsonl
+{"kind":"refund","shippingAcctNo":"«55120098»","tries":4,"at":"2026-12-22T11:49:03Z"}
+{"kind":"login","device":"«d-9f31aa02c7»","otp":"«481920»","ua":"okhttp-4.12.0"}

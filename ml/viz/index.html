@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside the tiny model</title>
+<style>
+  :root { --sensitive: #c2410c; --mono: var(--font-mono, ui-monospace, monospace); }
+  body { margin: 0; font: 15px/1.55 var(--font-sans, system-ui, sans-serif); }
+  main { max-width: 760px; margin: 0 auto; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  input[type=text], button {
+    font: 13px/1.4 var(--mono); color: inherit; background: none; box-sizing: border-box;
+    border: 1px solid color-mix(in srgb, currentColor 22%, transparent); padding: 6px 10px; border-radius: 2px;
+  }
+  button { cursor: pointer; }
+  button:hover, button[aria-pressed=true] { border-color: currentColor; }
+  :focus-visible { outline: 2px solid var(--sensitive); outline-offset: 2px; }
+  #key { width: 9em; flex: 1 1 8em; }
+  #value { width: 12em; flex: 2 1 11em; }
+  #seen { font: 12px/1.5 var(--mono); opacity: .65; margin: 10px 0 20px; min-height: 3em; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-bottom: 12px; }
+  nav button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 4px 0; font: 600 15px/1.4 var(--font-sans, system-ui, sans-serif); opacity: .55; }
+  nav button:hover, nav button[aria-pressed=true] { opacity: 1; }
+  nav button[aria-pressed=true] { border-color: var(--sensitive); }
+  #text { margin: 0 0 18px; min-height: 6.2em; max-width: 68ch; }
+  #text .hot { color: var(--sensitive); }
+  #stage { min-height: 320px; overflow: hidden; }
+  svg { display: block; font: 12px var(--mono); shape-rendering: crispEdges; }
+  svg text { fill: currentColor; }
+  svg .faint { fill: color-mix(in srgb, currentColor 65%, transparent); }
+  svg .small { font-size: 10px; }
+  svg .big { font-size: 16px; font-weight: 600; }
+  svg .strong { font-weight: 700; }
+  svg .hot { fill: var(--sensitive); }
+  svg .cold { fill: color-mix(in srgb, currentColor 32%, transparent); }
+  svg .ink, svg .mine { fill: currentColor; }
+  svg .track { fill: color-mix(in srgb, currentColor 8%, transparent); }
+  svg .dither { fill: url(#checks); }
+  svg .edge, svg .grid, svg .arrow { fill: none; stroke: color-mix(in srgb, currentColor 35%, transparent); }
+  svg .grid { stroke: color-mix(in srgb, currentColor 12%, transparent); }
+  svg .arrow { stroke: currentColor; stroke-width: 2; shape-rendering: auto; }
+  svg .dashed { stroke-dasharray: 4 4; }
+  #tools { min-height: 36px; margin-top: 12px; }
+  #range { display: flex; flex: 1; gap: 12px; align-items: center; font: 13px var(--mono); }
+  #range[hidden] { display: none; }
+  #range-label { min-width: 8.5em; }
+  #slider { flex: 1; min-width: 100px; accent-color: var(--sensitive); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <pattern id="checks" width="4" height="4" patternUnits="userSpaceOnUse">
+    <rect width="2" height="2" fill="currentColor"/><rect x="2" y="2" width="2" height="2" fill="currentColor"/>
+  </pattern>
+</svg>
+<main>
+  <div class="row">
+    <input id="key" type="text" aria-label="Key" value="acctRef" spellcheck="false" autocomplete="off">
+    <span aria-hidden="true">=</span>
+    <input id="value" type="text" aria-label="Value" value="92a8f1b77" maxlength="128" spellcheck="false" autocomplete="off">
+    <button data-key="acctRef" data-value="92a8f1b77">Account</button>
+    <button data-key="gitCommitHash" data-value="a94a8fe5ccb19ba61c4c0873d391e987982fbbd3">Commit</button>
+    <button data-key="input" data-value="IMG_20261222_114903.jpg">Photo</button>
+    <button data-key="mrn" data-value="004518823">Patient</button>
+    <button data-key="user" data-value="sam">Login</button>
+  </div>
+  <p id="seen"></p>
+  <nav>
+    <button data-question>What is a tree?</button>
+    <button data-question>Why does it push?</button>
+    <button data-question>Why this many trees?</button>
+    <button data-question id="final">Why this number?</button>
+  </nav>
+  <p id="text"></p>
+  <div id="stage"></div>
+  <div id="tools" class="row">
+    <button id="replay">Replay</button>
+    <div id="range"><span id="range-label"></span><input id="slider" type="range" min="1" max="10" aria-label="Number of trees"></div>
+  </div>
+</main>
+<script>
+  // Brighten the accent when the surrounding theme is dark.
+  const tint = () => {
+    const c = document.createElement('canvas').getContext('2d');
+    c.fillStyle = getComputedStyle(document.body).color;
+    c.fillRect(0, 0, 1, 1);
+    document.documentElement.style.setProperty('--sensitive', c.getImageData(0, 0, 1, 1).data[1] > 128 ? '#ff8a4c' : '#c2410c');
+  };
+  setInterval(tint, 500);
+</script>
+<script>/*SCRIPT*/</script>
+<script>tint();</script>
+</body>
+</html>

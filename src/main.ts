@@ -9,6 +9,7 @@ if (!root) {
 }
 
 const store = new WorkspaceStore();
+store.experimentalMl = new URLSearchParams(location.search).get('ml') !== '0';
 if (location.hash === '#example') {
   store.loadExample();
   store.setMobileTab('output');

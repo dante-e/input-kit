@@ -352,6 +352,26 @@ export class ReviewBarComponent {
     if (groups.length === 0) {
       frag.append(createElement('div', 'fpop-empty', 'No matches found'));
     } else {
+      const allMasked = groups.every((g) => g.action === 'mask');
+      const allUnmasked = groups.every((g) => g.action === 'keep');
+      const bulkBar = createElement('div', 'fpop-bulk-actions');
+      const maskAllBtn = createElement('button', 'btn btn-xs btn-secondary', 'Mask all');
+      maskAllBtn.type = 'button';
+      maskAllBtn.dataset.testid = 'mask-all-btn';
+      maskAllBtn.disabled = allMasked;
+      maskAllBtn.addEventListener('click', () => {
+        this.store.setAllFindingDecisions('mask');
+      });
+      const unmaskAllBtn = createElement('button', 'btn btn-xs btn-ghost', 'Unmask all');
+      unmaskAllBtn.type = 'button';
+      unmaskAllBtn.dataset.testid = 'unmask-all-btn';
+      unmaskAllBtn.disabled = allUnmasked;
+      unmaskAllBtn.addEventListener('click', () => {
+        this.store.setAllFindingDecisions('keep');
+      });
+      bulkBar.append(maskAllBtn, unmaskAllBtn);
+      frag.append(bulkBar);
+
       for (const group of groups) {
         const row = createElement('div', 'fpop-finding-row');
 

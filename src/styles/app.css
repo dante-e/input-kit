@@ -2295,6 +2295,14 @@ button:disabled {
   gap: 6px;
 }
 
+.fpop-bulk-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
 .fpop-empty {
   padding: 12px 4px;
   font-size: var(--text-xs);

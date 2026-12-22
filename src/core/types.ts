@@ -232,6 +232,8 @@ export interface PipelineRequest {
   outputFormat: OutputFormat;
   /** Carry forward the session-sticky replacement map so labels remain stable across edits/reorders */
   replacementMap: ReplacementMapState;
+  /** Also suggest values found by the experimental on-device model (off by default) */
+  experimentalMl?: boolean;
 }
 
 export const PREVIEW_BYTE_LIMIT = 256 * 1024; // 256 KiB bounded view threshold

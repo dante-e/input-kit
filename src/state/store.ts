@@ -130,6 +130,8 @@ function createInitialState(): WorkspaceState {
 }
 
 export class WorkspaceStore {
+  /** Set from ?ml=1 in the address; off for everyone else */
+  experimentalMl = true;
   private state: WorkspaceState = createInitialState();
   private readonly listeners = new Set<(state: WorkspaceState) => void>();
   private readonly workerClient: PipelineWorkerClient;
@@ -498,6 +500,31 @@ export class WorkspaceStore {
     });
   }
 
+  setAllFindingDecisions(action: DecisionAction): void {
+    const findings = this.state.result?.resolvedFindings;
+    if (!findings || findings.length === 0) return;
+
+    const nextRules = cloneRules(this.state.rules);
+    let changed = false;
+    for (const f of findings) {
+      const key = makeDecisionKey(f.category, f.lookupKey);
+      if (f.action !== action || nextRules.valueDecisions[key] !== action) {
+        nextRules.valueDecisions[key] = action;
+        changed = true;
+      }
+    }
+    if (!changed) return;
+
+    const undoStack = this.pushUndo(
+      action === 'mask' ? 'Mask all' : 'Unmask all',
+    );
+    this.commitPipelineChange({
+      rules: nextRules,
+      undoStack,
+      lastCopyStatus: null,
+    });
+  }
+
   setCustomLabel(
     category: FindingCategory,
     lookupKey: string,
@@ -835,6 +862,7 @@ export class WorkspaceStore {
       rules: cloneRules(this.state.rules),
       cleanup: { ...this.state.cleanup },
       outputFormat: this.state.outputFormat,
+      experimentalMl: this.experimentalMl,
       replacementMap: {
         entries: { ...this.state.replacementMap.entries },
         nextIndex: { ...this.state.replacementMap.nextIndex },

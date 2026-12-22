@@ -16,6 +16,7 @@ import {
   scanUrlCredentials,
 } from './credentials.ts';
 import { scanIdentifiers, scanPhoneNumbers, scanUserDirs } from './identifiers.ts';
+import { scanMlCandidates } from './ml/index.ts';
 import { detectJsonFindings, makeRawFindingFromJsonLeaf, scanEmbeddedJsonFields } from './json.ts';
 import { scanEmails, scanHostnames, scanIps } from './network.ts';
 import { buildCustomFieldMap, scanCustomLiterals } from './rules.ts';
@@ -108,7 +109,11 @@ function isAmbiguous(value: string): boolean {
     /^(password|secret|default|welcome|example|testing|changeme|admin|public|private|access|token|123456)$/i.test(value);
 }
 
-export function detectAllFindings(sources: SourceItem[], rules: ReviewRules): RawFinding[] {
+/** Run every rule and also return the text regions they searched. */
+export function collectRuleFindings(
+  sources: SourceItem[],
+  rules: ReviewRules,
+): { findings: RawFinding[]; regions: SearchRegion[] } {
   const all: RawFinding[] = [];
   const regions: SearchRegion[] = [];
   for (const source of sources) {
@@ -127,7 +132,17 @@ export function detectAllFindings(sources: SourceItem[], rules: ReviewRules): Ra
   }
 
   addRepeatedCredentials(all, regions, rules);
-  return all;
+  return { findings: all, regions };
+}
+
+export function detectAllFindings(
+  sources: SourceItem[],
+  rules: ReviewRules,
+  options: { experimentalMl?: boolean } = {},
+): RawFinding[] {
+  const { findings, regions } = collectRuleFindings(sources, rules);
+  if (options.experimentalMl === false) return findings;
+  return findings.concat(scanMlCandidates(regions, findings));
 }
 
 function addRepeatedCredentials(all: RawFinding[], regions: SearchRegion[], rules: ReviewRules): void {
