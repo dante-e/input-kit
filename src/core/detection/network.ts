@@ -174,9 +174,13 @@ export function scanEmails(text: string, out: TextSpanMatch[]): void {
   }
 }
 
+/** Addresses that mean "this machine". They are the same for everyone and help to explain an error. */
+const LOCAL_IP_RE = /^(?:127(?:\.\d+){3}|0\.0\.0\.0|::1?)$/;
+
 export function scanIps(text: string, out: TextSpanMatch[]): void {
   const ips = findIpAddresses(text);
   for (const ip of ips) {
+    if (LOCAL_IP_RE.test(ip.value)) continue;
     out.push({
       start: ip.start,
       end: ip.end,

@@ -62,7 +62,7 @@ describe('URL credentials', () => {
 
   it('does not mistake a port and a query for a password', () => {
     expect(output('redis://cache:6379/0?owner=a@example.com')).toBe('redis://cache:6379/0?owner=EMAIL_1');
-    expect(output('https://x.test:443/p?email=a@example.com')).toBe('https://x.test:443/p?email=EMAIL_1');
+    expect(output('https://x.test:443/p?email=a@example.com')).toBe('https://HOST_1:443/p?email=EMAIL_1');
   });
 });
 
@@ -81,7 +81,7 @@ describe('field shapes', () => {
     ['tool --password hunter22 --retries 2', 'tool --password PASSWORD_1 --retries 2'],
     ['tool --password=hunter22', 'tool --password=PASSWORD_1'],
     ['mysql -u root -phunter22 shop', 'mysql -u root -pPASSWORD_1 shop'],
-    ['curl -s -u maya:hunter22 https://x.test', 'curl -s -u CREDENTIAL_1 https://x.test'],
+    ['curl -s -u maya:hunter22 https://x.test', 'curl -s -u CREDENTIAL_1 https://HOST_1'],
     ['calling with Bearer 9f8a7b6c5d4e3f2a1b0c', 'calling with Bearer CREDENTIAL_1'],
   ])('%s', (input, expected) => {
     expect(output(input)).toBe(expected);
@@ -109,11 +109,9 @@ describe('known formats', () => {
     expect(output('at=1734900000000000')).toContain('1734900000000000');
   });
 
-  it('masks a labeled SSN and suggests one without a label', () => {
+  it('masks an SSN with or without a label', () => {
     expect(output('ssn 123-45-6789')).toBe('ssn SSN_1');
-    const bare = run('value 123-45-6789');
-    expect(bare.outputText).toContain('123-45-6789');
-    expect(bare.summary.unresolvedCount).toBeGreaterThan(0);
+    expect(output('value 123-45-6789')).toBe('value SSN_1');
   });
 
   it('masks a private key that was cut off before its end line', () => {
@@ -133,7 +131,7 @@ describe('known formats', () => {
       `https://discord.com/api/webhooks/112233445566778899/${'aB3d'.repeat(8)}`,
     ].join('\n');
     expect(output(text)).toBe(
-      'TOKEN_1\nTOKEN_2\nSECRET_1\nhttps://hooks.slack.com/services/SECRET_2\nhttps://discord.com/api/webhooks/SECRET_3',
+      'TOKEN_1\nTOKEN_2\nSECRET_1\nhttps://HOST_1/services/SECRET_2\nhttps://HOST_2/api/webhooks/SECRET_3',
     );
   });
 
@@ -197,10 +195,8 @@ describe('rules and model work together', () => {
     }
   });
 
-  it('lets the model suggest IDs beside values that the rules mask, in colored logs too', () => {
+  it('masks IDs from the model beside values from the rules, in colored logs too', () => {
     const result = run('\u001b[36mpassword\u001b[0m=hunter22 customer=\u001b[32mcust_92a8f1b\u001b[0m');
-    expect(result.outputText).toBe('password=PASSWORD_1 customer=cust_92a8f1b');
-    const guess = result.outputHighlights.find((h) => h.kind === 'suggested');
-    expect(result.outputText.slice(guess!.start, guess!.end)).toBe('cust_92a8f1b');
+    expect(result.outputText).toBe('password=PASSWORD_1 customer=CUSTOMER_1');
   });
 });

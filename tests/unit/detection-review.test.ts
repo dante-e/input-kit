@@ -292,12 +292,12 @@ describe('review: overlaps, stickiness, and collision avoidance', () => {
     ], rules);
     expect(kept).toMatchObject([{ id: 'auto', start: 0, end: 10 }]);
 
-    // mask beats longer suggest
+    // mask gives the label, and the longer suggest extends the range
     const r2 = resolveOverlaps([
       { ...base, id: 'sug', start: 0, end: 20, category: 'hostname', severity: 'suggest', userDefined: false, matchValue: 'a'.repeat(20), lookupKey: 'a'.repeat(20) },
       { ...base, id: 'msk', start: 5, end: 10, category: 'email', severity: 'mask', userDefined: false, matchValue: 'b'.repeat(5), lookupKey: 'b'.repeat(5) },
     ]);
-    expect(r2).toMatchObject([{ id: 'msk', start: 5, end: 10 }]);
+    expect(r2).toMatchObject([{ id: 'msk', start: 0, end: 20 }]);
 
     // longer beats shorter at same severity
     const r3 = resolveOverlaps([

@@ -9,9 +9,10 @@ for (const enabled of [true, false]) {
     page.on('request', (request) => requests.push(request.url()));
 
     await page.getByTestId('input-editor').fill(TEXT);
-    await expect(page.getByTestId('output-preview')).toContainText('cust_92a8f1b');
+    await expect(page.getByTestId('output-preview')).toHaveText(
+      enabled ? 'INFO upstream ok customer=CUSTOMER_1' : TEXT,
+    );
     await expect(page.getByTestId('copy-output')).toBeEnabled({ timeout: 10000 });
-    await expect(page.getByTestId('output-preview').locator('.hl-suggested')).toHaveCount(enabled ? 1 : 0);
     expect(requests).toEqual([]);
   });
 }
@@ -20,15 +21,14 @@ test('Mask all and Unmask all toggle every finding at once', async ({ page }) =>
   await page.goto('/');
   await page.getByTestId('input-editor').fill('INFO email=a@example.com customer=cust_92a8f1b');
   await expect(page.getByTestId('copy-output')).toBeEnabled({ timeout: 10000 });
-  await expect(page.getByTestId('output-preview')).toContainText('EMAIL_1');
-  await expect(page.getByTestId('output-preview')).toContainText('cust_92a8f1b');
+  const output = page.getByTestId('output-preview');
+  await expect(output).toHaveText('INFO email=EMAIL_1 customer=CUSTOMER_1');
 
   await page.getByTestId('summary-btn').click();
-  await page.getByTestId('mask-all-btn').click();
-  await expect(page.getByTestId('output-preview')).not.toContainText('cust_92a8f1b');
-  await expect(page.getByTestId('output-preview')).toContainText('CUSTOMER_1');
-
+  await expect(page.getByTestId('mask-all-btn')).toBeDisabled();
   await page.getByTestId('unmask-all-btn').click();
-  await expect(page.getByTestId('output-preview')).toContainText('a@example.com');
-  await expect(page.getByTestId('output-preview')).toContainText('cust_92a8f1b');
+  await expect(output).toHaveText('INFO email=a@example.com customer=cust_92a8f1b');
+
+  await page.getByTestId('mask-all-btn').click();
+  await expect(output).toHaveText('INFO email=EMAIL_1 customer=CUSTOMER_1');
 });

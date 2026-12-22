@@ -119,6 +119,8 @@ describe('multi-input session regression suite (#5)', () => {
       'xvelvet',
       'pinez',
       'cobalt-ridge-\\u0034821',
+      'ORD-9042',
+      'checkout-api.internal',
     ];
     for (const secret of forbiddenSubstrings) {
       expect(out, `expected secret fragment to be absent: ${secret}`).not.toContain(secret);
@@ -167,8 +169,6 @@ describe('multi-input session regression suite (#5)', () => {
       '"tokenCount":7',
       '"result": "timeout"',
       '2026-12-20T14:22:06Z INFO status=200 qty=3 price=$19.99 version=v2.4.1 err=ERR_TIMEOUT',
-      'ORD-9042',
-      'checkout-api.internal',
     ];
     for (const text of preservedSubstrings) {
       expect(out, `expected unrelated text to remain intact: ${text}`).toContain(text);
@@ -182,13 +182,9 @@ describe('multi-input session regression suite (#5)', () => {
     expect(
       result.recheckFindings.map((f) => [f.category, f.snippet, f.keptByUser]),
     ).toEqual([
-      ['identifier', 'ORD-9042', false],
-      ['identifier', 'ORD-9042', false],
-      ['identifier', 'ORD-9042', false],
-      ['hostname', 'checkout-api.internal', false],
       ['possible_credential', 'welcome', false],
     ]);
-    expect(result.summary.unresolvedCount).toBe(5);
+    expect(result.summary.unresolvedCount).toBe(1);
     expect(result.summary.totalJsonTypeChanges).toBe(0);
   });
 
@@ -284,17 +280,7 @@ describe('multi-input session regression suite (#5)', () => {
 
     // Exact kept and unresolved counts
     expect(result.summary.keptCount).toBe(5);
-    expect(result.summary.unresolvedCount).toBe(4);
-    expect(
-      result.recheckFindings
-        .filter((f) => !f.keptByUser)
-        .map((f) => [f.category, f.snippet]),
-    ).toEqual([
-      ['identifier', 'ORD-9042'],
-      ['identifier', 'ORD-9042'],
-      ['identifier', 'ORD-9042'],
-      ['hostname', 'checkout-api.internal'],
-    ]);
+    expect(result.summary.unresolvedCount).toBe(0);
   });
 
   it('masks sensitive values and preserves counts beyond the bounded preview limit', () => {
@@ -349,14 +335,10 @@ describe('multi-input session regression suite (#5)', () => {
     expect(result.outputText).toContain('2026-12-20T14:22:06Z INFO status=200 qty=3 price=$19.99 version=v2.4.1 err=ERR_TIMEOUT');
 
     // Unresolved count matches the exact unreviewed findings even beyond the preview cutoff
-    expect(result.summary.unresolvedCount).toBe(5);
+    expect(result.summary.unresolvedCount).toBe(1);
     expect(
       result.recheckFindings.map((f) => [f.category, f.snippet, f.keptByUser]),
     ).toEqual([
-      ['identifier', 'ORD-9042', false],
-      ['identifier', 'ORD-9042', false],
-      ['identifier', 'ORD-9042', false],
-      ['hostname', 'checkout-api.internal', false],
       ['possible_credential', 'welcome', false],
     ]);
   });

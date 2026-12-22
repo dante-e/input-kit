@@ -192,15 +192,83 @@ export function detectAllFindings(
   });
 
   const { findings, regions } = collectRuleFindings(plainSources, rules);
-  const all =
-    options.experimentalMl === false
-      ? findings
-      : findings.concat(scanMlCandidates(regions, findings));
+  const modelFindings =
+    options.experimentalMl === false ? [] : scanMlCandidates(regions, findings);
+  askAboutUnsureModelFindings(modelFindings, sources);
+  const all = findings.concat(modelFindings, findModelValueCopies(modelFindings, regions));
   if (plainTexts.size === 0) return all;
   return all.map((finding) => {
     const plain = finding.target === 'content' ? plainTexts.get(finding.sourceId) : undefined;
     return plain ? { ...finding, ...plain.toOriginal(finding.start, finding.end) } : finding;
   });
+}
+
+/** Code and settings beside a sensitive name: `password = await prompt()`, `PASSWORD_ENABLED=yes` */
+const PLAIN_WORD_RE = /^(?:async|await|function|new|return|typeof|yield|yes|no|on|off|enabled|disabled)$/i;
+
+/**
+ * The model learned from logs. In code and Markdown it often flags ordinary names, such as
+ * `text.slice`, and a mask there would break the code. Ask first, unless the same value is
+ * masked elsewhere.
+ */
+function askAboutUnsureModelFindings(modelFindings: RawFinding[], sources: SourceItem[]): void {
+  const notLogs = new Set(
+    sources.filter((s) => s.format === 'code' || s.format === 'markdown').map((s) => s.id),
+  );
+  const isUnsure = (f: RawFinding) =>
+    (f.target === 'content' && notLogs.has(f.sourceId)) || PLAIN_WORD_RE.test(f.matchValue);
+  const masked = new Set(modelFindings.filter((f) => !isUnsure(f)).map((f) => f.matchValue));
+  for (const finding of modelFindings) {
+    if (isUnsure(finding) && !masked.has(finding.matchValue)) finding.needsReview = true;
+  }
+}
+
+const COPY_PREFIX_LENGTH = 5;
+
+/**
+ * The model reads the text around a value, so it can miss a copy in another place.
+ * Find the copies, so that a value never shows next to its own label.
+ */
+function findModelValueCopies(modelFindings: RawFinding[], regions: SearchRegion[]): RawFinding[] {
+  const byPrefix = new Map<string, Map<string, RawFinding>>();
+  for (const finding of modelFindings) {
+    if (finding.needsReview) continue;
+    const value = finding.matchValue;
+    // A copy of a short or ordinary word is often a different thing.
+    if (value.length < COPY_PREFIX_LENGTH || !/[\dA-Z]/.test(value) || !/^\w/.test(value)) continue;
+    const prefix = value.slice(0, COPY_PREFIX_LENGTH);
+    const values = byPrefix.get(prefix) ?? new Map<string, RawFinding>();
+    if (!values.has(value)) values.set(value, finding);
+    byPrefix.set(prefix, values);
+  }
+  const copies: RawFinding[] = [];
+  if (byPrefix.size === 0) return copies;
+  const location = (f: RawFinding) =>
+    JSON.stringify([f.sourceId, f.target, f.jsonInfo?.rawStart, f.jsonInfo?.innerStart ?? f.start]);
+  const found = new Set(modelFindings.map(location));
+
+  for (const { sourceId, target, text, leaf } of regions) {
+    for (const word of text.matchAll(/\w+/g)) {
+      const start = word.index;
+      const values = byPrefix.get(text.slice(start, start + COPY_PREFIX_LENGTH));
+      if (!values) continue;
+      for (const [value, seed] of values) {
+        const end = start + value.length;
+        if (!text.startsWith(value, start) || /\w/.test(text.charAt(end))) continue;
+        if (leaf && leaf.type !== 'string' && value !== text) continue;
+        const id = `ml-copy:${copies.length}`;
+        const match: TextSpanMatch = {
+          start, end, matchValue: value, lookupKey: seed.lookupKey, labelPrefix: seed.labelPrefix,
+          category: seed.category, severity: 'suggest', reason: seed.reason, userDefined: false,
+        };
+        const copy = leaf
+          ? makeRawFindingFromJsonLeaf(id, sourceId, target, leaf, match)
+          : { ...match, id, sourceId, target };
+        if (!found.has(location(copy))) copies.push(copy);
+      }
+    }
+  }
+  return copies;
 }
 
 function addRepeatedCredentials(all: RawFinding[], regions: SearchRegion[], rules: ReviewRules): void {
@@ -262,6 +330,7 @@ function addRepeatedCredentials(all: RawFinding[], regions: SearchRegion[], rule
             start, end, matchValue: value, lookupKey: value, labelPrefix: seed.labelPrefix,
             category: ambiguous ? 'possible_credential' : seed.category,
             severity: ambiguous ? 'suggest' : 'mask',
+            needsReview: ambiguous,
             reason: 'Exact copy of a detected credential', userDefined: false,
           };
           const id = 'repeat:' + all.length;

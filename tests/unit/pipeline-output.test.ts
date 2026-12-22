@@ -426,25 +426,27 @@ describe('pipeline: custom label renaming and suggested outputHighlights', () =>
       replacementMap: createEmptyReplacementMap(),
     });
 
-    expect(result.outputText).toContain('INFO retry order=ORD-8841 email=CUSTOMER_EMAIL  [2 occurrences]');
-    expect(result.outputText).toContain('{"orderId":"ORD-8841","email":"CUSTOMER_EMAIL","payment":{"result":"timeout"}}');
+    expect(result.outputText).toContain('INFO retry order=ORDER_1 email=CUSTOMER_EMAIL  [2 occurrences]');
+    expect(result.outputText).toContain('{"orderId":"ORDER_1","email":"CUSTOMER_EMAIL","payment":{"result":"timeout"}}');
     expect(result.outputText).not.toContain('maya@example.com');
     expect(result.outputText).not.toContain('EMAIL_1');
     expect(result.recheckFindings.some((r) => r.snippet.includes('CUSTOMER_EMAIL'))).toBe(false);
   });
 
-  it('emits masked and suggested outputHighlights with metadata in Payment Failure example while leaving ORD-8841 unmasked', () => {
+  it('emits masked and suggested outputHighlights with metadata in Payment Failure example after the user keeps ORD-8841', () => {
     const [serviceLog, apiResponse] = createPaymentExampleSources();
+    const rules = createEmptyReviewRules();
+    rules.valueDecisions[makeDecisionKey('identifier', 'ORD-8841')] = 'keep';
     const result = runPipeline({
       revision: 1,
       sources: [serviceLog!, apiResponse!],
-      rules: createEmptyReviewRules(),
+      rules,
       cleanup: createDefaultCleanupOptions(),
       outputFormat: 'markdown',
       replacementMap: createEmptyReplacementMap(),
     });
 
-    // maya@example.com is masked to EMAIL_1, ORD-8841 remains untouched
+    // maya@example.com is masked to EMAIL_1, ORD-8841 stays because the user kept it
     expect(result.outputText).not.toContain('maya@example.com');
     expect(result.outputText).toContain('EMAIL_1');
     expect(result.outputText).toContain('ORD-8841');
@@ -560,6 +562,7 @@ describe('pipeline: prefixed environment credentials', () => {
     const result = runPipeline({
       revision: 1,
       sources: [createSource({ name: origin === 'file' ? '.env' : 'Paste', origin, content })],
+      experimentalMl: false,
       rules: createEmptyReviewRules(),
       cleanup: createDefaultCleanupOptions(),
       outputFormat: 'markdown',
