@@ -1,0 +1,247 @@
+import { findIpAddresses } from '../ip-parser.ts';
+import {
+  FILE_EXTENSION_TLDS,
+  HOST_CONTEXT_KEYS,
+  INTERNAL_HOST_TLDS,
+  MULTI_LABEL_CLOUD_SUFFIXES,
+  PUBLIC_HOST_TLDS,
+} from './rules.ts';
+import {
+  isAsciiAlpha,
+  normalizeFieldKey,
+  normalizeLookupKey,
+  type TextSpanMatch,
+} from './shared.ts';
+
+const HOSTNAME_RE =
+  /(?<![A-Za-z0-9@._-])([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+)(?![A-Za-z0-9._-])/g;
+
+function isEmailLocalChar(ch: number): boolean {
+  return (
+    (ch >= 65 && ch <= 90) || // A-Z
+    (ch >= 97 && ch <= 122) || // a-z
+    (ch >= 48 && ch <= 57) || // 0-9
+    ch === 46 || // .
+    ch === 95 || // _
+    ch === 37 || // %
+    ch === 43 || // +
+    ch === 45 // -
+  );
+}
+
+function isEmailDomainChar(ch: number): boolean {
+  return (
+    (ch >= 65 && ch <= 90) ||
+    (ch >= 97 && ch <= 122) ||
+    (ch >= 48 && ch <= 57) ||
+    ch === 46 || // .
+    ch === 45 // -
+  );
+}
+
+export function scanEmails(text: string, out: TextSpanMatch[]): void {
+  if (!text.includes('@')) return;
+
+  let pos = 0;
+  while (pos < text.length) {
+    const at = text.indexOf('@', pos);
+    if (at === -1) break;
+
+    // Expand local part backwards (RFC max 64 chars)
+    let localStart = at;
+    while (localStart > 0 && at - localStart < 64 && isEmailLocalChar(text.charCodeAt(localStart - 1))) {
+      localStart -= 1;
+    }
+    while (localStart < at && text.charCodeAt(localStart) === 46) {
+      localStart += 1;
+    }
+
+    // Expand domain part forwards (RFC max 253 chars)
+    let domainEnd = at + 1;
+    while (
+      domainEnd < text.length &&
+      domainEnd - (at + 1) < 253 &&
+      isEmailDomainChar(text.charCodeAt(domainEnd))
+    ) {
+      domainEnd += 1;
+    }
+    while (domainEnd > at + 1 && text.charCodeAt(domainEnd - 1) === 46) {
+      domainEnd -= 1;
+    }
+
+    pos = at + 1;
+
+    if (localStart >= at || domainEnd <= at + 1) continue;
+    // Reject if preceded by an extra '@' or local part ends in '.'
+    if (localStart > 0 && text.charCodeAt(localStart - 1) === 64) continue;
+    if (text.charCodeAt(at - 1) === 46) continue;
+    if (domainEnd < text.length && text.charCodeAt(domainEnd) === 64) continue;
+
+    // Reject URL embedded credentials (e.g. postgres://user:pass@host) so URL
+    // credential detection masks `user:pass` instead of leaking `user:`.
+    if (localStart > 0 && text.charCodeAt(localStart - 1) === 58 /* : */) {
+      const lookback = text.slice(Math.max(0, localStart - 128), localStart);
+      if (/[a-zA-Z][a-zA-Z0-9+.-]{1,15}:\/\/[^\s/:@?#"'<>]+:$/.test(lookback)) {
+        continue;
+      }
+    }
+
+    let domain = text.slice(at + 1, domainEnd);
+    const local = text.slice(localStart, at);
+    if (local.includes('..') || domain.includes('..') || domain.startsWith('.') || domain.startsWith('-')) {
+      continue;
+    }
+
+    // Strip trailing file extensions when email appears inside a filename like `maya@example.com.log`
+    let labels = domain.split('.');
+    while (labels.length >= 3) {
+      const last = (labels[labels.length - 1] ?? '').toLowerCase();
+      if (FILE_EXTENSION_TLDS.has(last)) {
+        domainEnd -= last.length + 1;
+        labels.pop();
+        domain = labels.join('.');
+      } else {
+        break;
+      }
+    }
+
+    // Also strip hyphenated filename suffixes after a known TLD (e.g. `maya@example.com-trace.log`)
+    if (labels.length >= 2) {
+      const lastLabel = labels[labels.length - 1] ?? '';
+      const dashIdx = lastLabel.indexOf('-');
+      if (dashIdx >= 2) {
+        const candidateTld = lastLabel.slice(0, dashIdx).toLowerCase();
+        if (PUBLIC_HOST_TLDS.has(candidateTld)) {
+          domainEnd -= lastLabel.length - dashIdx;
+          labels[labels.length - 1] = lastLabel.slice(0, dashIdx);
+          domain = labels.join('.');
+        }
+      }
+    }
+
+    if (labels.length < 2) continue;
+    const tld = labels[labels.length - 1] ?? '';
+    if (tld.length < 2 || tld.length > 24) continue;
+    let tldAlpha = true;
+    for (let i = 0; i < tld.length; i++) {
+      if (!isAsciiAlpha(tld.charCodeAt(i))) {
+        tldAlpha = false;
+        break;
+      }
+    }
+    if (!tldAlpha) continue;
+
+    // Ensure final character is valid domain char (not hyphen)
+    if (domain.endsWith('-')) continue;
+
+    const value = text.slice(localStart, domainEnd);
+    out.push({
+      start: localStart,
+      end: domainEnd,
+      category: 'email',
+      severity: 'mask',
+      reason: 'Email address detected',
+      matchValue: value,
+      lookupKey: normalizeLookupKey('email', value),
+      labelPrefix: 'EMAIL',
+      userDefined: false,
+    });
+    pos = domainEnd;
+  }
+}
+
+export function scanIps(text: string, out: TextSpanMatch[]): void {
+  const ips = findIpAddresses(text);
+  for (const ip of ips) {
+    out.push({
+      start: ip.start,
+      end: ip.end,
+      category: 'ip_address',
+      severity: 'suggest',
+      reason: `IPv${ip.version} address detected`,
+      matchValue: ip.value,
+      lookupKey: normalizeLookupKey('ip_address', ip.value),
+      labelPrefix: 'IP',
+      userDefined: false,
+    });
+  }
+}
+
+function isInHostContext(text: string, start: number): boolean {
+  // Preceded by URL scheme://
+  if (start >= 3 && text.slice(start - 3, start) === '://') return true;
+  // Preceded by userinfo@ in URL
+  if (start > 0 && text[start - 1] === '@') {
+    const windowStart = Math.max(0, start - 120);
+    if (text.slice(windowStart, start).includes('://')) return true;
+  }
+  // Preceded by host= / hostname= / server= / etc.
+  const lookbackStart = Math.max(0, start - 32);
+  const before = text.slice(lookbackStart, start);
+  const ctxMatch = /([A-Za-z][A-Za-z0-9_-]{1,20})[ \t]*[:=][ \t]*["']?$/.exec(before);
+  if (ctxMatch && ctxMatch[1]) {
+    if (HOST_CONTEXT_KEYS.has(normalizeFieldKey(ctxMatch[1]))) return true;
+  }
+  return false;
+}
+
+export function scanHostnames(text: string, out: TextSpanMatch[]): void {
+  if (!text.includes('.')) return;
+
+  HOSTNAME_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = HOSTNAME_RE.exec(text)) !== null) {
+    const value = m[1];
+    if (!value) continue;
+    const start = m.index;
+    const end = start + value.length;
+
+    // Exclude email domains (preceded by '@' without URL context)
+    const inUrl = start >= 3 && text.slice(start - 3, start) === '://';
+    if (!inUrl && start > 0 && text[start - 1] === '@') continue;
+
+    const lower = value.toLowerCase();
+    const labels = lower.split('.');
+    if (labels.length < 2) continue;
+
+    const tld = labels[labels.length - 1] ?? '';
+    if (tld.length < 2 || tld.length > 24 || FILE_EXTENSION_TLDS.has(tld)) continue;
+
+    // Must have an alphabetic TLD
+    let tldIsAlpha = true;
+    for (let i = 0; i < tld.length; i++) {
+      if (!isAsciiAlpha(tld.charCodeAt(i))) {
+        tldIsAlpha = false;
+        break;
+      }
+    }
+    if (!tldIsAlpha) continue;
+
+    const hasCloudSuffix = MULTI_LABEL_CLOUD_SUFFIXES.some(
+      (suffix) => lower === suffix || lower.endsWith(`.${suffix}`),
+    );
+    const isInternal = INTERNAL_HOST_TLDS.has(tld);
+    const isPublic = PUBLIC_HOST_TLDS.has(tld);
+    const inHostCtx = isInHostContext(text, start);
+
+    const matched =
+      hasCloudSuffix ||
+      isInternal ||
+      inHostCtx ||
+      (isPublic && (labels.length >= 3 || inUrl));
+
+    if (!matched) continue;
+
+    out.push({
+      start,
+      end,
+      category: 'hostname',
+      severity: 'suggest',
+      reason: 'Hostname or internal domain detected',
+      matchValue: value,
+      lookupKey: normalizeLookupKey('hostname', value),
+      labelPrefix: 'HOST',
+      userDefined: false,
+    });
+  }
+}
