@@ -1,0 +1,5 @@
+{"ts":"2026-12-20T14:22:01Z","event":"auth","password":"cobalt-ridge-4821","hasPassword":true,"isSecret":false,"orderId":"ORD-9042"}
+{"ts":"2026-12-20T14:22:02Z","event":"retry","client_secret":"birch\\\"sec\\\\21","tokenCount":7,"note":"saw spruce-key-7731"}
+{"ts":"2026-12-20T14:22:03Z","event":"debug","echo":"cedar-tok-5509","caseVariant":"Cobalt-Ridge-4821","host":"checkout-api.internal"}
+{"ts":"2026-12-20T14:22:04Z","event":"done","email":"maya.lin@example.com","status":"ok","cobalt-ridge-4821":"preserved-key-value"}
+{"ts":"2026-12-20T14:22:05Z","event":"check","tempPassword":"welcome","msg":"welcome back"}
