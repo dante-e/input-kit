@@ -17,6 +17,12 @@ The clipboard now contains the log and the JSON response in Markdown. Both use `
 
 To find the path of a value in a JSON response, use [JSON Grid](https://github.com/dante-e/grid#find-a-payment-error).
 
+## How it finds values
+
+Input Kit uses rules and a small model. The rules find values with a clear shape or field name, such as an email address or `DB_PASSWORD=`. The model reads the text around each remaining value. It can find values that no rule describes, such as an unfamiliar customer ID or a last name.
+
+The model runs in your browser. It is about 20 KB and is part of the page, so it needs no account, API key, or separate download. It is experimental and makes mistakes. To see how it works or train it yourself, read [The model](docs/development.md#the-model).
+
 ## Data privacy
 
 Your browser processes the inputs locally. For large inputs, the browser can load a worker script from the Input Kit site. Input Kit does not send your inputs to a server.
