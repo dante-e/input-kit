@@ -2480,6 +2480,20 @@ button:disabled {
   gap: 6px;
 }
 
+.fpop-recheck-item .fpop-finding-main {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+
+.fpop-recheck-reason {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
 .fpop-form {
   display: flex;
   align-items: center;
@@ -2556,4 +2570,158 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+/* ==========================================================================
+ * Phones: finger-sized controls. Last in the file so it overrides the desktop sizes.
+ * ========================================================================== */
+
+@media (max-width: 560px) {
+  :root {
+    --header-height: 44px;
+    --pane-header-height: 44px;
+    --footer-height: 48px;
+    --text-xs: 12px;
+    --text-sm: 13px;
+  }
+
+  .mobile-tab-btn {
+    height: 36px;
+  }
+
+  /* The Input and Output switch above already names the pane. */
+  .pane-output .pane-label,
+  .footer-guide-btn {
+    display: none;
+  }
+
+  /* Tabs get their own row, so the actions no longer cover them. */
+  .pane-input .pane-header {
+    flex-wrap: wrap;
+    gap: 0;
+    height: auto;
+    padding-bottom: 4px;
+  }
+
+  .source-tabs {
+    flex: 1 0 100%;
+  }
+
+  .input-header-right {
+    width: 100%;
+  }
+
+  .input-header-right .sel-mask-btn {
+    margin-right: auto;
+  }
+
+  .source-tab {
+    height: 36px;
+  }
+
+  .source-tab.is-active .tab-actions {
+    max-width: none;
+  }
+
+  /* Tap a tab first, then act on it. This leaves room for more tab names. */
+  .source-tab:not(.is-active) .tab-actions {
+    display: none;
+  }
+
+  .tab-act {
+    width: 32px;
+    height: 34px;
+    font-size: 14px;
+  }
+
+  .tab-act svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .tab-add-btn {
+    width: 36px;
+    height: 36px;
+    font-size: 18px;
+  }
+
+  .pane-output .pane-header {
+    padding: 0 8px;
+  }
+
+  .output-controls {
+    flex: 1 1 auto;
+    justify-content: space-between;
+    gap: 0;
+  }
+
+  .output-controls .ctrl-sep {
+    display: none;
+  }
+
+  .ctrl-toggle,
+  .sel-mask-btn,
+  .segmented-btn,
+  .copy-output-btn,
+  .footer-summary-btn,
+  .app-header .btn,
+  .app-footer .btn,
+  .floating-popover .btn,
+  .fpop-toggle-btn,
+  .fpop-input,
+  .fpop-label-input {
+    height: 34px;
+  }
+
+  .segmented-btn {
+    min-width: 36px;
+    font-size: 12px;
+  }
+
+  .floating-popover .btn-icon,
+  .notice-item .btn-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .fpop-header {
+    height: 40px;
+    padding-right: 4px;
+  }
+
+  .fpop-toggle-btn {
+    min-width: 60px;
+    font-size: 12px;
+  }
+
+  .fpop-label-input {
+    flex: 1 1 84px;
+    max-width: 140px;
+  }
+
+  .fpop-check-row {
+    min-height: 36px;
+  }
+
+  .floating-popover[data-anchor] {
+    left: 10px;
+    right: 10px;
+    width: auto;
+  }
+
+  .dropdown-item {
+    min-height: 40px;
+  }
+}
+
+/* iOS Safari zooms the page when a focused field has text smaller than 16px. */
+@media (max-width: 859px) and (pointer: coarse) {
+  .code-editor,
+  .editor-gutter,
+  .text-input,
+  .source-rename-input,
+  .fpop-input,
+  .fpop-label-input {
+    font-size: 16px;
+  }
 }

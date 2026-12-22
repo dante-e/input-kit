@@ -1,4 +1,9 @@
-import type { AffectedLine, FindingCategory, ResolvedFinding } from '../core/types.ts';
+import type {
+  AffectedLine,
+  FindingCategory,
+  RecheckFinding,
+  ResolvedFinding,
+} from '../core/types.ts';
 import type { WorkspaceState, WorkspaceStore } from '../state/store.ts';
 
 const AFFECTED_REASON_LABELS: Record<AffectedLine['reason'], string> = {
@@ -80,6 +85,29 @@ function groupFindings(findings: ResolvedFinding[]): FindingGroup[] {
     if (b.count !== a.count) return b.count - a.count;
     return a.displayValue.localeCompare(b.displayValue);
   });
+}
+
+const MAX_UNRESOLVED_ROWS = 6;
+
+interface UnresolvedGroup {
+  snippet: string;
+  reason: string;
+  count: number;
+}
+
+/** One row per value, most frequent first, so a repeated value does not crowd out the others. */
+function groupUnresolved(findings: RecheckFinding[]): UnresolvedGroup[] {
+  const map = new Map<string, UnresolvedGroup>();
+  for (const { snippet, reason } of findings) {
+    const key = JSON.stringify([snippet, reason]);
+    const existing = map.get(key);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      map.set(key, { snippet, reason, count: 1 });
+    }
+  }
+  return Array.from(map.values()).sort((a, b) => b.count - a.count);
 }
 
 /**
@@ -447,13 +475,23 @@ export class ReviewBarComponent {
       warnBlock.append(
         createElement('div', 'fpop-recheck-title', `${unresolved.length} unresolved in output`),
       );
-      for (const item of unresolved.slice(0, 6)) {
+      const unresolvedGroups = groupUnresolved(unresolved);
+      for (const group of unresolvedGroups.slice(0, MAX_UNRESOLVED_ROWS)) {
         const line = createElement('div', 'fpop-recheck-item');
-        line.append(
-          createElement('code', 'fpop-orig', truncateText(item.snippet, 26)),
-          createElement('span', 'fpop-count', item.reason),
-        );
+        line.dataset.testid = 'unresolved-row';
+        const value = createElement('div', 'fpop-finding-main');
+        value.append(createElement('code', 'fpop-orig', truncateText(group.snippet, 26)));
+        if (group.count > 1) {
+          value.append(createElement('span', 'fpop-count', `${group.count}×`));
+        }
+        const reason = createElement('span', 'fpop-recheck-reason', group.reason);
+        reason.title = group.reason;
+        line.append(value, reason);
         warnBlock.append(line);
+      }
+      const hiddenCount = unresolvedGroups.length - MAX_UNRESOLVED_ROWS;
+      if (hiddenCount > 0) {
+        warnBlock.append(createElement('div', 'fpop-count', `+${hiddenCount} more`));
       }
       frag.append(warnBlock);
     }
