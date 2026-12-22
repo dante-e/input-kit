@@ -62,6 +62,7 @@ export class GuideModalComponent {
       'Click a highlighted value in the Output pane to toggle between masked and original. Click the summary count to rename a mask label.',
       'Select text in the Input pane and click Mask to mask every occurrence. Click + Rule to add a literal value or field name.',
       'Toggle Repeats, ANSI, or Compact. Open Filters to remove debug lines or timestamps. Click Copy output when ready.',
+      'Paste the reply from your AI assistant outside a text field, or click Paste reply. The labels change back to your values.',
     ];
     for (const stepText of stepTexts) {
       steps.append(createElement('li', undefined, stepText));
@@ -87,8 +88,8 @@ export class GuideModalComponent {
     keysSection.append(createElement('h3', 'modal-section-title', 'Shortcuts'));
     const keyList = createElement('dl', 'shortcut-list');
     const shortcuts: Array<[string, string]> = [
-      ['Ctrl / Cmd + V', 'Paste inside an editor or text field. Outside editable fields, fill an empty workspace or add an input.'],
-      ['Escape', 'Close the user guide, More menu, or open popover.'],
+      ['Ctrl / Cmd + V', 'Paste inside an editor or text field. Outside editable fields, fill an empty workspace, add an input, or open a reply.'],
+      ['Escape', 'Close the reply, user guide, More menu, or open popover.'],
       ['Ctrl / Cmd + Z', 'Undo text edits inside text fields. Use Undo in the bottom bar for workspace actions.'],
       ['Ctrl / Cmd + C', 'Copy selected text normally.'],
     ];
@@ -107,7 +108,7 @@ export class GuideModalComponent {
       createElement(
         'p',
         'modal-callout-text',
-        'Clear removes all inputs, matches, undo history, label maps, and worker references from memory. It cannot erase text already copied to your clipboard. It cannot guarantee physical erasure of freed RAM. Close this tab after you handle sensitive data.',
+        'Clear removes all inputs, matches, undo history, label maps, replies, and worker references from memory. It cannot erase text already copied to your clipboard. It cannot guarantee physical erasure of freed RAM. Close this tab after you handle sensitive data.',
       ),
     );
 

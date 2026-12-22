@@ -21,6 +21,7 @@ import {
   makeDecisionKey,
 } from '../core/review.ts';
 import { createDefaultCleanupOptions } from '../core/pipeline.ts';
+import { hasLabels } from '../core/restore.ts';
 import {
   PipelineWorkerClient,
   type PipelineProgress,
@@ -63,6 +64,8 @@ export interface WorkspaceState {
   wrapLines: boolean;
   reviewPanelCategory: FindingCategory | 'all' | 'affected' | 'recheck' | null;
   showGuideModal: boolean;
+  /** Text of the open reply dialog, or null when it is closed */
+  reply: string | null;
   undoStack: UndoEntry[];
   lastRemovedSource: { source: SourceItem; index: number } | null;
   notices: NoticeMessage[];
@@ -125,6 +128,7 @@ function createInitialState(): WorkspaceState {
     wrapLines: true,
     reviewPanelCategory: null,
     showGuideModal: false,
+    reply: null,
     undoStack: [],
     lastRemovedSource: null,
     notices: [],
@@ -141,6 +145,8 @@ export class WorkspaceStore {
   private idCounter = 0;
   /** Incremented on clearWorkspace() to cancel in-flight async file imports */
   private sessionEpoch = 0;
+  /** Last output that the user copied. Labels in a later paste mean that it is a reply. */
+  private copiedOutput: string | null = null;
 
   constructor(workerClient?: PipelineWorkerClient) {
     this.workerClient =
@@ -273,6 +279,30 @@ export class WorkspaceStore {
       undoStack,
       lastCopyStatus: null,
     });
+  }
+
+  /** Paste from outside a text field. A reply to the copied output opens in the reply dialog. */
+  pasteFromClipboard(text: string): void {
+    if (this.copiedOutput !== null && this.isReply(text)) {
+      this.setReply(text);
+      return;
+    }
+    this.pasteText(text, 'replace-if-empty-else-add');
+    this.setMobileTab('input');
+  }
+
+  /** True when the text uses labels of this session and is not the output itself. */
+  isReply(text: string): boolean {
+    return text !== this.copiedOutput && hasLabels(text, this.state.replacementMap);
+  }
+
+  setReply(reply: string | null): void {
+    if (this.state.reply === reply) return;
+    this.setState({ reply });
+  }
+
+  setCopiedOutput(text: string): void {
+    this.copiedOutput = text;
   }
 
   addEmptySource(name?: string): SourceItem {
@@ -799,6 +829,7 @@ export class WorkspaceStore {
   clearWorkspace(): void {
     this.sessionEpoch += 1;
     this.workerClient.terminateAndReset();
+    this.copiedOutput = null;
     const nextRevision = this.state.revision + 1;
     this.state = {
       ...createInitialState(),
@@ -875,6 +906,7 @@ export class WorkspaceStore {
       replacementMap: {
         entries: { ...this.state.replacementMap.entries },
         nextIndex: { ...this.state.replacementMap.nextIndex },
+        originals: { ...this.state.replacementMap.originals },
       },
     };
 

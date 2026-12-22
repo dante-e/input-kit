@@ -20,7 +20,7 @@ function createElement<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
-async function copyTextToClipboard(text: string): Promise<boolean> {
+export async function copyTextToClipboard(text: string): Promise<boolean> {
   const writeText = navigator.clipboard?.writeText;
   if (typeof writeText === 'function') {
     try {
@@ -627,6 +627,7 @@ export class OutputPaneComponent {
       return;
     }
     const ok = await copyTextToClipboard(state.result.outputText);
+    if (ok) this.store.setCopiedOutput(state.result.outputText);
     const statusText = ok ? 'Copied' : 'Copy failed';
     this.store.setCopyStatus(statusText);
 
