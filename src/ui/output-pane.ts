@@ -1,7 +1,7 @@
 import { PREVIEW_CHAR_LIMIT } from '../core/types.ts';
 import type { OutputFormat, OutputHighlight } from '../core/types.ts';
 import type { WorkspaceState, WorkspaceStore } from '../state/store.ts';
-import { formatBytes } from './footer.ts';
+import { countUnreviewed, formatBytes } from './footer.ts';
 
 const MAX_HIGHLIGHT_MARKS = 2000;
 
@@ -298,6 +298,13 @@ export class OutputPaneComponent {
       state.result.outputText.length > 0;
     this.copyBtn.disabled = !canCopy;
 
+    // Say what is still visible, but never block the copy or ask for a second click.
+    const unreviewed = canCopy && state.result ? countUnreviewed(state.result.summary) : 0;
+    this.copyBtn.title =
+      unreviewed > 0
+        ? `${unreviewed} suggested ${unreviewed === 1 ? 'value is' : 'values are'} still visible in the output`
+        : '';
+
     if (state.lastCopyStatus === 'Copied') {
       this.copyBtn.textContent = 'Copied';
       this.copyBtn.classList.add('is-copied');
@@ -305,7 +312,8 @@ export class OutputPaneComponent {
       this.copyBtn.textContent = 'Copy failed';
       this.copyBtn.classList.remove('is-copied');
     } else {
-      this.copyBtn.textContent = 'Copy output';
+      this.copyBtn.textContent =
+        unreviewed > 0 ? `Copy · ${unreviewed.toLocaleString('en-US')} unreviewed` : 'Copy output';
       this.copyBtn.classList.remove('is-copied');
     }
 
