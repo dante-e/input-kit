@@ -30,7 +30,7 @@ Input Kit uses local rules and a small model. Both run in your browser. They che
 
 | Default action | Examples |
 |---|---|
-| Mask automatically | Authorization headers, credentials, passwords in URLs and commands, private key blocks, API keys, email addresses, card numbers, Social Security numbers, sensitive JSON and XML fields (such as `password` and `access_token`), IPv4 and IPv6 addresses, user directories, hostnames, phone numbers, structured identifiers (such as `ORD-8841`), values that the model finds |
+| Mask automatically | Authorization headers, credentials, passwords in URLs and commands, private key blocks, API keys, email addresses, card numbers, Social Security numbers, labeled Social Insurance numbers, certificate serial numbers, MAC addresses, sensitive JSON and XML fields (such as `password` and `access_token`), IPv4 and IPv6 addresses, user directories, hostnames, phone numbers, structured identifiers (such as `ORD-8841`), values that the model finds |
 | Suggest for review | Copies of a short or common password (such as `admin`), values that the model finds in code or Markdown |
 | Keep | Timestamps, HTTP status codes, addresses of this machine (such as `127.0.0.1`), quantities, prices, error codes, line numbers, version numbers |
 

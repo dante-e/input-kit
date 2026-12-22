@@ -23,10 +23,13 @@ import {
   scanCardNumbers,
   scanIdentifiers,
   scanPhoneNumbers,
+  scanColonBytes,
+  scanSins,
   scanSsns,
   scanUserDirs,
 } from './identifiers.ts';
 import { scanMlCandidates } from './ml/index.ts';
+import { widenToWholeValues } from './ml/whole-values.ts';
 import { detectJsonFindings, makeRawFindingFromJsonLeaf, scanEmbeddedJsonFields } from './json.ts';
 import { scanEmails, scanEncodedEmails, scanHostnames, scanIps } from './network.ts';
 import { buildCustomFieldMap, scanCustomLiterals } from './rules.ts';
@@ -82,6 +85,8 @@ function runPlainTextDetectors(
   scanEncodedEmails(text, matches);
   scanCardNumbers(text, matches);
   scanSsns(text, matches);
+  scanSins(text, matches);
+  scanColonBytes(text, matches);
   scanIps(text, matches);
   scanUserDirs(text, matches);
   scanHostnames(text, matches);
@@ -193,7 +198,9 @@ export function detectAllFindings(
 
   const { findings, regions } = collectRuleFindings(plainSources, rules);
   const modelFindings =
-    options.experimentalMl === false ? [] : scanMlCandidates(regions, findings);
+    options.experimentalMl === false
+      ? []
+      : widenToWholeValues(scanMlCandidates(regions, findings), regions);
   askAboutUnsureModelFindings(modelFindings, sources);
   const all = findings.concat(modelFindings, findModelValueCopies(modelFindings, regions));
   if (plainTexts.size === 0) return all;

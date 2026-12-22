@@ -97,8 +97,7 @@ describe('experimental ML detector (ContextNet + GBDT hybrid)', () => {
       'qzxwvkjtrgbnmp',
     ]);
     expect(mlHits('a.json', '{"customerName":"Ada Brandt","title":"Blue Shirt"}')).toEqual([
-      'Ada',
-      'Brandt',
+      'Ada Brandt',
     ]);
   });
 
@@ -164,8 +163,7 @@ describe('experimental ML detector (ContextNet + GBDT hybrid)', () => {
     expect(byValue.get('amara')).toBe('USER');
     expect(byValue.get('004518823')).toBe('MRN');
     expect(byValue.get('hbrandt')).toBe('USER');
-    expect(byValue.get('Maria')).toBe('NAME');
-    expect(byValue.get('Lopez')).toBe('NAME');
+    expect(byValue.get('Maria Lopez')).toBe('NAME');
     expect(byValue.get('20-45-53')).toBe('BANK_CODE');
   });
 });

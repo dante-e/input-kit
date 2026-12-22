@@ -88,3 +88,38 @@ describe('code', () => {
     expect(outputText).toContain('text.charCodeAt(customer)');
   });
 });
+
+describe('whole values', () => {
+  it.each([
+    ['user="Jordan Fakename (SYNTHETIC)" ok', 'user="USER_1" ok'],
+    ['customer="Maria del Carmen Lopez" done', 'customer="CUSTOMER_1" done'],
+    ["'LASTNAME' => 'Brandt Lopez',", "'LASTNAME' => 'NAME_1',"],
+    ['name=Ada Brandt role=admin', 'name=NAME_1 role=admin'],
+    ['postal="K1A 0B1" x', 'postal="POSTAL_1" x'],
+    ['postal=K1A 0B1 x', 'postal=POSTAL_1 x'],
+    ['cert_serial="00:FA:KE:12:34:56:78:9A"', 'cert_serial="FINGERPRINT_1"'],
+    ['mac=00:1a:2b:3c:4d:5e up', 'mac=MAC_1 up'],
+    ['sin="123-456-789"', 'sin="SIN_1"'],
+    ['payload={"ssn_us": "000-00-0000"}', 'payload={"ssn_us": "SSN_1"}'],
+    ['mongodb+srv://maya:hunter22@cluster0.example.invalid/x', 'mongodb+srv://CREDENTIAL_1@HOST_1/x'],
+  ])('%s', (input, expected) => {
+    expect(output(input)).toBe(expected);
+  });
+
+  it('gives a full name in JSON one label', () => {
+    expect(output('{"name":"Maria Lopez","city":"Fairview Heights"}', 'a.json')).toBe(
+      '{"name":"NAME_1","city":"CITY_1"}',
+    );
+  });
+
+  it('leaves times, unlabeled numbers and sentences alone', () => {
+    for (const text of [
+      '15:21:04 up 10:11:12',
+      'batch 123-456-789 done',
+      'code 000-00-0000',
+      'msg="Failed to load the page"',
+    ]) {
+      expect(output(text)).toBe(text);
+    }
+  });
+});

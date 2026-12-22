@@ -53,7 +53,7 @@ describe('typed passwords are masked whole', () => {
 
 describe('URL credentials', () => {
   it.each([
-    ['postgres://app:s3cr@tPw@db.example.com/x', 'postgres://CREDENTIAL_1@db.example.com/x'],
+    ['postgres://app:s3cr@tPw@db.example.com/x', 'postgres://CREDENTIAL_1@HOST_1/x'],
     ['postgres://admin:pa/ss#word@db.internal:5432/app', 'postgres://CREDENTIAL_1@db.internal:5432/app'],
     ['redis://:hunter22@cache:6379', 'redis://CREDENTIAL_1@cache:6379'],
   ])('%s', (input, expected) => {
