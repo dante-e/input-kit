@@ -22,6 +22,7 @@ export class HeaderComponent {
   private readonly menuEl: HTMLElement;
   private readonly menuAnchor: HTMLElement;
   private readonly outsideClickHandler: (event: MouseEvent) => void;
+  private readonly wrapItem: HTMLButtonElement;
   private menuOpen = false;
 
   constructor(store: WorkspaceStore) {
@@ -68,6 +69,15 @@ export class HeaderComponent {
       this.store.loadExample();
     });
 
+    this.wrapItem = createElement('button', 'dropdown-item', 'Wrap long lines');
+    this.wrapItem.type = 'button';
+    this.wrapItem.setAttribute('role', 'menuitemcheckbox');
+    this.wrapItem.dataset.testid = 'menu-wrap-lines';
+    this.wrapItem.addEventListener('click', () => {
+      this.closeMenu();
+      this.store.setWrapLines(!this.store.getState().wrapLines);
+    });
+
     const guideItem = createElement('button', 'dropdown-item', 'User guide');
     guideItem.type = 'button';
     guideItem.setAttribute('role', 'menuitem');
@@ -96,7 +106,7 @@ export class HeaderComponent {
       this.store.clearWorkspace();
     });
 
-    this.menuEl.append(tryExampleItem, guideItem, sourceLink, divider, clearItem);
+    this.menuEl.append(tryExampleItem, this.wrapItem, guideItem, sourceLink, divider, clearItem);
     this.menuAnchor.append(this.moreBtn, this.menuEl);
 
     actions.append(this.menuAnchor);
@@ -121,8 +131,8 @@ export class HeaderComponent {
     this.setMenuOpen(false);
   }
 
-  update(_state: WorkspaceState): void {
-    // Nothing dynamic required in the minimal global bar
+  update(state: WorkspaceState): void {
+    this.wrapItem.setAttribute('aria-checked', state.wrapLines ? 'true' : 'false');
   }
 
   destroy(): void {

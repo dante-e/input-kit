@@ -337,6 +337,7 @@ export class InputKitApp {
 
   private render(state: WorkspaceState): void {
     this.workspaceEl.dataset.mobileTab = state.mobileTab;
+    this.workspaceEl.classList.toggle('is-wrapped', state.wrapLines);
     this.mobileInputBtn.classList.toggle('is-active', state.mobileTab === 'input');
     this.mobileInputBtn.setAttribute(
       'aria-selected',
