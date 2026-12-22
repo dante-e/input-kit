@@ -49,8 +49,11 @@ function isEscFinalByte(code: number): boolean {
  * Returns the exclusive end offset of an ANSI escape sequence starting at `pos`,
  * or -1 if `text[pos]` does not start a recognized ANSI sequence.
  * Never executes or interprets terminal commands.
+ *
+ * `scan` belongs to one pass over `text`. It remembers where a search for a missing
+ * terminator gave up, so a line full of unterminated codes is searched only once.
  */
-function matchAnsiSequenceEnd(text: string, pos: number): number {
+function matchAnsiSequenceEnd(text: string, pos: number, scan: { unterminatedTo: number }): number {
   const len = text.length;
   const code = text.charCodeAt(pos);
 
@@ -84,6 +87,7 @@ function matchAnsiSequenceEnd(text: string, pos: number): number {
   // OSC: ESC ] ... (BEL or ST = ESC \)
   // Stop at CR/LF to prevent malformed unterminated OSC from consuming an entire log.
   if (next === 0x5d) {
+    if (pos < scan.unterminatedTo) return -1;
     let j = pos + 2;
     while (j < len) {
       const ch = text.charCodeAt(j);
@@ -91,16 +95,16 @@ function matchAnsiSequenceEnd(text: string, pos: number): number {
       if (ch === 0x1b && j + 1 < len && text.charCodeAt(j + 1) === 0x5c) {
         return j + 2;
       }
-      if (ch === 0x0a || ch === 0x0d) {
-        return -1;
-      }
+      if (ch === 0x0a || ch === 0x0d) break;
       j++;
     }
+    scan.unterminatedTo = j;
     return -1;
   }
 
   // DCS (P), SOS (X), PM (^), APC (_): terminated by ST (ESC \) or BEL
   if (next === 0x50 || next === 0x58 || next === 0x5e || next === 0x5f) {
+    if (pos < scan.unterminatedTo) return -1;
     let j = pos + 2;
     while (j < len) {
       const ch = text.charCodeAt(j);
@@ -108,11 +112,10 @@ function matchAnsiSequenceEnd(text: string, pos: number): number {
       if (ch === 0x1b && j + 1 < len && text.charCodeAt(j + 1) === 0x5c) {
         return j + 2;
       }
-      if (ch === 0x0a || ch === 0x0d) {
-        return -1;
-      }
+      if (ch === 0x0a || ch === 0x0d) break;
       j++;
     }
+    scan.unterminatedTo = j;
     return -1;
   }
 
@@ -224,6 +227,7 @@ function stripAnsiInternal(
   const ends: number[] = [];
   const prefixRemoved: number[] = [];
 
+  const scan = { unterminatedTo: 0 };
   let cursor = 0;
   let totalRemoved = 0;
   let i = scanStart;
@@ -253,7 +257,7 @@ function stripAnsiInternal(
     }
 
     if (ch === 0x1b || ch === 0x9b) {
-      const seqEnd = matchAnsiSequenceEnd(text, i);
+      const seqEnd = matchAnsiSequenceEnd(text, i, scan);
       if (seqEnd !== -1) {
         if (i > cursor) {
           chunks.push(text.slice(cursor, i));
@@ -345,12 +349,13 @@ function stripAnsiInternal(
 function stripAnsiSimple(line: string): string {
   const len = line.length;
   const parts: string[] = [];
+  const scan = { unterminatedTo: 0 };
   let cursor = 0;
   let i = 0;
   while (i < len) {
     const ch = line.charCodeAt(i);
     if (ch === 0x1b || ch === 0x9b) {
-      const seqEnd = matchAnsiSequenceEnd(line, i);
+      const seqEnd = matchAnsiSequenceEnd(line, i, scan);
       if (seqEnd !== -1) {
         if (i > cursor) parts.push(line.slice(cursor, i));
         cursor = seqEnd;
@@ -363,6 +368,60 @@ function stripAnsiSimple(line: string): string {
   if (cursor === 0) return line;
   if (cursor < len) parts.push(line.slice(cursor));
   return parts.join('');
+}
+
+export interface AnsiFreeText {
+  text: string;
+  /** Turns a span in `text` into the span it came from, including codes inside it. */
+  toOriginal: (start: number, end: number) => { start: number; end: number };
+}
+
+/**
+ * Text without ANSI codes, for detectors to read. A color code in the middle of
+ * `password=<red>value` would otherwise hide the value from every rule.
+ * Returns null when there is nothing to strip.
+ */
+export function stripAnsiForScan(text: string): AnsiFreeText | null {
+  if (!text.includes('\x1b') && !text.includes('\x9b')) return null;
+  const chunks: string[] = [];
+  /** Offset in the stripped text where each removed code was, and the total removed so far. */
+  const cuts: number[] = [];
+  const removed: number[] = [];
+  const scan = { unterminatedTo: 0 };
+  let cursor = 0;
+  let total = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charCodeAt(i);
+    if (ch !== 0x1b && ch !== 0x9b) continue;
+    const end = matchAnsiSequenceEnd(text, i, scan);
+    if (end === -1) continue;
+    chunks.push(text.slice(cursor, i));
+    cuts.push(i - total);
+    total += end - i;
+    removed.push(total);
+    cursor = end;
+    i = end - 1;
+  }
+  if (total === 0) return null;
+  chunks.push(text.slice(cursor));
+
+  const originalIndex = (offset: number): number => {
+    let lo = 0;
+    let hi = cuts.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (cuts[mid]! <= offset) lo = mid + 1;
+      else hi = mid;
+    }
+    return offset + (lo > 0 ? removed[lo - 1]! : 0);
+  };
+  return {
+    text: chunks.join(''),
+    toOriginal: (start, end) => ({
+      start: originalIndex(start),
+      end: end > start ? originalIndex(end - 1) + 1 : originalIndex(start),
+    }),
+  };
 }
 
 export function stripAnsiWithMap(text: string): {

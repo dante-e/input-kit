@@ -19,11 +19,16 @@ Input Kit prepares logs, JSON responses, and code for an AI assistant. All proce
 
 ## Masking rules
 
-Input Kit uses local rules. It checks input text, decoded JSON strings, and input names.
+Input Kit uses local rules and a small model. Both run in your browser. They check input text, decoded JSON strings, and input names.
+
+- **Rules** find values with a clear shape or field name, such as `DB_PASSWORD=`. Most of these are masked automatically.
+- **The model** looks at everything the rules did not match, such as an unfamiliar customer ID or a person's name. It only suggests values. It never masks them for you.
+- Both read logs without their ANSI color codes, so a color in the middle of a line does not hide a value.
+- To turn off the model, add `?ml=0` to the address.
 
 | Default action | Examples |
 |---|---|
-| Mask automatically | Authorization headers, credentials, private key blocks, API keys, email addresses, sensitive JSON keys (such as `password` and `access_token`) |
+| Mask automatically | Authorization headers, credentials, passwords in URLs and commands, private key blocks, API keys, email addresses, card numbers, labeled Social Security numbers, sensitive JSON and XML fields (such as `password` and `access_token`) |
 | Suggest for review | IPv4 and IPv6 addresses, user directories, hostnames, phone numbers, structured identifiers (such as `ORD-8841`) |
 | Keep | Timestamps, HTTP status codes, quantities, prices, error codes, line numbers, version numbers |
 
@@ -38,6 +43,7 @@ Input Kit uses local rules. It checks input text, decoded JSON strings, and inpu
 - Click the summary count in the bottom bar to rename any masked label (for example, change `VALUE_1` to `PORT_1`).
 - Click **+ Rule** to add a custom literal value or field name. Regular expressions are not required.
 - Overlapping masks cover their full combined range, including chains of overlaps. A user rule takes priority for the label, followed by automatic masks, then suggestions marked for masking. Ties favor longer matches, then earlier positions. Keep removes that match from coverage. Other masks still protect any shared characters.
+- A password without quotes ends at the first space. If a password contains spaces, check the text after its label.
 - When no rule matches, Input Kit displays **No matches found**. It does not display an "all safe" indicator. Always check the output before you share it.
 
 ## Cleanup order

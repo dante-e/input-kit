@@ -1,3 +1,4 @@
+import { stripAnsiForScan } from '../cleanup.ts';
 import type { JsonValueNode } from '../json-cst.ts';
 import { makeDecisionKey } from '../review.ts';
 import type {
@@ -11,14 +12,23 @@ import type {
 import {
   scanApiKeys,
   scanAuthHeaders,
+  scanBearerTokens,
+  scanCommandLineSecrets,
   scanKeyValueAssignments,
   scanPrivateKeys,
   scanUrlCredentials,
+  scanXmlFields,
 } from './credentials.ts';
-import { scanIdentifiers, scanPhoneNumbers, scanUserDirs } from './identifiers.ts';
+import {
+  scanCardNumbers,
+  scanIdentifiers,
+  scanPhoneNumbers,
+  scanSsns,
+  scanUserDirs,
+} from './identifiers.ts';
 import { scanMlCandidates } from './ml/index.ts';
 import { detectJsonFindings, makeRawFindingFromJsonLeaf, scanEmbeddedJsonFields } from './json.ts';
-import { scanEmails, scanHostnames, scanIps } from './network.ts';
+import { scanEmails, scanEncodedEmails, scanHostnames, scanIps } from './network.ts';
 import { buildCustomFieldMap, scanCustomLiterals } from './rules.ts';
 import {
   NON_SECRET_KV_LITERALS,
@@ -27,7 +37,21 @@ import {
   type TextSpanMatch,
 } from './shared.ts';
 
+/** Runs every rule on the text without its ANSI codes and returns spans in the original text. */
 function runTextDetectors(
+  text: string,
+  rules: ReviewRules,
+  customFieldMap: Map<string, CustomFieldRule>,
+): TextSpanMatch[] {
+  const plain = stripAnsiForScan(text);
+  if (!plain) return runPlainTextDetectors(text, rules, customFieldMap);
+  return runPlainTextDetectors(plain.text, rules, customFieldMap).map((match) => ({
+    ...match,
+    ...plain.toOriginal(match.start, match.end),
+  }));
+}
+
+function runPlainTextDetectors(
   text: string,
   rules: ReviewRules,
   customFieldMap: Map<string, CustomFieldRule>,
@@ -37,10 +61,27 @@ function runTextDetectors(
 
   scanPrivateKeys(text, matches);
   scanAuthHeaders(text, matches);
+  scanBearerTokens(text, matches);
+  const beforeUrls = matches.length;
   scanUrlCredentials(text, matches);
+  const urlCredentials = matches.slice(beforeUrls);
   scanKeyValueAssignments(text, customFieldMap, matches);
+  scanXmlFields(text, matches);
+  scanCommandLineSecrets(text, matches);
   scanApiKeys(text, matches);
-  scanEmails(text, matches);
+  const emails: TextSpanMatch[] = [];
+  scanEmails(text, emails);
+  let url = 0;
+  for (const email of emails) {
+    // In user:p@ss@host the end of the password and the host look like an email.
+    // Both lists are in text order.
+    while (url < urlCredentials.length && urlCredentials[url]!.end <= email.start) url++;
+    if (url < urlCredentials.length && email.start >= urlCredentials[url]!.start) continue;
+    matches.push(email);
+  }
+  scanEncodedEmails(text, matches);
+  scanCardNumbers(text, matches);
+  scanSsns(text, matches);
   scanIps(text, matches);
   scanUserDirs(text, matches);
   scanHostnames(text, matches);
@@ -140,9 +181,26 @@ export function detectAllFindings(
   rules: ReviewRules,
   options: { experimentalMl?: boolean } = {},
 ): RawFinding[] {
-  const { findings, regions } = collectRuleFindings(sources, rules);
-  if (options.experimentalMl === false) return findings;
-  return findings.concat(scanMlCandidates(regions, findings));
+  // Rules, repeated credentials and the model all read the same text without ANSI
+  // codes, so none of them sees a value that the others see differently.
+  const plainTexts = new Map<string, NonNullable<ReturnType<typeof stripAnsiForScan>>>();
+  const plainSources = sources.map((source) => {
+    const plain = source.excluded || source.jsonValid ? null : stripAnsiForScan(source.content);
+    if (!plain) return source;
+    plainTexts.set(source.id, plain);
+    return { ...source, content: plain.text };
+  });
+
+  const { findings, regions } = collectRuleFindings(plainSources, rules);
+  const all =
+    options.experimentalMl === false
+      ? findings
+      : findings.concat(scanMlCandidates(regions, findings));
+  if (plainTexts.size === 0) return all;
+  return all.map((finding) => {
+    const plain = finding.target === 'content' ? plainTexts.get(finding.sourceId) : undefined;
+    return plain ? { ...finding, ...plain.toOriginal(finding.start, finding.end) } : finding;
+  });
 }
 
 function addRepeatedCredentials(all: RawFinding[], regions: SearchRegion[], rules: ReviewRules): void {

@@ -1,3 +1,4 @@
+import { stripAnsiForScan } from '../cleanup.ts';
 import type { CustomFieldRule, ReviewRules } from '../types.ts';
 import {
   normalizeFieldKey,
@@ -144,7 +145,30 @@ const KV_SENSITIVE_KEYS = new Set([
   'privkey',
   'token',
   'sessionid',
+  'ssn',
+  'socialsecuritynumber',
+  'cardnumber',
+  'creditcard',
+  'creditcardnumber',
+  'ccnumber',
+  'cvv',
+  'cvc',
 ]);
+
+/** DB_PASS is a password. low_pass and test_pass are not, so the prefix has to be a known one. */
+const PASS_KEY_RE =
+  /(?:^|[_-])(?:db|database|sql|mysql|postgres|pg|mongo|redis|rabbitmq|amqp|ldap|smtp|imap|mail|email|ftp|sftp|ssh|sudo|admin|root|user|login|auth|basic|http|proxy|app|api|wp)[_-]?pass$/i;
+/** "pass" and "pw" alone also count test results and more, so the value has to look like a password. */
+const WEAK_PASS_KEY_RE = /^(?:pass|pw)$/i;
+
+/** Keys whose values people type, so they can contain any punctuation. Tokens and IDs cannot. */
+export function isTypedSecretKey(sensitiveKey: string): boolean {
+  return /pass|pwd|secret$/.test(sensitiveKey);
+}
+
+export function isWeakPasswordKey(rawKey: string): boolean {
+  return WEAK_PASS_KEY_RE.test(rawKey);
+}
 
 const IDENTIFIER_JSON_KEYS: Record<string, string> = {
   orderid: 'ORDER',
@@ -475,12 +499,19 @@ export function getIdentifierKeyPrefix(key: string): string | undefined {
 
 export function sensitiveAssignmentKey(rawKey: string, normalized: string): string | undefined {
   if (KV_SENSITIVE_KEYS.has(normalized)) return normalized;
+  if (PASS_KEY_RE.test(rawKey) || WEAK_PASS_KEY_RE.test(rawKey)) return 'password';
 
   // Check boundaries before normalization removes them (e.g. SERVICE_API_KEY).
   for (let i = 0; i < rawKey.length; i++) {
     if (rawKey[i] !== '_' && rawKey[i] !== '-') continue;
     const suffix = normalizeFieldKey(rawKey.slice(i + 1));
     if (KV_SENSITIVE_KEYS.has(suffix)) return suffix;
+  }
+  // The same for camelCase: dbPassword, stripeApiKey. A bare Token is too common in code.
+  for (let i = 1; i < rawKey.length; i++) {
+    if (!/[A-Z]/.test(rawKey[i]!) || !/[a-z0-9]/.test(rawKey[i - 1]!)) continue;
+    const suffix = normalizeFieldKey(rawKey.slice(i));
+    if (suffix !== 'token' && KV_SENSITIVE_KEYS.has(suffix)) return suffix;
   }
   return undefined;
 }
@@ -498,7 +529,8 @@ export function buildCustomFieldMap(rules: ReviewRules): Map<string, CustomField
 
 export function scanCustomLiterals(text: string, rules: ReviewRules, out: TextSpanMatch[]): void {
   for (const rule of rules.customLiterals) {
-    const literal = rule.literal;
+    // The text is scanned without ANSI codes, so a selection that spans one has to match too.
+    const literal = stripAnsiForScan(rule.literal)?.text ?? rule.literal;
     if (literal.length === 0) continue;
     const labelPrefix = sanitizeLabelPrefix(rule.labelPrefix, 'VALUE');
     let pos = 0;

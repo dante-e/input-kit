@@ -5,6 +5,7 @@ import type {
   JsonSpanInfo,
   RawFinding,
 } from '../types.ts';
+import { scanCardNumbers } from './identifiers.ts';
 import { getIdentifierKeyPrefix, getSensitiveKeyPrefix, isSensitiveJsonKey } from './rules.ts';
 import {
   PLACEHOLDER_TOKEN_RE,
@@ -184,6 +185,15 @@ export function detectJsonFindings(params: {
         userDefined: false,
         jsonInfo: wholeJsonInfo,
       });
+    }
+
+    // A card number stored as a JSON number
+    if (leaf.type === 'number') {
+      const cards: TextSpanMatch[] = [];
+      scanCardNumbers(leaf.decodedValue, cards);
+      for (const match of cards) {
+        findings.push(makeRawFindingFromJsonLeaf(nextId(), sourceId, target, leaf, match));
+      }
     }
 
     // 4. Scan decoded JSON string value with all text & custom literal detectors
