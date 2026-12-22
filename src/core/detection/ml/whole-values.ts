@@ -1,0 +1,126 @@
+import type { RawFinding } from '../../types.ts';
+import { makeRawFindingFromJsonLeaf } from '../json.ts';
+import type { SearchRegion } from '../shared.ts';
+import { getKeyFlags } from './features.ts';
+import { inferMlLabel, type MlLabel } from './label.ts';
+
+/** Fields that hold a name, address or postal code, which can have more than one word. */
+const MULTI_WORD_LABELS = new Set(['USER', 'NAME', 'CUSTOMER', 'MEMBER', 'PATIENT', 'POSTAL', 'CITY', 'ADDRESS']);
+const MAX_VALUE_LENGTH = 64;
+const NAME_TEXT_RE = /^[\p{L}\p{M}\d][\p{L}\p{M}\d .,'’()#&-]*$/u;
+/** The field name in `user="`, `'LASTNAME' => '` and `\"name\": \"` */
+const KEY_BEFORE_QUOTE_RE = /([\w.-]{1,64})\\*["']?\]?\s*(?:=>|[:=])\s*\\*$/;
+const BYTES_BEFORE_RE = /(?<![0-9A-Za-z:])(?:[0-9A-Za-z]{2}:){2,}$/;
+/** Second half of a Canadian or UK postal code */
+const POSTAL_END_RE = /^ ?\d[A-Z](?:\d|[A-Z])(?![0-9A-Za-z])/i;
+
+interface Span {
+  start: number;
+  end: number;
+  label?: MlLabel;
+}
+
+function isNameText(value: string): boolean {
+  return value.length <= MAX_VALUE_LENGTH && value.split(' ').length <= 6 && NAME_TEXT_RE.test(value);
+}
+
+function labelForKey(key: string | undefined): MlLabel | undefined {
+  if (!key) return undefined;
+  const label = inferMlLabel('x', key, getKeyFlags(key));
+  return MULTI_WORD_LABELS.has(label.labelPrefix) ? label : undefined;
+}
+
+/** The whole quoted value around a word, when its field holds a name or an address. */
+function namedValueAround(region: SearchRegion, start: number, end: number): Span | undefined {
+  const { text, leaf } = region;
+  if (leaf) {
+    const label = leaf.type === 'string' ? labelForKey(leaf.keyName) : undefined;
+    return label && isNameText(text) ? { start: 0, end: text.length, label } : undefined;
+  }
+  for (let open = start - 1; open >= 0 && open >= start - MAX_VALUE_LENGTH; open--) {
+    const quote = text[open]!;
+    if (quote === '\n') return undefined;
+    if (quote !== '"' && quote !== "'") continue;
+    const key = KEY_BEFORE_QUOTE_RE.exec(text.slice(Math.max(0, open - 80), open))?.[1];
+    if (!key) continue;
+    const label = labelForKey(key);
+    let close = text.slice(end, end + MAX_VALUE_LENGTH).indexOf(quote);
+    if (!label || close === -1) return undefined;
+    close += end;
+    while (close > end && text[close - 1] === '\\') close--;
+    return isNameText(text.slice(open + 1, close)) ? { start: open + 1, end: close, label } : undefined;
+  }
+  return undefined;
+}
+
+/**
+ * The model looks at one word at a time. Widen its finds, so that a last name, the second half
+ * of a postal code or the first bytes of a serial number do not stay visible beside the label.
+ */
+export function widenToWholeValues(findings: RawFinding[], regions: SearchRegion[]): RawFinding[] {
+  if (findings.length === 0) return findings;
+  const regionKey = (sourceId: string, target: string, rawStart?: number) =>
+    `${sourceId}|${target}|${rawStart ?? -1}`;
+  const byKey = new Map(regions.map((r) => [regionKey(r.sourceId, r.target, r.leaf?.rawStart), r]));
+
+  const result: RawFinding[] = [];
+  let lastRegion: SearchRegion | undefined;
+  let lastEnd = -1;
+  for (const finding of findings) {
+    const region = byKey.get(regionKey(finding.sourceId, finding.target, finding.jsonInfo?.rawStart));
+    if (!region) {
+      result.push(finding);
+      continue;
+    }
+    const { text, leaf } = region;
+    const from = finding.jsonInfo?.innerStart ?? finding.start;
+    const to = finding.jsonInfo?.innerEnd ?? finding.end;
+    // Already part of the value before it.
+    if (region === lastRegion && to <= lastEnd) continue;
+
+    let span: Span = namedValueAround(region, from, to) ?? { start: from, end: to };
+    const previous = result[result.length - 1];
+    const isLastName =
+      !span.label && region === lastRegion && from === lastEnd + 1 && text[lastEnd] === ' ' &&
+      previous !== undefined && MULTI_WORD_LABELS.has(previous.labelPrefix) &&
+      finding.labelPrefix === 'VALUE' && /^\p{Lu}\p{L}+$/u.test(finding.matchValue);
+    if (isLastName) {
+      const start = previous.jsonInfo?.innerStart ?? previous.start;
+      span = { start, end: to, label: previous };
+      result.pop();
+    } else if (!span.label && finding.labelPrefix === 'POSTAL') {
+      span.end += POSTAL_END_RE.exec(text.slice(to, to + 8))?.[0].length ?? 0;
+    } else if (!span.label) {
+      const bytes = BYTES_BEFORE_RE.exec(text.slice(Math.max(0, from - MAX_VALUE_LENGTH), from))?.[0];
+      // 15:21: is the start of a time.
+      if (bytes && !/^\d\d:\d\d:$/.test(bytes)) {
+        span.start -= bytes.length;
+        span.end += /^(?::[0-9A-Za-z]{2,})+/.exec(text.slice(to, to + MAX_VALUE_LENGTH))?.[0].length ?? 0;
+      }
+    }
+
+    lastRegion = region;
+    lastEnd = span.end;
+    if (span.start === from && span.end === to) {
+      result.push(finding);
+      continue;
+    }
+    const value = text.slice(span.start, span.end);
+    const match = {
+      ...finding,
+      start: span.start,
+      end: span.end,
+      category: span.label?.category ?? finding.category,
+      labelPrefix: span.label?.labelPrefix ?? finding.labelPrefix,
+      matchValue: value,
+      lookupKey: value,
+      jsonInfo: undefined,
+    };
+    result.push(
+      leaf
+        ? makeRawFindingFromJsonLeaf(finding.id, finding.sourceId, finding.target, leaf, match)
+        : match,
+    );
+  }
+  return result;
+}

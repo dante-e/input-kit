@@ -92,6 +92,7 @@ export function makeRawFindingFromJsonLeaf(
     lookupKey: match.lookupKey,
     labelPrefix: match.labelPrefix,
     userDefined: match.userDefined,
+    needsReview: match.needsReview,
     jsonInfo,
   };
 }

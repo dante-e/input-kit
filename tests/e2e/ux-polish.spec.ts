@@ -10,15 +10,15 @@ test('a repeated value takes one row in the unresolved list', async ({ page }) =
   await page.goto('/');
   await page
     .getByTestId('input-editor')
-    .fill('retry order=ORD-8841\nretry order=ORD-8841\ntimeout order=ORD-8841\nok order=ORD-9001');
+    .fill('password=admin token=welcome\nadmin page\nadmin page\nnew admin\nwelcome back');
   await expect(page.getByTestId('copy-output')).toBeEnabled();
   await page.getByTestId('summary-btn').click();
 
   const rows = page.getByTestId('unresolved-row');
   await expect(rows).toHaveCount(2);
-  await expect(rows.nth(0)).toContainText('ORD-8841');
+  await expect(rows.nth(0)).toContainText('admin');
   await expect(rows.nth(0)).toContainText('3×');
-  await expect(rows.nth(1)).toContainText('ORD-9001');
+  await expect(rows.nth(1)).toContainText('welcome');
   await expect(rows.nth(1)).not.toContainText('1×');
 });
 

@@ -196,7 +196,9 @@ function reviewDecision(finding: RawFinding, rules: ReviewRules) {
     action = categoryDecision;
     userOverride = true;
   } else {
-    action = finding.severity === 'mask' ? 'mask' : 'keep';
+    // Mask what looks sensitive without asking. A reply can be restored, and one click
+    // shows a value again.
+    action = finding.needsReview ? 'keep' : 'mask';
     userOverride = false;
   }
 

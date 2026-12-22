@@ -101,6 +101,7 @@ export function scanMlCandidates(regions: SearchRegion[], existing: RawFinding[]
         end,
         category: seed?.category ?? inferred!.category,
         severity: 'suggest',
+        needsReview: seed?.needsReview,
         reason: ML_REASON,
         matchValue: value,
         lookupKey: seed?.lookupKey ?? value,

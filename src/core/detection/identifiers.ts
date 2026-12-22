@@ -176,7 +176,9 @@ export function scanCardNumbers(text: string, out: TextSpanMatch[]): void {
   }
 }
 
-const SSN_RE = /(?<![A-Za-z0-9_.-])(?!000|666|9)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?![A-Za-z0-9_-])/g;
+const SSN_RE = /(?<![A-Za-z0-9_.-])\d{3}-\d{2}-\d{4}(?![A-Za-z0-9_-])/g;
+/** Numbers that were never issued. They are masked only beside a label. */
+const UNUSED_SSN_RE = /^(?:000|666|9)|-00-|-0000$/;
 
 /** US Social Security numbers. Masked beside a label that says so, suggested otherwise. */
 export function scanSsns(text: string, out: TextSpanMatch[]): void {
@@ -184,6 +186,7 @@ export function scanSsns(text: string, out: TextSpanMatch[]): void {
   let m: RegExpExecArray | null;
   while ((m = SSN_RE.exec(text)) !== null) {
     const labeled = /ssn|social.?security/i.test(text.slice(Math.max(0, m.index - 32), m.index));
+    if (!labeled && UNUSED_SSN_RE.test(m[0])) continue;
     out.push({
       start: m.index,
       end: m.index + m[0].length,
@@ -193,6 +196,49 @@ export function scanSsns(text: string, out: TextSpanMatch[]): void {
       matchValue: m[0],
       lookupKey: normalizeLookupKey('identifier', m[0]),
       labelPrefix: 'SSN',
+      userDefined: false,
+    });
+  }
+}
+
+const SIN_RE = /(?<![A-Za-z0-9])(?:sin|social.?insurance(?:.?(?:no|number))?)["']?\s*(?:=>|[:=])?\s*["']?(\d{3}([ -]?)\d{3}\2\d{3})(?![A-Za-z0-9_-])/gi;
+
+/** Canadian Social Insurance numbers. Only beside a label, because the format is so common. */
+export function scanSins(text: string, out: TextSpanMatch[]): void {
+  for (const m of text.matchAll(SIN_RE)) {
+    const value = m[1]!;
+    const end = m.index + m[0].length;
+    out.push({
+      start: end - value.length,
+      end,
+      category: 'identifier',
+      severity: 'mask',
+      reason: 'Social Insurance number detected',
+      matchValue: value,
+      lookupKey: value.replace(/\D/g, ''),
+      labelPrefix: 'SIN',
+      userDefined: false,
+    });
+  }
+}
+
+const COLON_BYTES_RE = /(?<![0-9A-Za-z:])[0-9A-Za-z]{2}(?::[0-9A-Za-z]{2}){5,}(?![0-9A-Za-z:])/g;
+
+/** Certificate serial numbers, fingerprints and MAC addresses: 00:1a:2b:3c:4d:5e */
+export function scanColonBytes(text: string, out: TextSpanMatch[]): void {
+  if (!text.includes(':')) return;
+  for (const m of text.matchAll(COLON_BYTES_RE)) {
+    const value = m[0];
+    const isMac = value.length === 17;
+    out.push({
+      start: m.index,
+      end: m.index + value.length,
+      category: 'identifier',
+      severity: 'suggest',
+      reason: isMac ? 'MAC address detected' : 'Serial number or fingerprint detected',
+      matchValue: value,
+      lookupKey: value.toLowerCase(),
+      labelPrefix: isMac ? 'MAC' : 'FINGERPRINT',
       userDefined: false,
     });
   }

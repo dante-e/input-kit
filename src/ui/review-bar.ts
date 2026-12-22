@@ -47,6 +47,12 @@ function truncateText(text: string, maxLen: number): string {
   return `${cleaned.slice(0, maxLen - 1)}…`;
 }
 
+/** Values that wait for a decision come first, then the masks that are most likely to be wrong. */
+function reviewRank(group: FindingGroup): number {
+  if (group.userOverride || group.severity === 'mask') return 2;
+  return group.action === 'keep' ? 0 : 1;
+}
+
 function groupFindings(findings: ResolvedFinding[]): FindingGroup[] {
   const map = new Map<string, FindingGroup>();
 
@@ -78,9 +84,8 @@ function groupFindings(findings: ResolvedFinding[]): FindingGroup[] {
   }
 
   return Array.from(map.values()).sort((a, b) => {
-    const aPending = a.severity === 'suggest' && !a.userOverride ? 0 : 1;
-    const bPending = b.severity === 'suggest' && !b.userOverride ? 0 : 1;
-    if (aPending !== bPending) return aPending - bPending;
+    const byRank = reviewRank(a) - reviewRank(b);
+    if (byRank !== 0) return byRank;
     if (a.action !== b.action) return a.action === 'mask' ? -1 : 1;
     if (b.count !== a.count) return b.count - a.count;
     return a.displayValue.localeCompare(b.displayValue);

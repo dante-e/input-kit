@@ -3,6 +3,7 @@ import type { FindingCategory, FindingSeverity, FindingTarget } from '../types.t
 
 export interface TextSpanMatch {
   quoteReplacement?: boolean;
+  needsReview?: boolean;
   start: number;
   end: number;
   category: FindingCategory;

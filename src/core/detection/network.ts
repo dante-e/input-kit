@@ -14,7 +14,7 @@ import {
 } from './shared.ts';
 
 const HOSTNAME_RE =
-  /(?<![A-Za-z0-9@._-])([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+)(?![A-Za-z0-9._-])/g;
+  /(?<![A-Za-z0-9._-])([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+)(?![A-Za-z0-9._-])/g;
 
 function isEmailLocalChar(ch: number): boolean {
   return (
@@ -174,9 +174,13 @@ export function scanEmails(text: string, out: TextSpanMatch[]): void {
   }
 }
 
+/** Addresses that mean "this machine". They are the same for everyone and help to explain an error. */
+const LOCAL_IP_RE = /^(?:127(?:\.\d+){3}|0\.0\.0\.0|::1?)$/;
+
 export function scanIps(text: string, out: TextSpanMatch[]): void {
   const ips = findIpAddresses(text);
   for (const ip of ips) {
+    if (LOCAL_IP_RE.test(ip.value)) continue;
     out.push({
       start: ip.start,
       end: ip.end,
@@ -221,7 +225,12 @@ export function scanHostnames(text: string, out: TextSpanMatch[]): void {
     const end = start + value.length;
 
     // Exclude email domains (preceded by '@' without URL context)
-    const inUrl = start >= 3 && text.slice(start - 3, start) === '://';
+    const inUrl =
+      start >= 3 &&
+      (text.slice(start - 3, start) === '://' ||
+        // The host after a password: mongodb://user:pass@db.example.com
+        (text[start - 1] === '@' &&
+          /:\/\/[^\s/"'<>]*@$/.test(text.slice(Math.max(0, start - 256), start))));
     if (!inUrl && start > 0 && text[start - 1] === '@') continue;
 
     const lower = value.toLowerCase();
@@ -252,7 +261,8 @@ export function scanHostnames(text: string, out: TextSpanMatch[]): void {
       hasCloudSuffix ||
       isInternal ||
       inHostCtx ||
-      (isPublic && (labels.length >= 3 || inUrl));
+      inUrl ||
+      (isPublic && labels.length >= 3);
 
     if (!matched) continue;
 

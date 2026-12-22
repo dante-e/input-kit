@@ -76,6 +76,8 @@ export interface RawFinding {
   labelPrefix: string;
   /** True when produced by a user-defined literal or field rule */
   userDefined: boolean;
+  /** True to ask before masking, because the value is often an ordinary word or name */
+  needsReview?: boolean;
   /** Present when detected inside a valid JSON token */
   jsonInfo?: JsonSpanInfo;
   /** Quote the label when replacing an embedded JSON number or boolean. */
@@ -240,7 +242,7 @@ export interface PipelineRequest {
   outputFormat: OutputFormat;
   /** Carry forward the session-sticky replacement map so labels remain stable across edits/reorders */
   replacementMap: ReplacementMapState;
-  /** Also suggest values found by the experimental on-device model (off by default) */
+  /** False turns off the on-device model */
   experimentalMl?: boolean;
 }
 
