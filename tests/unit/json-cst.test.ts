@@ -58,6 +58,14 @@ describe('json-cst: parseJsonCst', () => {
     ]);
   });
 
+  it('retains the parent key for nested strings without changing the immediate key', () => {
+    const input = '{"name":"a","users":[[{"name":["b"],"contact":{"name":"c"}}]],"product":{"name":"d"}}';
+    const { leaves } = parseJsonCst(input);
+    expect(leaves.map((l) => [l.parentKey, l.keyName, l.decodedValue])).toEqual([
+      [undefined, 'name', 'a'], ['users', 'name', 'b'], ['contact', 'name', 'c'], ['product', 'name', 'd'],
+    ]);
+  });
+
   it('preserves large integers and decimal/exponent notation verbatim', () => {
     const input = '{"big":9007199254740993123456,"neg":-9007199254740993999999,"price":1.00,"sci":1e+5,"frac":0.00010}';
     const result = parseJsonCst(input);

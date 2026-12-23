@@ -1,13 +1,13 @@
 import type { RawFinding } from '../../types.ts';
 import { makeRawFindingFromJsonLeaf } from '../json.ts';
 import type { SearchRegion } from '../shared.ts';
-import { getKeyFlags } from './features.ts';
+import { getKeyFlags, isEverydayWord, KEY_NAME } from './features.ts';
 import { inferMlLabel, type MlLabel } from './label.ts';
 
 /** Fields that hold a name, address or postal code, which can have more than one word. */
 const MULTI_WORD_LABELS = new Set(['USER', 'NAME', 'CUSTOMER', 'MEMBER', 'PATIENT', 'POSTAL', 'CITY', 'ADDRESS']);
 const MAX_VALUE_LENGTH = 64;
-const NAME_TEXT_RE = /^[\p{L}\p{M}\d][\p{L}\p{M}\d .,'’()#&-]*$/u;
+const NAME_TEXT_RE = /^[\p{L}\p{M}\d][\p{L}\p{M}\d .,'’·・()#&-]*$/u;
 /** The field name in `user="`, `'LASTNAME' => '` and `\"name\": \"` */
 const KEY_BEFORE_QUOTE_RE = /([\w.-]{1,64})\\*["']?\]?\s*(?:=>|[:=])\s*\\*$/;
 const BYTES_BEFORE_RE = /(?<![0-9A-Za-z:])(?:[0-9A-Za-z]{2}:){2,}$/;
@@ -28,6 +28,31 @@ function labelForKey(key: string | undefined): MlLabel | undefined {
   if (!key) return undefined;
   const label = inferMlLabel('x', key, getKeyFlags(key));
   return MULTI_WORD_LABELS.has(label.labelPrefix) ? label : undefined;
+}
+
+// Without quotes, only extend a match over name-like words up to a clear
+// boundary. In particular, leave "signed in" and the next key=value intact.
+const FIELD_LEFT = /(?:^|\s)([\w.-]{1,64})[ \t]*[:=][ \t]*([^:="'\r\n,;|]*)$/;
+const FIELD_END = /[,;|\r\n\t]| +[\w.-]{1,64} *[:=]/;
+const NAME_PART = /^[\p{Lu}\p{Lt}\p{Lo}][\p{L}\p{M}’'·・.-]*$/u;
+
+function unquotedValueAround(text: string, start: number, end: number): Span | undefined {
+  if (text[start - 1] !== ' ' && text[end] !== ' ' && text[end] !== '.') return undefined;
+  const field = FIELD_LEFT.exec(text.slice(Math.max(0, start - MAX_VALUE_LENGTH - 80), start));
+  if (!field) return undefined;
+  const from = start - field[2]!.length;
+  const tail = text.slice(from, from + MAX_VALUE_LENGTH + 80);
+  const value = tail.slice(0, FIELD_END.exec(tail)?.index).trimEnd();
+  if (!value.includes(' ') || value.length > MAX_VALUE_LENGTH || from + value.length < end) return undefined;
+  const key = field[1]!;
+  if (!(getKeyFlags(key) & KEY_NAME) && !/^(name|address)$/i.test(key)) return undefined;
+  const label = labelForKey(key);
+  if (!label || label.labelPrefix === 'POSTAL') return undefined;
+  const words = value.split(/ +/);
+  if (words.length > 6) return undefined;
+  if (label.labelPrefix === 'ADDRESS' && /^\d+[a-z]?$/i.test(words[0]!)) words.shift();
+  if (!words.every((word) => NAME_PART.test(word) && !isEverydayWord(word))) return undefined;
+  return { start: from, end: from + value.length, label };
 }
 
 /** The whole quoted value around a word, when its field holds a name or an address. */
@@ -78,7 +103,9 @@ export function widenToWholeValues(findings: RawFinding[], regions: SearchRegion
     // Already part of the value before it.
     if (region === lastRegion && to <= lastEnd) continue;
 
-    let span: Span = namedValueAround(region, from, to) ?? { start: from, end: to };
+    let span: Span = namedValueAround(region, from, to)
+      ?? (!leaf ? unquotedValueAround(text, from, to) : undefined)
+      ?? { start: from, end: to };
     const previous = result[result.length - 1];
     const isLastName =
       !span.label && region === lastRegion && from === lastEnd + 1 && text[lastEnd] === ' ' &&

@@ -17,8 +17,8 @@
 2026-12-22T11:49:04Z WARN slow call xSessionHash=«9f8e7d6c5b4a3210» attempt=2 build=20261222.4
 2026-12-22T11:49:05Z ERROR code=ERR_TIMEOUT_504 commit=48b5334 bundle=index-5NlCX6EX.js
 ### nginx.log
-10.0.0.4 - - [22/Dec/2026:11:49:03 +0000] "GET /static/app.3f9a1c22.css HTTP/1.1" 200 18233 "-" "Mozilla/5.0"
-10.0.0.4 - - [22/Dec/2026:11:49:07 +0000] "GET /reset?t=«Zx81kQpL02mVn7Rt» HTTP/1.1" 302 1540 "-" "Mozilla/5.0"
+«10.0.0.4» - - [22/Dec/2026:11:49:03 +0000] "GET /static/app.3f9a1c22.css HTTP/1.1" 200 18233 "-" "Mozilla/5.0"
+«10.0.0.4» - - [22/Dec/2026:11:49:07 +0000] "GET /reset?t=«Zx81kQpL02mVn7Rt» HTTP/1.1" 302 1540 "-" "Mozilla/5.0"
 ### kubernetes.log
 I1222 11:49:03.120331 1 controller.go:114] pod=checkout-7d9f8b6c5-x2x9k node=ip-pool-3a phase=Running
 W1222 11:49:03.881200 1 reflector.go:302] resourceVersion=883120114 image=checkout@sha256:9b2c1d44e0a1
@@ -51,7 +51,7 @@ request failed for member «MBR0045512» after 3 retries
   "icd10": "J45.909"
 }
 ### curl.txt
-curl -H 'X-Partner-Signature: «8c1f0e77aa90bd3345»' -H 'X-Client-Version: 14.2.1' https://pay.example.com/v2/charges/«ch_3Qk2LmZ81x»
+curl -H 'X-Partner-Signature: «8c1f0e77aa90bd3345»' -H 'X-Client-Version: 14.2.1' https://«pay.example.com»/v2/charges/«ch_3Qk2LmZ81x»
 ### worker.log
 job=resize-9000 input=IMG_20261222_114903.jpg width=1920x1080 userRef=«u8823k1»
 job=email-9001 template=welcome-v3 nonce=«e41c90aa72» queue=mail-02

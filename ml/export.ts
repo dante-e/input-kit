@@ -1,7 +1,7 @@
 // Step 1: make training snippets, run the app's own feature + context code on them, write CSV + JSONL.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { FEATURE_NAMES, extractFeatures } from '../src/core/detection/ml/features.ts';
-import { generateSnippets } from './generate.ts';
+import { syntheticCorpus, TRAINING_LOGS } from './generate.ts';
 import { labelSnippet, parseSnippets, type Snippet } from './snippets.ts';
 
 function toCsv(snippets: Snippet[]): string {
@@ -35,7 +35,7 @@ function toJsonlRows(snippets: Snippet[], startSnippetId: number, weight: number
   return lines;
 }
 
-const synSnippets = generateSnippets(3500, 1);
+const synSnippets = syntheticCorpus();
 const devSnippets = parseSnippets(readFileSync(new URL('./data/dev.txt', import.meta.url), 'utf8'));
 
 mkdirSync(new URL('./out/', import.meta.url), { recursive: true });
@@ -48,7 +48,7 @@ writeFileSync(new URL('./out/dev.csv', import.meta.url), devCsv);
 const jsonl = toJsonlRows(synSnippets, 0, 1.0);
 let nextSid = synSnippets.length;
 let realCount = 0;
-for (const realFile of ['real-dev.txt', 'real-dev2.txt', 'real-check.txt']) {
+for (const realFile of TRAINING_LOGS) {
   const url = new URL(`./data/${realFile}`, import.meta.url);
   if (!existsSync(url)) continue;
   const raw = readFileSync(url, 'utf8').replace(/^# from: .*\n/gm, '');

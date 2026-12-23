@@ -30,15 +30,48 @@ The model checks the values that the rules do not match. It has two parts, and I
 
 A fast first check skips most ordinary words. The code is in `src/core/detection/ml`. The trained weights are in `weights.ts` and `nn-weights.ts` in that directory. Do not edit these two files.
 
-`ml/generate.ts` writes synthetic training data. In `ml/data/dev.txt`, the marks `«` and `»` surround each sensitive value.
-
-1. Run `npm run ml:eval` to test the model on `ml/data/dev.txt`. The report shows the values that the model finds and its false alarms.
-2. Install [uv](https://docs.astral.sh/uv/) to train the model.
-3. Run `npm run ml:train` to make the data, train the model, and write the weights.
-
-If `ml/data` contains `real-dev.txt`, `real-dev2.txt`, or `real-check.txt`, the script also trains on those logs. They are not in this repository because their license is not clear, so your weights can differ from the published ones.
-
 To compare the output without the model, add `?ml=0` to the address of the application.
+
+### Evaluate a change
+
+Start with `npm run ml:eval`. It runs each snippet as a separate input with default cleanup, first with rules alone and then with the model enabled. It checks the labels in the copied output. The default sets are [dev.txt](../ml/data/dev.txt) and [challenge.txt](../ml/data/challenge.txt). The latter covers names in several scripts, escaped JSON, repeated values, code, Markdown, and ordinary logs.
+
+| Command | Use |
+|---|---|
+| `npm run ml:eval -- challenge.txt --details` | Locate problems by snippet, line and column without printing the marked values. |
+| `npm run ml:eval -- --synthetic` | Check the same 700 generated snippets the trainer holds back, drawn from the training templates. |
+| `npm run ml:eval -- --stress` | Check multilingual fields and ordinary messages, then compare identical names under different JSON parents. |
+| `npm run ml:eval -- dev.txt --candidates` | Compare the heuristic and model thresholds on individual tokens before expansion and review. |
+| `npm run --silent ml:eval -- dev.txt challenge.txt --synthetic --stress --json` | Save or compare aggregate results for the same cases across revisions. |
+
+**Count complete snippets first.** A positive snippet counts as complete only if every marked occurrence is fully masked. Two labels can cover a name with a space between them. A partial mask leaves some of the marked text visible. A review suggestion also stays visible until the user acts. Code and Markdown deliberately use this behavior.
+
+For outright misses, check the stage that stopped detection. With **no candidate**, inspect token boundaries and field names. **Gate** means the first filter rejected every candidate. **Score** means a candidate passed that filter but fell below the model cutoff. **Other** needs inspection after scoring. Lowering the final cutoff can only help the score group.
+
+Check the cost alongside coverage. A **control** contains no marked values. An **unmarked mask** covers text outside all annotations. **Overreach** means a mask covers an annotation and some additional text. Check the labels before counting either as a mistake. The optional candidate precision counts any overlap, even a single word of a longer value.
+
+### Add examples
+
+Start each snippet with `###` and a filename. Surround every occurrence that should be protected with `«` and `»`, including values already caught by rules. Add a similar example that should stay readable.
+
+```text
+### customer.json
+{"customer":{"name":"«Rose»"}}
+### catalog.json
+{"product":{"name":"Rose"}}
+```
+
+Use the public cases to catch regressions. They have been used to guide changes, and the stress tests repeat templates. For a release check, set aside whole sources from unfamiliar applications before tuning. Keep repeated lines and variations of one template on the same side of the split. Include both sensitive and ordinary inputs in the scripts and formats you expect to encounter. Report each group separately.
+
+Keep private examples local. Files matching `ml/data/real-*.txt` are ignored by Git. Run `npm run ml:eval -- real-test.txt` on a reserved file after choosing a version. Compare the exact cases gained and lost as well as totals. When you start tuning against those mistakes, reserve new examples for the next check.
+
+### Train the model
+
+Install [uv](https://docs.astral.sh/uv/) and start with `npm run ml:trial`. It copies the current source and training inputs to a temporary directory, compares both sets of weights on the same public examples, and runs the unit tests against the candidate. It removes the trial directory on completion, including when a test fails. A failed test makes the command exit with an error. The working weights stay in place.
+
+The trainer uses `ml/generate.ts` and three optional files in `ml/data`. **`real-dev.txt`, `real-dev2.txt`, and `real-check.txt` are all training inputs.** Their license is unclear, so they stay out of this repository and local weights can differ from the published ones. Use `npm run ml:trial -- --synthetic-only` to reproduce the public training setup. Neither command trains on `real-test.txt`.
+
+Decide which errors the experiment should reduce before running it. Check newly missed values and newly masked controls even when the total improves. If the tradeoff is worth keeping, `npm run ml:train` retrains in place, overwriting both weight files, the parity fixture and the training curve. It then evaluates the exported detector with the app's gate and cutoff. Run `npm test` on the final files.
 
 ## Deployment
 
