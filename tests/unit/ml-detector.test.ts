@@ -106,6 +106,27 @@ describe('experimental ML detector (ContextNet + GBDT hybrid)', () => {
     expect(mlHits('a.json', '{"password":"hunter2222","orderId":"ord_8841"}')).toEqual([]);
   });
 
+  it('keeps Unicode names whole, including combining marks and supplementary characters', () => {
+    expect(mlHits('a.json', '{"customerName":"𠮷田","familyName":"張","displayName":"山田・太郎"}'))
+      .toEqual(['𠮷田', '張', '山田・太郎']);
+    expect(mlHits('a.log', 'INFO user_name=Noe\u0308l locale=fr-CA\nINFO customer="Анна Смирнова" status=200'))
+      .toEqual(['Noe\u0308l', 'Анна Смирнова']);
+    expect(mlHits('a.log', 'INFO 请求成功，耗时 45ms\nWARN Ошибка подключения к серверу')).toEqual([]);
+    expect(mlHits('a.json', '{"message":"تم الحفظ","user_status":"離線","productName":"青い帽子"}')).toEqual([]);
+  });
+
+  it('distinguishes a nested personal name from a product title using the same word', () => {
+    expect(mlHits('a.json', '{"customer":{"name":"Rose"}}')).toEqual(['Rose']);
+    expect(mlHits('a.json', '{"products":[{"name":"Rose"}]}')).toEqual([]);
+  });
+
+  it('stops unquoted names and addresses at field boundaries and ordinary log words', () => {
+    expect(mlHits('a.log', 'INFO user=Иван Петров status=200\nINFO street=45 Walnut Rd confirmed=true'))
+      .toEqual(['Иван Петров', '45 Walnut Rd']);
+    expect(mlHits('a.log', 'INFO user=Alice Login Failed status=500')).toEqual(['Alice']);
+    expect(mlHits('a.log', 'INFO user=Zoë signed in')).toEqual(['Zoë']);
+  });
+
   it('runs by default and can be switched off with experimentalMl: false', () => {
     const sources = [source('a.log', 'customer=cust_92a8f1b')];
     expect(detectAllFindings(sources, rules(), { experimentalMl: false })).toEqual([]);

@@ -1,0 +1,98 @@
+### returns.json
+{"customerName":"«王小明»","status":"退货申请","itemCount":3}
+### courier.json
+{"recipient":"«سلمى حسن»","message":"تم التوصيل","attempt":2}
+### membership.json
+{"full_name":"«Иван Петров»","plan":"Базовый","currency":"EUR"}
+### booking.json
+{"givenName":"«智子»","familyName":"«佐藤»","status":"予約済み"}
+### badge.json
+{"displayName":"«김지수»","title":"관리자","active":true}
+### contact.json
+{"contact_name":"«आरती शर्मा»","city":"«मुंबई»","result":"ठीक"}
+### welcome.json
+{"firstName":"«Ελένη»","lastName":"«Παππά»","message":"Καλώς ήρθατε"}
+### guest.json
+{"customerName":"«Chloé O’Neil»","note":"Réservation modifiée"}
+### shipping.json
+{"address1":"«12 Cedar Lane»","billingCity":"«North Bay»","postal_code":"«P4N 2K6»"}
+### combined.json
+{"people":[{"customerName":"«Мария Li»"},{"customerName":"«Li Мария»"}],"limit":5}
+### unicode-escape.json
+{"customerName":"«\u5f20\u4f1f»","note":"line\nContact «ops\u0040example.net»"}
+### retry.log
+WARN dispatch customer="«山田 太郎»" outcome=retry elapsed=17ms
+INFO dispatch customer="«山田 太郎»" outcome=success elapsed=52ms
+### service.log
+INFO customer="«سارة علي»" region=eu-west-3 status=200
+INFO customer="«Анна Смирнова»" region=eu-west-3 status=200
+### roster.log
+INFO owner=«Δημήτρης» attempts=2
+INFO owner=«أمينة» attempts=3
+INFO owner=«Renée» attempts=1
+### preferences.log
+INFO user_name=«Zoë» locale=fr-CA
+INFO user_name=«Noël» locale=fr-CA
+### case.log
+WARN request name=«Samira Das» status=504
+INFO request street=«45 Walnut Rd» confirmed=true
+### details.log
+INFO login user=«hstone» agent=Safari/18.0
+WARN payment for customer «8942073» requires review
+### orders.json
+{"orderId":"«ORD-6203»","orderTotal":19.00,"status":409,"message":"Duplicate order «ORD-6203»"}
+### search.log
+INFO query customer=«cust_3472aq» elapsed=30ms
+WARN no records for «cust_3472aq»
+INFO found record for «cust_3472aq»
+### account.json
+{"contact":{"email":"«sam@example.org»","userId":«790157»},"active":true,"rows":250}
+### gateway.log
+INFO request traceparent=«00-9c5afb3137eaac5622fab469e88f6172-a027bc16283d442a-01» retries=2
+WARN request timed out after 1200ms status=504
+### api.log
+GET /api/v3/accounts/«90216107»/items?limit=50 HTTP/1.1
+ERROR fetch at checkout.ts:203:9 status=404
+### worker.jsonl
+{"level":"INFO","userRef":"«v1182cd»","version":"2.3.1"}
+{"level":"WARN","email":"«alerts@example.net»","timeout":300}
+### delivery.env
+SUPPORT_EMAIL=«team@example.net»
+DB_PASSWORD=«demo-fixture-pass»
+RETRY_COUNT=5
+### change.ts
+export const customer = "«cust_92a8f1b»";
+export const email = "«case@example.net»";
+### incident.md
+# Retry failed
+Check customer=«cust_92a8f1b» and email=«case@example.net».
+### localizations.json
+{"title":"青い帽子","productName":"暖かい靴下","status":"在庫あり","message":"処理完了"}
+### events.log
+INFO 请求成功，耗时 45ms
+WARN Ошибка подключения к серверу
+INFO تم تحديث السجل
+INFO 完了しました ✅
+### storefront.json
+{"productName":"Linen Jacket","displayMode":"compact","price":105.99,"quantity":2}
+### release.log
+INFO deploy version=v18.4.12 gitCommit=79c2fa12d1a8 duration=353ms
+WARN cacheKey=cart-list-v2 expiresIn=900 retry_no=300
+### runtime.log
+2026-08-04T11:25:36.150Z WARN [worker-pool-4] retry in 200ms status=429
+    at fetchPage (/srv/api/dist/index-74a2bd3e.js:31:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+### config.json
+{"user_agent":"Mozilla/5.0","user_status":"active","account_type":"basic","login":"disabled","owner":null}
+### widget.ts
+export function renderUserLabel(user: User) {
+  return user.displayName || 'Unknown';
+}
+### help.md
+# How to retry
+Open the user menu. Select **Refresh** and wait for status 200.
+### metrics.log
+INFO total=1290000 sent=8500 failures=0 latency_ms=123.4
+INFO buffer_size=1048576 cpu=0.125 thread_count=256
+### manifest.json
+{"name":"checkout-service","release":"v5.2.1","integrity":"sha512-p4mQ7F5H8QqP36sRT9Xk","chunk":"vendor-B72r7.js"}

@@ -13,7 +13,6 @@ import numpy as np
 from scipy.sparse import csr_matrix, hstack
 from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import precision_score, recall_score
 
 HERE = Path(__file__).parent
 WEIGHTS = HERE.parent / "src/core/detection/ml/weights.ts"
@@ -645,16 +644,7 @@ def predict_nn_quantized_logit(idxs):
     return (a2 @ dW3 + b3).astype(np.float64)
 
 
-val_nn_logit = predict_nn_quantized_logit(val_idxs)
-val_gb_logit = predict_gbdt_quantized_logit(F_all[val_idxs])
-val_nn_prob = 1.0 / (1.0 + np.exp(-val_nn_logit))
-val_gb_prob = 1.0 / (1.0 + np.exp(-val_gb_logit))
-val_hyb_prob = NN_WEIGHT * val_nn_prob + GBDT_WEIGHT * val_gb_prob
-print(
-    f"Hybrid held-out synthetic: precision {precision_score(Y_all[val_idxs], val_hyb_prob >= 0.5):.0%}, "
-    f"recall {recall_score(Y_all[val_idxs], val_hyb_prob >= 0.5):.0%}"
-)
-
+# Evaluate the exported model with its production gate and threshold in ml/evaluate.ts.
 sample_idxs = val_idxs[:200]
 s_gb_logit = predict_gbdt_quantized_logit(F_all[sample_idxs])
 s_nn_logit = predict_nn_quantized_logit(sample_idxs)

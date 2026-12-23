@@ -17,6 +17,12 @@ for (const enabled of [true, false]) {
   });
 }
 
+test('masks a whole multilingual name while leaving the translated message readable', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('input-editor').fill('{"customerName":"王小明","message":"请求成功"}');
+  await expect(page.getByTestId('output-preview')).toHaveText('{"customerName":"CUSTOMER_1","message":"请求成功"}');
+});
+
 test('Mask all and Unmask all toggle every finding at once', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('input-editor').fill('INFO email=a@example.com customer=cust_92a8f1b');

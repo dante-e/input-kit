@@ -1,6 +1,6 @@
 import type { RawFinding } from '../../types.ts';
 import type { SearchRegion } from '../shared.ts';
-import { getKeyFlags } from './features.ts';
+import { getKeyFlags, keyWords, KEY_ID, KEY_NAME, KEY_SAFE, KEY_SECRET } from './features.ts';
 
 /** One value the model is asked about: "is this sensitive?" */
 export interface Candidate {
@@ -65,6 +65,11 @@ for (const c of [95, 46, 45]) {
 }
 for (const c of [43, 47, 126]) TOKEN_CHAR[c] = 8;
 for (const c of [46, 45, 47, 126, 43]) IS_TRIM[c] = 1;
+
+// The sticky patterns start exactly at the current UTF-16 offset. Keep accents,
+// combining marks and internal name separators without normalizing the input.
+const LETTER_START = /\p{L}[\p{L}\p{M}]*/uy;
+const LETTER_CONTINUATION = /[·・’]?[\p{L}\p{M}]+/uy;
 
 /** Step back over one quote, including an escaped one from JSON inside a string. */
 function skipQuote(text: string, i: number): number {
@@ -140,6 +145,20 @@ function isPlainLeaf(leaf: SearchRegion['leaf'], text: string): boolean {
     if (ch === 61 || ch === 58) return false;
   }
   return true;
+}
+
+// Normalize spelling for personal fields (familyName, family_name). For
+// nested name values, reuse familiar contexts such as customer_name or product.
+function modelField(leaf: SearchRegion['leaf'], text: string): string {
+  if (!leaf?.keyName) return '';
+  const { keyName: key, parentKey: parent } = leaf;
+  if (/name$/i.test(key) && (getKeyFlags(key) & KEY_NAME) !== 0) return keyWords(key).join('_');
+  if (!parent || parent.length > MAX_KEY_LENGTH || !/^name$/i.test(key) || text.length > 64) return key;
+  if (!/^[\p{L}\p{M} .,'’·・-]+$/u.test(text)) return key;
+  const qualified = `${parent}_name`;
+  if (getKeyFlags(qualified) & KEY_NAME) return qualified;
+  if (/^(?:products?|services?|projects?|packages?|items?|categor(?:y|ies)|plans?)$/i.test(parent)) return parent;
+  return key;
 }
 
 function regionKey(sourceId: string, target: string, rawStart: number | undefined): string {
@@ -229,6 +248,7 @@ function emitSpan(
   start: number,
   end: number,
   hasDigit: boolean,
+  hasUnicode: boolean,
   hasPathKey: boolean,
   pathKeyStart: number,
   pathKeyEnd: number,
@@ -237,7 +257,8 @@ function emitSpan(
   visit: CandidateVisitor,
 ): void {
   const vlen = end - start;
-  if (vlen < MIN_LENGTH || vlen > MAX_LENGTH) return;
+  // A family name can be a single character.
+  if (vlen > MAX_LENGTH || (vlen < MIN_LENGTH && !hasUnicode)) return;
   // 2-digit numbers (e.g. TIMEOUT=30, retries=12) are almost never sensitive; CVV/PIN/ZIP are >= 3 chars.
   if (hasDigit && vlen < 3) return;
   const isJson = leaf !== undefined;
@@ -296,6 +317,14 @@ function emitSpan(
     }
   }
 
+  // The model has little evidence for unlabelled non-ASCII prose. Require
+  // context for these words so ordinary translated messages stay readable.
+  if (hasUnicode && !hasDigit) {
+    const relevant = (keyFlags & (KEY_NAME | KEY_SECRET)) !== 0 ||
+      ((keyFlags & KEY_ID) !== 0 && (keyFlags & KEY_SAFE) === 0);
+    if (!relevant && key.toLowerCase() !== 'name') return;
+  }
+
   if (isJson) {
     const innerL = start > 0 ? text.slice(start > 20 ? start - 20 : 0, start) : '';
     const fullL = innerL.length > 0 ? leafLeftPrefix + innerL : leafLeftPrefix;
@@ -312,8 +341,7 @@ function emitSpan(
 }
 
 /**
- * Wide, zero-regex context scanner: streams uncovered candidate tokens along with
- * their surrounding left/right text windows so ContextNet can read full context.
+ * Stream uncovered tokens and context windows. ASCII stays on the table lookup path.
  */
 export function forEachCandidate(
   regions: SearchRegion[],
@@ -327,7 +355,7 @@ export function forEachCandidate(
     const { text, leaf } = region;
     if (leaf?.type === 'boolean') continue;
     const len = text.length;
-    if (len < MIN_LENGTH) continue;
+    if (len === 0) continue;
 
     const entry = covered?.get(regionKey(region.sourceId, region.target, leaf?.rawStart));
     const starts = entry?.starts;
@@ -337,7 +365,7 @@ export function forEachCandidate(
     let coveredTo = 0;
 
     const plainLeaf = isPlainLeaf(leaf, text);
-    const leafKey = leaf?.keyName ?? '';
+    const leafKey = modelField(leaf, text);
     const leafKeyFlags = leaf !== undefined ? getKeyFlags(leafKey) : 0;
     const leafLeftPrefix = leaf !== undefined ? `"${leafKey}": ` : '';
 
@@ -347,23 +375,11 @@ export function forEachCandidate(
 
     let pos = 0;
     while (pos < len) {
-      let ch = text.charCodeAt(pos);
-      while (pos < len && (ch >= 128 || TOKEN_CHAR[ch] === 0)) {
-        if (ch === 10) {
-          lineStart = pos + 1;
-          lineEnd = text.indexOf('\n', lineStart);
-          if (lineEnd < 0) lineEnd = len;
-        }
-        pos++;
-        if (pos < len) ch = text.charCodeAt(pos);
-      }
-      if (pos >= len) break;
-
       const tokStart = pos;
-      let tokHasDigit = ch >= 48 && ch <= 57;
-      pos++;
+      let tokHasDigit = false;
+      let tokHasUnicode = false;
       while (pos < len) {
-        ch = text.charCodeAt(pos);
+        const ch = text.charCodeAt(pos);
         if (ch < 128) {
           const tc = TOKEN_CHAR[ch]!;
           if (tc !== 0) {
@@ -372,7 +388,7 @@ export function forEachCandidate(
             continue;
           }
           if (
-            ch === 58 &&
+            ch === 58 && pos > tokStart &&
             pos + 1 < len &&
             text.charCodeAt(pos - 1) >= 48 &&
             text.charCodeAt(pos - 1) <= 57 &&
@@ -383,8 +399,26 @@ export function forEachCandidate(
             pos++;
             continue;
           }
+        } else {
+          const letters = pos === tokStart ? LETTER_START : LETTER_CONTINUATION;
+          letters.lastIndex = pos;
+          if (letters.test(text)) {
+            tokHasUnicode = true;
+            pos = letters.lastIndex;
+            continue;
+          }
         }
         break;
+      }
+
+      if (pos === tokStart) {
+        if (text.charCodeAt(pos) === 10) {
+          lineStart = pos + 1;
+          lineEnd = text.indexOf('\n', lineStart);
+          if (lineEnd < 0) lineEnd = len;
+        }
+        pos++;
+        continue;
       }
 
       let tokEnd = pos;
@@ -402,7 +436,7 @@ export function forEachCandidate(
         }
         emitSpan(
           region, text, len, leaf, plainLeaf, leafKey, leafKeyFlags, leafLeftPrefix,
-          tokStart, tokEnd, tokHasDigit, false, 0, 0, lineStart, lineEnd, visit,
+          tokStart, tokEnd, tokHasDigit, tokHasUnicode, false, 0, 0, lineStart, lineEnd, visit,
         );
       } else {
         let segStart = tokStart;
@@ -412,11 +446,14 @@ export function forEachCandidate(
           while (segStart < tokEnd && text.charCodeAt(segStart) === 47) segStart++;
           if (segStart >= tokEnd) break;
           let segEnd = segStart + 1;
-          let segHasDigit = text.charCodeAt(segStart) >= 48 && text.charCodeAt(segStart) <= 57;
+          const first = text.charCodeAt(segStart);
+          let segHasDigit = first >= 48 && first <= 57;
+          let segHasUnicode = first >= 128;
           while (segEnd < tokEnd) {
             const c = text.charCodeAt(segEnd);
             if (c === 47) break;
             if (c >= 48 && c <= 57) segHasDigit = true;
+            if (c >= 128) segHasUnicode = true;
             segEnd++;
           }
           let skip = false;
@@ -431,7 +468,8 @@ export function forEachCandidate(
           if (!skip) {
             emitSpan(
               region, text, len, leaf, plainLeaf, leafKey, leafKeyFlags, leafLeftPrefix,
-              segStart, segEnd, segHasDigit, prevKeyStart >= 0, prevKeyStart, prevKeyEnd, lineStart, lineEnd, visit,
+              segStart, segEnd, segHasDigit, segHasUnicode, prevKeyStart >= 0, prevKeyStart, prevKeyEnd,
+              lineStart, lineEnd, visit,
             );
           }
           prevKeyStart = segStart;

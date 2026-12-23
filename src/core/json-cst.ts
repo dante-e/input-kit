@@ -18,6 +18,8 @@ export interface JsonValueNode {
   decodedValue: string;
   /** Nearest enclosing object property key name (also propagated into array items directly/nested under that key) */
   keyName?: string;
+  /** For string values, the key of the containing object, ignoring array indices. */
+  parentKey?: string;
 }
 
 export interface JsonParseResult {
@@ -46,6 +48,7 @@ interface StackFrame {
   kind: ContainerKind;
   state: FrameState;
   currentKey: string | undefined;
+  parentKey?: string;
 }
 
 function isJsonWhitespace(code: number): boolean {
@@ -426,7 +429,10 @@ function runJsonScanner(
     if (code === 0x7b /* { */) {
       pos++;
       // Nested objects reset keyName to their own property keys
-      stack.push({ kind: ContainerKind.Object, state: FrameState.KeyOrEnd, currentKey: undefined });
+      stack.push({
+        kind: ContainerKind.Object, state: FrameState.KeyOrEnd, currentKey: undefined,
+        parentKey: currentValueKey(),
+      });
       continue;
     }
 
@@ -434,7 +440,10 @@ function runJsonScanner(
       // Propagate enclosing keyName into nested arrays
       const inheritedKey = collectLeaves ? currentValueKey() : undefined;
       pos++;
-      stack.push({ kind: ContainerKind.Array, state: FrameState.ValueOrEnd, currentKey: inheritedKey });
+      stack.push({
+        kind: ContainerKind.Array, state: FrameState.ValueOrEnd, currentKey: inheritedKey,
+        parentKey: stack.at(-1)?.parentKey,
+      });
       continue;
     }
 
@@ -454,6 +463,8 @@ function runJsonScanner(
           decodedValue: strScan.decoded,
         };
         if (keyName !== undefined) node.keyName = keyName;
+        const parentKey = stack.at(-1)?.parentKey;
+        if (parentKey !== undefined) node.parentKey = parentKey;
         leaves.push(node);
       }
       pos = strScan.end;
