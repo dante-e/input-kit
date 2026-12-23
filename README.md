@@ -1,14 +1,14 @@
 # Input Kit
 
-[Open Input Kit](https://dante-e.github.io/input-kit/) · [User guide](docs/guide.md) · [Development](docs/development.md)
+[Open Input Kit](https://d-e.dev/input-kit/) · [User guide](docs/guide.md) · [Development](docs/development.md)
 
 Input Kit prepares logs, JSON responses, and code for an AI assistant. You can mask sensitive values and copy the result as one message.
 
-[![Input Kit masks ORD-8841 in the service log and the API response. Copy the output, then paste a reply to change ORDER_1 back.](docs/input-kit-demo.gif)](https://dante-e.github.io/input-kit/#example)
+[![Input Kit masks ORD-8841 in the service log and the API response. Copy the output, then paste a reply to change ORDER_1 back.](docs/input-kit-demo.gif)](https://d-e.dev/input-kit/#example)
 
 ## Mask an order ID
 
-1. Open the [payment example](https://dante-e.github.io/input-kit/#example).
+1. Open the [payment example](https://d-e.dev/input-kit/#example).
 2. Select **Repeats**.
 3. Select **Copy output**.
 
@@ -16,7 +16,7 @@ The clipboard now contains the log and the JSON response in Markdown. Both use `
 
 When the assistant answers, paste its reply into Input Kit. `ORDER_1` changes back to `ORD-8841`.
 
-To find the path of a value in a JSON response, use [JSON Grid](https://github.com/dante-e/grid#find-a-payment-error).
+To find the path of a value in a JSON response, use [JSON Grid](https://github.com/dante-e/json-grid#find-a-payment-error).
 
 ## How it finds values
 

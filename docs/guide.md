@@ -1,6 +1,6 @@
 # Input Kit User Guide
 
-[Open Input Kit](https://dante-e.github.io/input-kit/) · [Project overview](../README.md)
+[Open Input Kit](https://d-e.dev/input-kit/) · [Project overview](../README.md)
 
 Input Kit prepares logs, JSON responses, and code for an AI assistant. All processing runs locally in your browser.
 

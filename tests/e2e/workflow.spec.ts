@@ -45,7 +45,7 @@ test('the README link opens the payment example on a narrow screen', async ({ pa
 
 test('the production page links to its source and preview image', async ({ page, request }) => {
   await page.goto('/');
-  const site = 'https://dante-e.github.io/input-kit/';
+  const site = 'https://d-e.dev/input-kit/';
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', site);
   await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', site);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', site + 'input-kit.png');
