@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "ml:train": "tsx ml/export.ts && uv run ml/train.py && tsx ml/evaluate.ts",
+    "ml:trial": "tsx ml/trial.ts",
+    "ml:train": "tsx ml/export.ts && uv run ml/train.py && tsx ml/evaluate.ts dev.txt challenge.txt --synthetic --stress",
     "ml:viz": "tsx ml/viz/build.ts",
     "ml:eval": "tsx ml/evaluate.ts",
     "bench": "npx tsx tests/bench/benchmark.ts"
