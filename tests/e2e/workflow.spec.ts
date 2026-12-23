@@ -192,6 +192,8 @@ test.describe('Input Kit core workflows', () => {
 
     // Add a custom field rule without regex
     await page.getByTestId('add-mask-rule-btn').click();
+    // The panel moves the focus just after it opens.
+    await expect(page.getByTestId('custom-literal-input')).toBeFocused();
     await page.getByTestId('custom-field-input').fill('tenant_secret');
     await page.getByTestId('custom-field-prefix').fill('TENANT');
     await page.getByTestId('add-custom-field-btn').click();
