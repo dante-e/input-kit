@@ -5,6 +5,7 @@ import { HeaderComponent } from './header.ts';
 import { InputPaneComponent } from './input-pane.ts';
 import { OutputPaneComponent } from './output-pane.ts';
 import { ReplyModalComponent } from './reply-modal.ts';
+import { RevealToastComponent } from './reveal-toast.ts';
 import { ReviewBarComponent } from './review-bar.ts';
 
 function createElement<K extends keyof HTMLElementTagNameMap>(
@@ -64,6 +65,7 @@ export class InputKitApp {
   private readonly footer: FooterComponent;
   private readonly guideModal: GuideModalComponent;
   private readonly replyModal: ReplyModalComponent;
+  private readonly revealToast: RevealToastComponent;
   private readonly workspaceEl: HTMLElement;
   private readonly splitterEl: HTMLElement;
   private readonly mobileInputBtn: HTMLButtonElement;
@@ -124,6 +126,8 @@ export class InputKitApp {
     });
 
     this.guideModal = new GuideModalComponent(store);
+
+    this.revealToast = new RevealToastComponent(store);
 
     // Mobile tab switcher (< 860px)
     const mobileTabs = createElement('div', 'mobile-tabs');
@@ -224,6 +228,7 @@ export class InputKitApp {
       this.workspaceEl,
       this.reviewBar.element,
       this.footer.element,
+      this.revealToast.element,
       this.guideModal.element,
       this.replyModal.element,
       this.dropOverlayEl,
@@ -376,6 +381,7 @@ export class InputKitApp {
     this.footer.update(state);
     this.guideModal.update(state);
     this.replyModal.update(state);
+    this.revealToast.update(state);
   }
 
   destroy(): void {
@@ -396,5 +402,6 @@ export class InputKitApp {
     this.footer.destroy();
     this.guideModal.destroy();
     this.replyModal.destroy();
+    this.revealToast.destroy();
   }
 }

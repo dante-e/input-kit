@@ -2311,6 +2311,54 @@ button:disabled {
 }
 
 /* ==========================================================================
+ * Message after a click on a label shows the real value
+ * ========================================================================== */
+
+.reveal-toast-region {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: calc(var(--footer-height) + 10px);
+  z-index: 70;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.reveal-toast {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(520px, 100%);
+  padding: 6px 6px 6px 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--review-border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+  pointer-events: auto;
+}
+
+.reveal-toast-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  color: var(--review-fg);
+}
+
+.reveal-toast-rest {
+  flex-shrink: 0;
+}
+
+.reveal-toast .btn {
+  flex-shrink: 0;
+  margin-left: 6px;
+}
+
+/* ==========================================================================
  * Compact Contextual Floating Popovers (replaces heavy bottom drawer)
  * ========================================================================== */
 
@@ -2707,6 +2755,7 @@ button:disabled {
   .app-header .btn,
   .app-footer .btn,
   .floating-popover .btn,
+  .reveal-toast .btn,
   .fpop-toggle-btn,
   .fpop-input,
   .fpop-label-input {

@@ -10,7 +10,7 @@ Input Kit prepares logs, JSON responses, and code for an AI assistant. All proce
 2. Add more inputs if needed. Click **+** on the Input pane to add a blank tab. Click **Files** (or drag and drop UTF-8 text files) to add files.
 3. Drag tabs left or right to reorder inputs.
 4. Review the Output pane. Input Kit masks what looks sensitive and highlights the labels in lavender. Values that need your decision stay visible in gold.
-   - Click a masked label to keep the original value.
+   - Click a masked label to keep the original value. A message names the value that is now visible. Click **Undo** in it to mask the value again.
    - Click a suggested or kept value to mask it across all inputs.
 5. Select text in the Input pane and click **Mask** to mask every occurrence of that text.
 6. Toggle cleanup options as needed (**Repeats**, **ANSI**, **Compact**, or **Filters**).

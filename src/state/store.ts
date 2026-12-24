@@ -42,6 +42,12 @@ export interface NoticeMessage {
   text: string;
 }
 
+/** A masked value that the user just made visible */
+export interface RevealedValue {
+  value: string;
+  count: number;
+}
+
 export interface WorkspaceState {
   revision: number;
   sources: SourceItem[];
@@ -69,6 +75,8 @@ export interface WorkspaceState {
   undoStack: UndoEntry[];
   lastRemovedSource: { source: SourceItem; index: number } | null;
   notices: NoticeMessage[];
+  /** Only until the next change, so Undo always takes back this step */
+  revealed: RevealedValue | null;
   lastCopyStatus: string | null;
 }
 
@@ -132,6 +140,7 @@ function createInitialState(): WorkspaceState {
     undoStack: [],
     lastRemovedSource: null,
     notices: [],
+    revealed: null,
     lastCopyStatus: null,
   };
 }
@@ -526,8 +535,14 @@ export class WorkspaceStore {
     );
     const nextRules = cloneRules(this.state.rules);
     nextRules.valueDecisions[key] = action;
+    const hidden = (this.state.result?.resolvedFindings ?? []).filter(
+      (f) => f.action === 'mask' && f.category === category && f.lookupKey === lookupKey,
+    );
     this.commitPipelineChange({
       rules: nextRules,
+      revealed: action === 'keep' && hidden.length > 0
+        ? { value: hidden[0]!.matchValue, count: hidden.length }
+        : null,
       undoStack,
       lastCopyStatus: null,
     });
@@ -794,6 +809,11 @@ export class WorkspaceStore {
     this.setState({ notices: nextNotices });
   }
 
+  dismissRevealed(): void {
+    if (this.state.revealed === null) return;
+    this.setState({ revealed: null });
+  }
+
   undo(): void {
     if (this.state.undoStack.length === 0) return;
     const entry = this.state.undoStack[this.state.undoStack.length - 1]!;
@@ -883,6 +903,7 @@ export class WorkspaceStore {
 
     this.state = {
       ...this.state,
+      revealed: null,
       ...partial,
       revision: nextRevision,
       result: null,
