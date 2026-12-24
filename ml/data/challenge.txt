@@ -75,6 +75,10 @@ INFO Placing order for customer: CustomerData{name='«Samira Chen»', address=Ad
 ### container.jsonl
 {"log":"level=error payload=\"{\\\"user\\\":{\\\"name\\\":\\\"«Zoë Müller-Ndiaye»\\\"}}\"\n","stream":"stderr"}
 {"log":"level=info msg=\"retry finished\"\n","stream":"stdout"}
+### profile-access.log
+POST /api/v2/profile?mobile=«%2B1%20(647)%20555-0183»&contact=«Nadia%20Al-Mansoor» HTTP/1.1
+### session.log
+WARN Session hijacking alert for user «Chloé O'Sullivan- Gagnon» agent="okhttp/4.12.0"
 ### localizations.json
 {"title":"青い帽子","productName":"暖かい靴下","status":"在庫あり","message":"処理完了"}
 ### events.log

@@ -81,6 +81,11 @@ function isClassName(text: string, end: number, value: string): boolean {
   return CLASS_NAME_RE.test(value) && (next === '{' || CLASS_SUFFIX_RE.test(value));
 }
 
+/** Software in a user agent: okhttp/4.12.0 */
+const PRODUCT_VERSION_RE = /^[A-Za-z][\w.-]*\/\d+(?:\.\d+)+$/;
+/** What happened to a secret, not the secret itself: `Session hijacking alert`, `token expired` */
+const ACTION_WORD_RE = /^[a-z]{3,}(?:ing|ed)$/;
+
 /**
  * JSON inside JSON inside a log line gains backslashes at each level: \\\"name\\\". The model
  * learned from one level, so show it that. Read further to make up for the removed characters.
@@ -336,6 +341,8 @@ function emitSpan(
   }
 
   if (!hasDigit && (keyFlags & KEY_SECRET) === 0 && isClassName(text, end, value)) return;
+  if (hasDigit && (keyFlags & KEY_SECRET) === 0 && value.includes('/') && PRODUCT_VERSION_RE.test(value)) return;
+  if (!explicit && (keyFlags & KEY_SECRET) !== 0 && ACTION_WORD_RE.test(value)) return;
 
   // The model has little evidence for unlabelled non-ASCII prose. Require
   // context for these words so ordinary translated messages stay readable.
