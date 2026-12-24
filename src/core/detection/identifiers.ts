@@ -96,6 +96,34 @@ export function scanPhoneNumbers(text: string, out: TextSpanMatch[]): void {
   }
 }
 
+/** Digits and phone punctuation, with at least one part written as a URL escape */
+const ENCODED_PHONE_RE =
+  /(?<![A-Za-z0-9%.+-])(?=[\d.+-]*%2[089BD])(?:%2[089BD]|[\d.+-]){7,64}(?![A-Za-z0-9%])/gi;
+const WHOLE_PHONE_PATTERNS = PHONE_PATTERNS.map((p) => new RegExp(`^${p.source}$`));
+
+/** A phone number in a URL: ?phone=%2B1-905-555-0142. It gets the same label as +1-905-555-0142. */
+export function scanEncodedPhoneNumbers(text: string, out: TextSpanMatch[]): void {
+  if (!text.includes('%2')) return;
+  for (const m of text.matchAll(ENCODED_PHONE_RE)) {
+    const value = m[0];
+    // In a query a plain + is a space.
+    const decoded = decodeURIComponent(value.replace(/\+/g, ' '));
+    const digits = countDigits(decoded);
+    if (digits < 7 || digits > 15 || !WHOLE_PHONE_PATTERNS.some((p) => p.test(decoded))) continue;
+    out.push({
+      start: m.index,
+      end: m.index + value.length,
+      category: 'phone',
+      severity: 'suggest',
+      reason: 'URL-encoded phone number detected',
+      matchValue: value,
+      lookupKey: normalizeLookupKey('phone', decoded),
+      labelPrefix: 'PHONE',
+      userDefined: false,
+    });
+  }
+}
+
 export function scanIdentifiers(text: string, out: TextSpanMatch[]): void {
   if (!text.includes('-')) return;
 
