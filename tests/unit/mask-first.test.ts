@@ -122,6 +122,26 @@ describe('whole values', () => {
     }
   });
 
+  it('joins a name that has a stray hyphen before the last word', () => {
+    expect(output("alert for user Chloé O'Sullivan- Gagnon from remote")).toBe('alert for user USER_1 from remote');
+    expect(output('alert for user Maria - Retrying')).toBe('alert for user USER_1 - Retrying');
+  });
+
+  it('masks a whole encoded value in a URL query', () => {
+    expect(output('GET /a?contact=Nadia%20Al-Mansoor HTTP/1.1')).toBe('GET /a?contact=VALUE_1 HTTP/1.1');
+    expect(output('GET /a?name=Chlo%C3%A9%20O%27Sullivan&page=2')).toBe('GET /a?name=NAME_1&page=2');
+    expect(output('GET /a?customerName=Nadia+Al-Mansoor&page=2')).toBe('GET /a?customerName=CUSTOMER_1&page=2');
+    const text = 'GET /a?q=blue%20shoes&sort=price%20asc&status=in%20progress';
+    expect(output(text)).toBe(text);
+  });
+
+  it('keeps software versions and what happened to a session or token', () => {
+    const text = 'INFO Session hijacking alert, token refreshed, agent "okhttp/4.12.0"';
+    expect(output(text)).toBe(text);
+    expect(output('{"log":"401 \\"-\\" \\"okhttp/4.12.0\\" 0.011"}\n{"n":1}')).toContain('okhttp/4.12.0');
+    expect(output('INFO session kd83jf9s2ka closed')).toBe('INFO session SESSION_1 closed');
+  });
+
   it('does not end a quoted name at an apostrophe', () => {
     expect(output("name='Jean D'Amours', city='Ajax'")).toBe("name='NAME_1', city='CITY_1'");
   });
@@ -148,7 +168,10 @@ describe('whole values', () => {
     for (const phone of ['%2B1-905-555-0142', '%2b1-905-555-0142']) {
       expect(output(`GET /x?phone=${phone}&page=2 for +1-905-555-0142`)).toBe('GET /x?phone=PHONE_1&page=2 for PHONE_1');
     }
-    expect(output('GET /x?phone=%28905%29%20555-0142')).toBe('GET /x?phone=PHONE_1');
+    for (const phone of ['%28905%29%20555-0142', '%2B1%20(647)%20555-0183', '(647)%20555-0183']) {
+      expect(output(`GET /x?phone=${phone}`)).toBe('GET /x?phone=PHONE_1');
+    }
+    expect(output('GET /x?note=call%20%2B1-905-555-0142')).toBe('GET /x?note=call%20PHONE_1');
     const text = 'GET /x?ids=1%2C2%2C3&date=2026-12-24%2010&sizes=12%20345%20678';
     expect(output(text)).toBe(text);
   });
