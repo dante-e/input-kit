@@ -55,12 +55,46 @@ function unquotedValueAround(text: string, start: number, end: number): Span | u
   return { start: from, end: from + value.length, label };
 }
 
+/** Labels of people. Only these can have a last name after them. */
+const PERSON_LABELS = new Set(['USER', 'NAME', 'CUSTOMER', 'MEMBER', 'PATIENT']);
+const CAPITALIZED_RE = /^\p{Lu}[\p{L}\p{M}'’-]*$/u;
+const ALL_CAPS_RE = /^\p{Lu}{2,}$/u;
+/** The next word of a name: Tremblay, D'Amours-Côté, O'Brien. Not Can't, Safari/18 or Retry=1. */
+const NEXT_NAME_RE =
+  /^ ((?:[dl]['’])?\p{Lu}[\p{L}\p{M}]*(?:['’]\p{Lu}[\p{L}\p{M}]*|-\p{L}[\p{L}\p{M}]*)*)(?!['’]?[\p{L}\p{M}\d_]|[=/\\(@{[-]|\.\w|:\/)/u;
+
+/** Where a name in running text ends: `for user Jean-François D'Amours-Côté logged in` */
+function endOfName(text: string, start: number, end: number): number {
+  const first = text.slice(start, end);
+  if (!CAPITALIZED_RE.test(first)) return end;
+  for (let words = 0; words < 3; words++) {
+    const next = NEXT_NAME_RE.exec(text.slice(end, end + MAX_VALUE_LENGTH))?.[1];
+    if (!next || (ALL_CAPS_RE.test(next) && !ALL_CAPS_RE.test(first))) break;
+    // Content-Type and OrderService are made of everyday words.
+    if (next.split(/[-'’]|(?<=\p{Ll})(?=\p{Lu})/u).some(isEverydayWord)) break;
+    end += next.length + 1;
+  }
+  return end;
+}
+
+/** The closing quote. The apostrophe in 'Jean D'Amours' is not one. */
+function findClosingQuote(text: string, from: number, quote: string): number {
+  for (let i = from; i < text.length && i < from + MAX_VALUE_LENGTH; i++) {
+    if (text[i] !== quote) continue;
+    if (quote === "'" && /^\p{L}'\p{L}/u.test(text.slice(i - 1, i + 2))) continue;
+    return i;
+  }
+  return -1;
+}
+
 /** The whole quoted value around a word, when its field holds a name or an address. */
 function namedValueAround(region: SearchRegion, start: number, end: number): Span | undefined {
   const { text, leaf } = region;
   if (leaf) {
     const label = leaf.type === 'string' ? labelForKey(leaf.keyName) : undefined;
-    return label && isNameText(text) ? { start: 0, end: text.length, label } : undefined;
+    if (label) return isNameText(text) ? { start: 0, end: text.length, label } : undefined;
+    // A log line stored in JSON can have fields of its own.
+    if (leaf.type !== 'string') return undefined;
   }
   for (let open = start - 1; open >= 0 && open >= start - MAX_VALUE_LENGTH; open--) {
     const quote = text[open]!;
@@ -69,9 +103,8 @@ function namedValueAround(region: SearchRegion, start: number, end: number): Spa
     const key = KEY_BEFORE_QUOTE_RE.exec(text.slice(Math.max(0, open - 80), open))?.[1];
     if (!key) continue;
     const label = labelForKey(key);
-    let close = text.slice(end, end + MAX_VALUE_LENGTH).indexOf(quote);
+    let close = findClosingQuote(text, end, quote);
     if (!label || close === -1) return undefined;
-    close += end;
     while (close > end && text[close - 1] === '\\') close--;
     return isNameText(text.slice(open + 1, close)) ? { start: open + 1, end: close, label } : undefined;
   }
@@ -104,7 +137,7 @@ export function widenToWholeValues(findings: RawFinding[], regions: SearchRegion
     if (region === lastRegion && to <= lastEnd) continue;
 
     let span: Span = namedValueAround(region, from, to)
-      ?? (!leaf ? unquotedValueAround(text, from, to) : undefined)
+      ?? (!leaf || leaf.type === 'string' ? unquotedValueAround(text, from, to) : undefined)
       ?? { start: from, end: to };
     const previous = result[result.length - 1];
     const isLastName =
@@ -115,6 +148,8 @@ export function widenToWholeValues(findings: RawFinding[], regions: SearchRegion
       const start = previous.jsonInfo?.innerStart ?? previous.start;
       span = { start, end: to, label: previous };
       result.pop();
+    } else if (!span.label && PERSON_LABELS.has(finding.labelPrefix)) {
+      span.end = endOfName(text, from, to);
     } else if (!span.label && finding.labelPrefix === 'POSTAL') {
       span.end += POSTAL_END_RE.exec(text.slice(to, to + 8))?.[0].length ?? 0;
     } else if (!span.label) {

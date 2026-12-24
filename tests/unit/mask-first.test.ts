@@ -112,6 +112,47 @@ describe('whole values', () => {
     );
   });
 
+  it('masks a full name in running text and stops at the next ordinary word', () => {
+    for (const name of ["Jean-François D'Amours-Côté", 'Jean-François Tremblay', "Maria O'Brien", 'Maria Smith-Jones']) {
+      expect(output(`WARN bad header for user ${name}`)).toBe('WARN bad header for user USER_1');
+      expect(output(`INFO user ${name} logged out`)).toBe('INFO user USER_1 logged out');
+    }
+    for (const rest of ["Can't connect", 'Content-Type mismatch', 'GET /cart', 'Safari/18.0']) {
+      expect(output(`WARN bad header for user Maria ${rest}`)).toBe(`WARN bad header for user USER_1 ${rest}`);
+    }
+  });
+
+  it('does not end a quoted name at an apostrophe', () => {
+    expect(output("name='Jean D'Amours', city='Ajax'")).toBe("name='NAME_1', city='CITY_1'");
+  });
+
+  it('masks a name at any depth of escaped JSON', () => {
+    let text = JSON.stringify({ user: { name: 'Zoë Müller-Ndiaye' } });
+    for (let depth = 0; depth < 4; depth++) {
+      const line = JSON.stringify({ log: `level=error payload=${text}` });
+      // One line is JSON. Two lines are read as text.
+      expect(output(line)).toBe(line.replace('Zoë Müller-Ndiaye', 'NAME_1'));
+      expect(output(`${line}\n${line}`)).not.toMatch(/Zoë|Ndiaye/);
+      text = JSON.stringify(text);
+    }
+  });
+
+  it('keeps class names from printed objects', () => {
+    for (const text of ['customer: CustomerData{id=1}', 'customer: CustomerDTO(id=1)', 'user: UserProfile{id=1}']) {
+      expect(output(text)).toBe(text);
+    }
+    expect(output('INFO customer: Samira')).toBe('INFO customer: CUSTOMER_1');
+  });
+
+  it('gives a phone number in a URL the same label as the plain number', () => {
+    for (const phone of ['%2B1-905-555-0142', '%2b1-905-555-0142']) {
+      expect(output(`GET /x?phone=${phone}&page=2 for +1-905-555-0142`)).toBe('GET /x?phone=PHONE_1&page=2 for PHONE_1');
+    }
+    expect(output('GET /x?phone=%28905%29%20555-0142')).toBe('GET /x?phone=PHONE_1');
+    const text = 'GET /x?ids=1%2C2%2C3&date=2026-12-24%2010&sizes=12%20345%20678';
+    expect(output(text)).toBe(text);
+  });
+
   it('leaves times, unlabeled numbers and sentences alone', () => {
     for (const text of [
       '15:21:04 up 10:11:12',

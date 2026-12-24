@@ -21,6 +21,7 @@ import {
 } from './credentials.ts';
 import {
   scanCardNumbers,
+  scanEncodedPhoneNumbers,
   scanIdentifiers,
   scanPhoneNumbers,
   scanColonBytes,
@@ -91,6 +92,7 @@ function runPlainTextDetectors(
   scanUserDirs(text, matches);
   scanHostnames(text, matches);
   scanPhoneNumbers(text, matches);
+  scanEncodedPhoneNumbers(text, matches);
   scanIdentifiers(text, matches);
   scanCustomLiterals(text, rules, matches);
 
