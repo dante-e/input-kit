@@ -18,6 +18,8 @@ interface Span {
   start: number;
   end: number;
   label?: MlLabel;
+  /** The plain text of an encoded value */
+  decoded?: string;
 }
 
 function isNameText(value: string): boolean {
@@ -59,22 +61,45 @@ function unquotedValueAround(text: string, start: number, end: number): Span | u
 const PERSON_LABELS = new Set(['USER', 'NAME', 'CUSTOMER', 'MEMBER', 'PATIENT']);
 const CAPITALIZED_RE = /^\p{Lu}[\p{L}\p{M}'’-]*$/u;
 const ALL_CAPS_RE = /^\p{Lu}{2,}$/u;
-/** The next word of a name: Tremblay, D'Amours-Côté, O'Brien. Not Can't, Safari/18 or Retry=1. */
+/** The next word of a name: Tremblay, D'Amours-Côté, O'Sullivan- Gagnon. Not Can't, Safari/18 or Retry=1. */
 const NEXT_NAME_RE =
-  /^ ((?:[dl]['’])?\p{Lu}[\p{L}\p{M}]*(?:['’]\p{Lu}[\p{L}\p{M}]*|-\p{L}[\p{L}\p{M}]*)*)(?!['’]?[\p{L}\p{M}\d_]|[=/\\(@{[-]|\.\w|:\/)/u;
+  /^-? ((?:[dl]['’])?\p{Lu}[\p{L}\p{M}]*(?:['’]\p{Lu}[\p{L}\p{M}]*|-\p{L}[\p{L}\p{M}]*)*)(?!['’]?[\p{L}\p{M}\d_]|[=/\\(@{[]|-\S|\.\w|:\/)/u;
 
 /** Where a name in running text ends: `for user Jean-François D'Amours-Côté logged in` */
 function endOfName(text: string, start: number, end: number): number {
   const first = text.slice(start, end);
   if (!CAPITALIZED_RE.test(first)) return end;
   for (let words = 0; words < 3; words++) {
-    const next = NEXT_NAME_RE.exec(text.slice(end, end + MAX_VALUE_LENGTH))?.[1];
+    const match = NEXT_NAME_RE.exec(text.slice(end, end + MAX_VALUE_LENGTH));
+    const next = match?.[1];
     if (!next || (ALL_CAPS_RE.test(next) && !ALL_CAPS_RE.test(first))) break;
     // Content-Type and OrderService are made of everyday words.
     if (next.split(/[-'’]|(?<=\p{Ll})(?=\p{Lu})/u).some(isEverydayWord)) break;
-    end += next.length + 1;
+    end += match[0].length;
   }
   return end;
+}
+
+const QUERY_LEFT_RE = /(?:^|[?&\s"'])([\w.-]{1,64})=([^&=\s"'<>#]*)$/;
+const QUERY_VALUE_RE = /^[^&=\s"'<>#]*/;
+
+/** A whole value in a URL query, where spaces and accents are encoded: contact=Nadia%20Al-Mansoor */
+function queryValueAround(text: string, start: number, end: number): Span | undefined {
+  // Each accented letter can take six characters.
+  const reach = MAX_VALUE_LENGTH * 3;
+  const field = QUERY_LEFT_RE.exec(text.slice(Math.max(0, start - reach - 66), start));
+  if (!field) return undefined;
+  const from = start - field[2]!.length;
+  const value = QUERY_VALUE_RE.exec(text.slice(from, from + reach))![0];
+  if (from + value.length < end || !/%[0-9a-f]{2}|\+/i.test(value)) return undefined;
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(value.replace(/\+/g, ' '));
+  } catch {
+    return undefined;
+  }
+  if (!isNameText(decoded)) return undefined;
+  return { start: from, end: from + value.length, label: labelForKey(field[1]), decoded };
 }
 
 /** The closing quote. The apostrophe in 'Jean D'Amours' is not one. */
@@ -136,7 +161,8 @@ export function widenToWholeValues(findings: RawFinding[], regions: SearchRegion
     // Already part of the value before it.
     if (region === lastRegion && to <= lastEnd) continue;
 
-    let span: Span = namedValueAround(region, from, to)
+    let span: Span = queryValueAround(text, from, to)
+      ?? namedValueAround(region, from, to)
       ?? (!leaf || leaf.type === 'string' ? unquotedValueAround(text, from, to) : undefined)
       ?? { start: from, end: to };
     const previous = result[result.length - 1];
@@ -175,7 +201,7 @@ export function widenToWholeValues(findings: RawFinding[], regions: SearchRegion
       category: span.label?.category ?? finding.category,
       labelPrefix: span.label?.labelPrefix ?? finding.labelPrefix,
       matchValue: value,
-      lookupKey: value,
+      lookupKey: span.decoded ?? value,
       jsonInfo: undefined,
     };
     result.push(
