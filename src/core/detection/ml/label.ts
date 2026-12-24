@@ -84,6 +84,7 @@ const NAME_WORD_LABELS: Record<string, MlLabel> = {
   host: { category: 'hostname', labelPrefix: 'HOST' },
   node: { category: 'hostname', labelPrefix: 'HOST' },
   city: { category: 'identifier', labelPrefix: 'CITY' },
+  town: { category: 'identifier', labelPrefix: 'CITY' },
   street: { category: 'identifier', labelPrefix: 'ADDRESS' },
   street1: { category: 'identifier', labelPrefix: 'ADDRESS' },
   street2: { category: 'identifier', labelPrefix: 'ADDRESS' },

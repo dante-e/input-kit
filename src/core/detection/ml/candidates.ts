@@ -33,7 +33,7 @@ const STOP_WORDS = new Set([
   'info', 'warn', 'warning', 'error', 'debug', 'trace', 'fatal', 'notice',
   'get', 'post', 'put', 'delete', 'head', 'options', 'patch', 'http', 'https',
   'true', 'false', 'null', 'none', 'undefined', 'ok', 'failed', 'success', 'done',
-  'started', 'finished', 'loading',
+  'started', 'finished', 'loading', 'stdout', 'stderr',
 ]);
 let MAX_STOP_LEN = 0;
 for (const w of STOP_WORDS) if (w.length > MAX_STOP_LEN) MAX_STOP_LEN = w.length;
@@ -70,6 +70,23 @@ for (const c of [46, 45, 47, 126, 43]) IS_TRIM[c] = 1;
 // combining marks and internal name separators without normalizing the input.
 const LETTER_START = /\p{L}[\p{L}\p{M}]*/uy;
 const LETTER_CONTINUATION = /[·・’]?[\p{L}\p{M}]+/uy;
+
+/** The class name in `customer: CustomerData{uid=...}`. Before other brackets it needs a usual ending. */
+const CLASS_NAME_RE = /(?:^|\.)[A-Z]+[a-z][A-Za-z]*$/;
+const CLASS_SUFFIX_RE = /[a-z](?:Data|DTO|Dto|Model|Entity|Impl|Bean|Record|Request|Response)$/;
+
+function isClassName(text: string, end: number, value: string): boolean {
+  const next = text.charAt(end);
+  if (next !== '{' && !/^(?: ?\(|\[|@)/.test(text.slice(end, end + 2))) return false;
+  return CLASS_NAME_RE.test(value) && (next === '{' || CLASS_SUFFIX_RE.test(value));
+}
+
+/**
+ * JSON inside JSON inside a log line gains backslashes at each level: \\\"name\\\". The model
+ * learned from one level, so show it that. Read further to make up for the removed characters.
+ */
+const DEEP_ESCAPE_RE = /\\{2,}(?=["'])/g;
+const DEEP_ESCAPE_REACH = 4;
 
 /** Step back over one quote, including an escaped one from JSON inside a string. */
 function skipQuote(text: string, i: number): number {
@@ -254,6 +271,7 @@ function emitSpan(
   pathKeyEnd: number,
   lineStart: number,
   lineEnd: number,
+  deepEscapes: boolean,
   visit: CandidateVisitor,
 ): void {
   const vlen = end - start;
@@ -317,6 +335,8 @@ function emitSpan(
     }
   }
 
+  if (!hasDigit && (keyFlags & KEY_SECRET) === 0 && isClassName(text, end, value)) return;
+
   // The model has little evidence for unlabelled non-ASCII prose. Require
   // context for these words so ordinary translated messages stay readable.
   if (hasUnicode && !hasDigit) {
@@ -325,7 +345,17 @@ function emitSpan(
     if (!relevant && key.toLowerCase() !== 'name') return;
   }
 
-  if (isJson) {
+  if (deepEscapes) {
+    const from = Math.max(isJson ? 0 : lineStart, start - LEFT_CTX_LEN * DEEP_ESCAPE_REACH);
+    const to = Math.min(isJson ? len : lineEnd, end + RIGHT_CTX_LEN * DEEP_ESCAPE_REACH);
+    const left = (isJson ? leafLeftPrefix : '') + text.slice(from, start).replace(DEEP_ESCAPE_RE, '\\');
+    const right = text.slice(end, to).replace(DEEP_ESCAPE_RE, '\\') + (isJson ? '",' : '');
+    visit(
+      region, start, end, value, key, keyFlags, explicit,
+      left, Math.max(0, left.length - LEFT_CTX_LEN), left.length,
+      right, 0, Math.min(right.length, RIGHT_CTX_LEN),
+    );
+  } else if (isJson) {
     const innerL = start > 0 ? text.slice(start > 20 ? start - 20 : 0, start) : '';
     const fullL = innerL.length > 0 ? leafLeftPrefix + innerL : leafLeftPrefix;
     const lStart = fullL.length > LEFT_CTX_LEN ? fullL.length - LEFT_CTX_LEN : 0;
@@ -369,6 +399,7 @@ export function forEachCandidate(
     const leafKeyFlags = leaf !== undefined ? getKeyFlags(leafKey) : 0;
     const leafLeftPrefix = leaf !== undefined ? `"${leafKey}": ` : '';
 
+    const deepEscapes = text.includes('\\\\');
     let lineStart = 0;
     let lineEnd = text.indexOf('\n');
     if (lineEnd < 0) lineEnd = len;
@@ -436,7 +467,7 @@ export function forEachCandidate(
         }
         emitSpan(
           region, text, len, leaf, plainLeaf, leafKey, leafKeyFlags, leafLeftPrefix,
-          tokStart, tokEnd, tokHasDigit, tokHasUnicode, false, 0, 0, lineStart, lineEnd, visit,
+          tokStart, tokEnd, tokHasDigit, tokHasUnicode, false, 0, 0, lineStart, lineEnd, deepEscapes, visit,
         );
       } else {
         let segStart = tokStart;
@@ -469,7 +500,7 @@ export function forEachCandidate(
             emitSpan(
               region, text, len, leaf, plainLeaf, leafKey, leafKeyFlags, leafLeftPrefix,
               segStart, segEnd, segHasDigit, segHasUnicode, prevKeyStart >= 0, prevKeyStart, prevKeyEnd,
-              lineStart, lineEnd, visit,
+              lineStart, lineEnd, deepEscapes, visit,
             );
           }
           prevKeyStart = segStart;

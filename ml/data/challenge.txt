@@ -66,6 +66,15 @@ export const email = "«case@example.net»";
 ### incident.md
 # Retry failed
 Check customer=«cust_92a8f1b» and email=«case@example.net».
+### header.log
+WARN invalid header [proto=https] for user «Jean-François D'Amours-Côté»
+### storefront-access.log
+GET /store/checkout?phone=«%2B1-905-555-0142»&page=2 HTTP/1.1
+### order-service.log
+INFO Placing order for customer: CustomerData{name='«Samira Chen»', address=AddressData{line1='«45 King St W»', town='«Ajax»'}}
+### container.jsonl
+{"log":"level=error payload=\"{\\\"user\\\":{\\\"name\\\":\\\"«Zoë Müller-Ndiaye»\\\"}}\"\n","stream":"stderr"}
+{"log":"level=info msg=\"retry finished\"\n","stream":"stdout"}
 ### localizations.json
 {"title":"青い帽子","productName":"暖かい靴下","status":"在庫あり","message":"処理完了"}
 ### events.log
