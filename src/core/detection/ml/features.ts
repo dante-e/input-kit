@@ -62,7 +62,7 @@ const NAME_WORDS = new Set([
   'user', 'username', 'login', 'logon', 'owner', 'customer', 'member',
   'buyer', 'recipient', 'principal', 'author', 'firstname', 'lastname',
   'surname', 'nickname', 'fullname', 'street', 'street1', 'street2',
-  'address1', 'address2', 'line1', 'line2', 'city', 'hostname',
+  'address1', 'address2', 'line1', 'line2', 'city', 'town', 'hostname',
 ]);
 /** "name" or "id" alone is too vague, so it needs one of these beside it: first_name, login_id. */
 const NAME_PARTNERS = new Set([
