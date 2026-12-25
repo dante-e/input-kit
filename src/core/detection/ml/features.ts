@@ -62,13 +62,16 @@ const SECRET_SUFFIXES = ['nonce', 'token', 'secret', 'passwd', 'password', 'cred
 /** Personal and card details. Counted as secret words, and never cancelled by a safe word: postal_code. */
 const PERSONAL_WORDS = new Set([
   'cvv', 'cvc', 'ccv', 'pin', 'zip', 'zipcode', 'postal', 'postcode',
-  'phone', 'mobile', 'telephone', 'tel', 'telefono', 'expiry', 'expires',
+  'phone', 'mobile', 'telephone', 'tel', 'telefono', 'whatsapp', 'cell',
+  'expiry', 'expires', 'expiration', 'expmonth', 'expyear', 'validthru', 'exp',
   'dob', 'birth', 'birthdate', 'birthday', 'dateofbirth', 'geburtsdatum',
   'ssn', 'iban', 'mrn', 'passport', 'taxid', 'tin', 'claim', 'claimno',
-  'sortcode', 'passcode', 'routing', 'areacode', 'driverslicense',
+  'sortcode', 'passcode', 'routing', 'areacode', 'driverslicense', 'dl',
+  'swift', 'bic', 'biccode', 'nino', 'ninumber', 'nationalinsurance',
 ]);
-const EXPIRES_TTL_PARTNERS = new Set(['in', 'amz', 'sec', 'secs', 'second', 'seconds', 'ms', 'ttl', 'at', 'after']);
+const EXPIRES_TTL_PARTNERS = new Set(['in', 'amz', 'sec', 'secs', 'second', 'seconds', 'ms', 'ttl', 'at', 'after', 'token', 'session', 'cache']);
 const NON_SECRET_KEY_PREFIXES = new Set(['foreign', 'primary', 'sort', 'cache', 'partition', 'routing', 'group', 'join', 'composite', 'unique', 'index']);
+const SECRET_METADATA_SUFFIXES = new Set(['hint', 'header', 'policy', 'label', 'placeholder', 'description', 'tooltip', 'name', 'ref', 'arn', 'expiry', 'minlength', 'length']);
 const ID_WORDS = new Set([
   'id', 'ref', 'reference', 'no', 'num', 'number', 'acct', 'account',
   'customer', 'cust', 'order', 'policy', 'invoice', 'member', 'user',
@@ -79,28 +82,40 @@ const SAFE_WORDS = new Set([
   'version', 'ver', 'status', 'error', 'err', 'commit', 'type', 'mode',
   'code', 'ts', 'time', 'timestamp', 'date', 'at', 'build', 'duration', 'ms',
   'size', 'bytes', 'count', 'etag', 'checksum', 'sha', 'shasum', 'sha256',
-  'sha384', 'sha512', 'revision', 'rev', 'container', 'image', 'line', 'port',
+  'sha384', 'sha512', 'revision', 'rev', 'container', 'image', 'pod', 'podname',
+  'deployment', 'replica', 'replicaset', 'namespace', 'line', 'port',
   'fee', 'gross', 'amount', 'total', 'price', 'tax', 'currency', 'quantity',
   'agent', 'ua', 'method', 'ttl', 'integrity', 'digest', 'timeout', 'limit',
   'length', 'pid', 'tid', 'width', 'height', 'release', 'gpu', 'cpu', 'patch',
   'model', 'algorithm', 'stream', 'level', 'outcome', 'locale', 'display',
   'active', 'confirmed', 'estado', 'foreign', 'max', 'min', 'input', 'output',
-  'prompt', 'completion',
+  'prompt', 'completion', 'icd', 'icd10', 'icd9', 'dx', 'diagnosis',
+  'primarydiagnosis', 'secondarydiagnosis', 'cpt', 'hcpcs', 'pair',
+  'currencypair', 'fxpair', 'sku', 'cipher',
+  'negotiated', 'proto', 'referrerpolicy', 'contentsecuritypolicy',
 ]);
 
 /** Keys whose value is often a person's name, login, hostname, or place, with no digits in it. */
 const NAME_WORDS = new Set([
   'user', 'username', 'login', 'logon', 'owner', 'customer', 'member',
   'buyer', 'recipient', 'principal', 'author', 'patient', 'applicant',
-  'guest', 'driver', 'nurse', 'doctor', 'passenger', 'subscriber', 'assignee',
+  'guest', 'driver', 'nurse', 'doctor', 'physician', 'clinician', 'surgeon',
+  'reviewer', 'passenger', 'subscriber', 'assignee',
   'requester', 'approver', 'payer', 'sender', 'receiver', 'beneficiary',
   'candidate', 'employee', 'student', 'person', 'profile',
-  'holder', 'signer', 'dependent', 'guardian',
-  'firstname', 'lastname', 'surname', 'nickname', 'fullname', 'givenname', 'familyname',
-  'street', 'street1', 'street2', 'address1', 'address2', 'line1', 'line2', 'city', 'town', 'hostname',
+  'holder', 'signer', 'dependent', 'guardian', 'payee', 'cardholder',
+  'firstname', 'lastname', 'surname', 'nickname', 'fullname', 'givenname', 'familyname', 'customername',
+  'street', 'street1', 'street2', 'addr', 'address', 'address1', 'address2', 'billingaddress',
+  'shippingaddress', 'mailingaddress', 'homeaddress', 'streetaddress', 'deliveryaddress',
+  'physicaladdress',
+  'line1', 'line2', 'city', 'town', 'hostname',
   // Common international PII field names
-  'nombre', 'apellido', 'prenom', 'prénom', 'nom', 'vorname', 'nachname',
+  'nombre', 'nome', 'apellido', 'prenom', 'prénom', 'nom', 'vorname', 'nachname',
   '姓名', '名字', '氏名', 'имя', 'фамилия', '이름', 'الاسم',
+]);
+const NON_STREET_ADDRESS_PREFIXES = new Set([
+  'ip', 'mac', 'email', 'mail', 'memory', 'mem', 'return', 'base', 'load',
+  'start', 'end', 'peer', 'remote', 'local', 'server', 'host', 'socket', 'bind',
 ]);
 /** "name" or "id" alone is too vague, so it needs one of these beside it: first_name, login_id. */
 const NAME_PARTNERS = new Set([
@@ -118,7 +133,7 @@ export const OBJECT_PARENT_WORDS = new Set([
   'theme', 'color', 'colour', 'store', 'shop', 'collection', 'font', 'palette',
   'module', 'brand', 'plugin', 'event', 'widget', 'header', 'role', 'currency',
   'country', 'region', 'zone', 'stage', 'step', 'image', 'container', 'cluster',
-  'namespace', 'queue', 'topic', 'bucket', 'table', 'schema', 'database', 'column',
+  'namespace', 'pod', 'deployment', 'replica', 'replicaset', 'queue', 'topic', 'bucket', 'table', 'schema', 'database', 'column',
   'field', 'metric', 'alert', 'rule', 'policy', 'app', 'application', 'component',
   'library', 'repo', 'repository', 'branch', 'tag', 'release', 'version', 'channel',
   'group', 'team', 'department', 'workspace', 'env', 'environment', 'tier', 'level',
@@ -128,7 +143,9 @@ export const OBJECT_PARENT_WORDS = new Set([
   'menu', 'page', 'view', 'screen', 'tab', 'section', 'block', 'button', 'link',
   'badge', 'label', 'chip', 'modal', 'dialog', 'toast', 'banner', 'chart', 'graph',
   'report', 'dashboard', 'browser', 'platform', 'runtime', 'language', 'locale',
-  'timezone', 'bank', 'network', 'carrier', 'provider', 'vendor', 'status', 'state',
+  'timezone', 'bank', 'network', 'carrier', 'provider', 'vendor', 'company',
+  'organization', 'org', 'business', 'enterprise', 'merchant', 'publisher',
+  'manufacturer', 'supplier', 'status', 'state',
   'type', 'kind', 'format', 'codec', 'driver_name', 'engine', 'model', 'action',
   'task', 'job', 'option', 'setting', 'config', 'file', 'folder', 'dir', 'path',
   'method', 'error', 'exception', 'log', 'span', 'trace', 'title', 'summary', 'description',
@@ -226,10 +243,10 @@ const hasSecretSuffix = (words: string[]): boolean =>
   words.some((w) => w.length >= 6 && !w.startsWith('not') && SECRET_SUFFIXES.some((s) => w.endsWith(s)));
 
 export const hasPersonalWord = (words: string[]): boolean => {
-  // expires_in, expiresIn, X-Amz-Expires are TTL durations in seconds, not card expiry dates.
+  // expires_in, expiresIn, X-Amz-Expires, token_expiry are TTL durations in seconds, not card expiry dates.
   const isExpiryTtl =
-    words.includes('expires') && words.some((w) => EXPIRES_TTL_PARTNERS.has(w));
-  const filtered = isExpiryTtl ? words.filter((w) => w !== 'expires') : words;
+    (words.includes('expires') || words.includes('expiry')) && words.some((w) => EXPIRES_TTL_PARTNERS.has(w));
+  const filtered = isExpiryTtl ? words.filter((w) => w !== 'expires' && w !== 'expiry') : words;
   return (
     includes(PERSONAL_WORDS, filtered) ||
     (filtered.length >= 2 && PERSONAL_WORDS.has(filtered.join('')))
@@ -237,6 +254,15 @@ export const hasPersonalWord = (words: string[]): boolean => {
 };
 export const hasSecretWord = (words: string[]): boolean => {
   if (words.length >= 2 && words.at(-1) === 'key' && NON_SECRET_KEY_PREFIXES.has(words[0]!)) {
+    return false;
+  }
+  if (words.length >= 2 && SECRET_METADATA_SUFFIXES.has(words.at(-1)!)) {
+    return false;
+  }
+  if (words.length >= 2 && words[0] === 'existing' && words.at(-1) === 'secret') {
+    return false;
+  }
+  if (words.length >= 2 && words[0] === 'password' && words.at(-1) === 'key') {
     return false;
   }
   return includes(SECRET_WORDS, words) || hasSecretSuffix(words) || hasPersonalWord(words);
@@ -248,6 +274,7 @@ export const hasSafeWord = (words: string[]): boolean => includes(SAFE_WORDS, wo
 export const hasNameWord = (words: string[]): boolean => {
   const last = words.at(-1);
   if (!last) return false;
+  if (last === 'address' && NON_STREET_ADDRESS_PREFIXES.has(words.at(-2) ?? '')) return false;
   if (includes(NAME_WORDS, [last])) return true;
   if ((last === 'name' || last === 'id') && NAME_PARTNERS.has(words.at(-2) ?? '')) return true;
   if (

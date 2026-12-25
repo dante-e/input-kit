@@ -94,6 +94,25 @@ function isClassName(text: string, end: number, value: string): boolean {
 const PRODUCT_VERSION_RE = /^[A-Za-z][\w.-]*\/\d+(?:\.\d+)+$/;
 const HYPHEN_VERSION_RE = /^[A-Za-z][A-Za-z0-9_]*-\d+(?:\.\d+)+$/;
 const UA_KEY_RE = /^(?:ua|agent|user[_-]?agent|client)$/i;
+const K8S_POD_KEY_RE = /^(?:pod|pod[_-]?name|deployment|replicaset)$/i;
+const K8S_POD_VALUE_RE = /^[a-z][a-z0-9-]+-[0-9a-f]{8,10}-[a-z0-9]{5}$/;
+const UNIT_SUFFIX_RE = /^(?:B|kB|KB|MB|GB|TB|ms|us|ns|rps|qps|fps|px|em|rem|Hz)$/;
+const METRIC_VALUE_RE = /^\d+(?:\.\d+)?(?:B|kB|KB|MB|GB|TB|Ki|Mi|Gi|Ti|ms|us|ns|s|m|rps|qps|fps|px|Hz|%)$/;
+const AWS_RESOURCE_ID_RE = /^(?:sg|ami|subnet|vpc|vol|eni|rtb|igw|nat|acl|eipalloc|tgw|vpce|i)-[0-9a-f]{8,17}$/;
+const CARD_LAST4_KEY_RE = /^(?:card[_-]?)?last4$/i;
+const BENIGN_IMAGE_B64_RE = /^(?:iVBORw0KGgo|\/9j\/|R0lGOD|UklGR)/;
+const HTTP_WEEKDAY_RE = /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/;
+const STREET_ABBR_RE = /^(?:St|Ave|Rd|Blvd|Dr|Ln|Ct|Pl|Way|Ste|Apt)$/;
+const EXP_DATE_KEY_RE = /^(?:exp[_-]?(?:month|year)|card[_-]?exp)$/i;
+const K8S_REF_BEFORE_RE = /(?:secretKeyRef|imagePullSecrets|configMapKeyRef)\s*:\s*(?:\r?\n[ \t]*(?:-[ \t]*)?)?name\s*:\s*["']?$/i;
+const STRIPE_PUBLISHABLE_RE = /^pk_(?:live|test)_[0-9A-Za-z]{16,}$/;
+const EXISTING_SECRET_KEY_RE = /^(?:existing[_-]?secret|secret[_-]?(?:name|ref|arn)|password[_-]?(?:key|policy))$/i;
+const POLICY_HEADER_KEY_RE = /^(?:referrer-policy|content-security-policy|etag|if-none-match)$/i;
+const TLS_CIPHER_OR_PROTO_RE = /^(?:(?:TLS|SSL)v\d(?:\.\d)?|(?:ECDHE|DHE|AES|CHACHA20|TLS)_[A-Z0-9_]+|(?:ECDHE|DHE)-[A-Z0-9-]+)$/i;
+const HTTP_POLICY_DIRECTIVE_RE = /^(?:default-src|script-src|style-src|img-src|connect-src|font-src|frame-src|frame-ancestors|strict-origin-when-cross-origin|no-referrer|same-origin|origin-when-cross-origin)$/i;
+const AUTH_SCHEME_WORD_RE = /^(?:Bearer|Basic|Digest)$/;
+const ICD10_CODE_RE = /^[A-TV-Z]\d{2}(?:\.\d{1,4})?$/;
+const ICD_KEY_RE = /^(?:icd\d*|dx|(?:primary|secondary)?diagnosis)$/i;
 /** What happened to a secret, not the secret itself: `Session hijacking alert`, `token expired` */
 const ACTION_WORD_RE = /^[a-z]{3,}(?:ing|ed)$/;
 const JSON_PARENT_NAME_RE = /"([A-Za-z_][\w-]{1,40})"\s*:\s*(?:\[\s*)?\{[^{}]{0,80}"name"\s*:\s*"[^"\r\n]{0,48}$/;
@@ -240,6 +259,7 @@ function findStructuredKey(text: string, lineStart: number, start: number, end: 
   // Apache/Nginx access log: `203.0.113.9 - leila.haddad [25/Dec/...`
   if (
     start - lineStart >= 10 &&
+    start - lineStart <= 60 &&
     end + 1 < text.length &&
     text.charCodeAt(end) === 32 &&
     text.charCodeAt(end + 1) === 91 /* [ */ &&
@@ -247,17 +267,19 @@ function findStructuredKey(text: string, lineStart: number, start: number, end: 
   ) {
     return 'user';
   }
-  // SQL `INSERT INTO tbl (col1, col2, col3) VALUES ('v1', 'v2', 'v3')`
-  const prefix = text.slice(lineStart, start);
+  // SQL `INSERT INTO tbl (col1, col2, col3) VALUES ('v1', 'v2', 'v3')` (bounded lookback for O(n) on huge single lines)
+  const prefix = text.slice(Math.max(lineStart, start - 512), start);
   const m = SQL_INSERT_COLS_RE.exec(prefix);
   if (m) {
     const cols = m[1]!.split(',').map((c) => c.trim().replace(/^[`"]|[`"]$/g, ''));
     const afterValues = prefix.slice(m.index + m[0].length);
-    let commas = 0;
-    for (let i = 0; i < afterValues.length; i++) {
-      if (afterValues.charCodeAt(i) === 44 /* , */) commas++;
+    if (!afterValues.includes(')')) {
+      let commas = 0;
+      for (let i = 0; i < afterValues.length; i++) {
+        if (afterValues.charCodeAt(i) === 44 /* , */) commas++;
+      }
+      if (commas < cols.length && cols[commas]) return cols[commas]!;
     }
-    if (commas < cols.length && cols[commas]) return cols[commas]!;
   }
   return '';
 }
@@ -404,19 +426,37 @@ function emitSpan(
     return;
   }
 
-  // Skip obvious field keys in non-JSON text: `key=`, `"key":`, `[key] =>`
-  if (!isJson && end < len) {
-    const nextCh = text.charCodeAt(end);
-    if (nextCh === 61 && (end + 1 >= len || text.charCodeAt(end + 1) !== 61)) return;
-    if ((nextCh === 34 || nextCh === 39) && end + 1 < len && text.charCodeAt(end + 1) === 58) return;
-    if (
-      nextCh === 93 &&
-      end + 3 < len &&
-      text.charCodeAt(end + 1) === 32 &&
-      text.charCodeAt(end + 2) === 61 &&
-      text.charCodeAt(end + 3) === 62
-    ) {
+  // Skip obvious field keys and XML tag names in non-JSON text: `key=`, `"key":`, `[key] =>`, `<TagName>`, `</ns:TagName>`
+  if (!isJson) {
+    // Skip HTML entities (`&quot;`, `&apos;`, `&amp;`, `&lt;`, `&gt;`)
+    if (start > lineStart && text.charCodeAt(start - 1) === 38 /* & */ && end < len && text.charCodeAt(end) === 59 /* ; */) {
       return;
+    }
+    // Skip XML open/close tag names: `<BldgNb>`, `</TxDtls>`, `<saml:Subject>`, `</wsse:Nonce>`
+    if (end < len) {
+      const nextCh = text.charCodeAt(end);
+      if (nextCh === 62 /* > */ || nextCh === 32 || nextCh === 47 /* / */ || nextCh === 58 /* : */) {
+        if (
+          (start > lineStart && text.charCodeAt(start - 1) === 60 /* < */) ||
+          (start > lineStart + 1 && text.charCodeAt(start - 1) === 47 /* / */ && text.charCodeAt(start - 2) === 60 /* < */) ||
+          (start > lineStart + 2 &&
+            text.charCodeAt(start - 1) === 58 /* : */ &&
+            /<\/?[A-Za-z][\w.-]{0,31}:$/.test(text.slice(Math.max(lineStart, start - 36), start)))
+        ) {
+          return;
+        }
+      }
+      if (nextCh === 61 && (end + 1 >= len || text.charCodeAt(end + 1) !== 61)) return;
+      if ((nextCh === 34 || nextCh === 39) && end + 1 < len && text.charCodeAt(end + 1) === 58) return;
+      if (
+        nextCh === 93 &&
+        end + 3 < len &&
+        text.charCodeAt(end + 1) === 32 &&
+        text.charCodeAt(end + 2) === 61 &&
+        text.charCodeAt(end + 3) === 62
+      ) {
+        return;
+      }
     }
   }
 
@@ -465,6 +505,81 @@ function emitSpan(
   const value = text.slice(start, end);
   if (isPlaceholderValue(value)) return;
   if (!hasDigit && vlen <= MAX_STOP_LEN && STOP_WORDS.has(value.toLowerCase())) return;
+  // Skip CLI short flags (`-u`, `-p`, `-a`), SQL bind params (`$1`, `$5`), bare metric units (`kB`, `MB`),
+  // numeric measurements (`142.3MB`), image base64 magic prefixes, and percent-encoded URL fragments (`%2Fcb`).
+  if (vlen === 2 && value.charCodeAt(0) === 45 /* - */ && IS_LETTER[value.charCodeAt(1)!] === 1) return;
+  if (start > lineStart && text.charCodeAt(start - 1) === 36 /* $ */ && /^\d+$/.test(value)) return;
+  if (start > lineStart && text.charCodeAt(start - 1) === 37 /* % */ && /^(?:25){0,3}2[Ff]/.test(value)) return;
+  if (BENIGN_IMAGE_B64_RE.test(value)) return;
+  if (STRIPE_PUBLISHABLE_RE.test(value)) return;
+  if (AWS_RESOURCE_ID_RE.test(value)) return;
+  if (AUTH_SCHEME_WORD_RE.test(value)) return;
+  if (TLS_CIPHER_OR_PROTO_RE.test(value) || HTTP_POLICY_DIRECTIVE_RE.test(value)) return;
+  if (value.startsWith('process.env.') || value.startsWith('os.environ')) return;
+  if (/^(?:var|local|data|module|random_password|aws_secretsmanager_secret_version|azurerm_key_vault_secret|google_secret_manager_secret_version)\.[A-Za-z0-9_.\[\]]+$/.test(value)) {
+    return;
+  }
+  // Skip go.sum `h1:<base64>` module checksums and HTTP weak ETag `W/"..."`
+  if (start >= lineStart + 3 && text.slice(start - 3, start) === 'h1:') return;
+  if (start >= lineStart + 3 && text.slice(start - 3, start) === 'W/"') return;
+  // Skip `WWW-Authenticate:` challenge header tokens (`realm="Admin Area"`)
+  if (/\bWWW-Authenticate:/i.test(text.slice(Math.max(lineStart, start - 96), start))) return;
+  // Skip invalid-prefix UK NINO 2-letter prefixes (`BG 12 34 56 A`)
+  if (vlen === 2 && /^(?:BG|GB|NK|KN|TN|NT|ZZ)$/.test(value) && /^ \d{2} \d{2} \d{2}\b/.test(text.slice(end, end + 10))) {
+    return;
+  }
+  // Skip AWS ARN resource paths (`arn:aws:secretsmanager:...:secret:prod/db-AbCdEf`, `arn:aws:iam::123456789012:...`)
+  if (
+    (value === 'arn' && text.startsWith(':aws', end)) ||
+    /\barn:aws(?:-[a-z]+)?:[^\s"'`]*$/.test(text.slice(Math.max(lineStart, start - 96), start))
+  ) {
+    return;
+  }
+  // Skip JDBC/URL `:port/service` tokens like `:1521/PRODDB`
+  if (start > lineStart && text.charCodeAt(start - 1) === 58 /* : */ && /^\d{2,5}\/[A-Za-z0-9_.-]+$/.test(value)) {
+    return;
+  }
+  // Skip SSH public keys (`ssh-ed25519 AAAA...`, `ssh-rsa AAAA...`, `ecdsa-sha2-nistp256 AAAA...`)
+  if (
+    /^(?:ssh-(?:ed25519|rsa|dss)|ecdsa-sha2-nistp\d+)$/.test(value) ||
+    (value.startsWith('AAAA') &&
+      /(?:ssh-(?:ed25519|rsa|dss)|ecdsa-sha2-nistp\d+)[ \t]+$/.test(text.slice(Math.max(lineStart, start - 32), start)))
+  ) {
+    return;
+  }
+  // Skip MySQL `for key 'users.email'` index name references
+  if (
+    value.includes('.') &&
+    /\bfor\s+key\s+['"]$/i.test(text.slice(Math.max(lineStart, start - 16), start))
+  ) {
+    return;
+  }
+  // Skip HTTP `Content-Type: multipart/form-data; boundary=...` and `Expires=Wed, 21 Oct...`
+  if (
+    HTTP_WEEKDAY_RE.test(value) &&
+    text.charCodeAt(end) === 44 /* , */ &&
+    /\bExpires=$/i.test(text.slice(Math.max(lineStart, start - 12), start))
+  ) {
+    return;
+  }
+  if (/\bboundary=$/i.test(text.slice(Math.max(lineStart, start - 12), start))) return;
+  // Skip K8s Secret/ConfigMap reference names (`secretKeyRef:\n  name: prod-db`, `imagePullSecrets:\n  - name: regcred`)
+  if (K8S_REF_BEFORE_RE.test(text.slice(Math.max(0, start - 64), start))) return;
+  // Skip `kubectl describe secret` byte counts (`1679 bytes`)
+  if (
+    hasDigit &&
+    /^\d+$/.test(value) &&
+    /^[ \t]+(?:bytes?|bits?|KB|kB|MB|GB)\b/i.test(text.slice(end, Math.min(lineEnd, end + 16)))
+  ) {
+    return;
+  }
+  // Skip SQL table aliases immediately after `FROM tbl alias` or `JOIN tbl alias`
+  if (
+    /^[a-z]\d+_\d+$/.test(value) &&
+    /\b(?:FROM|JOIN)[ \t]+[`"\w.]+[ \t]+$/i.test(text.slice(Math.max(lineStart, start - 48), start))
+  ) {
+    return;
+  }
 
   let key: string;
   let keyFlags: number;
@@ -508,18 +623,34 @@ function emitSpan(
     }
   }
 
-  // 1-2 digit numbers (e.g. TIMEOUT=30, retries=12) are harmless unless under an explicit non-safe ID key (member_id=42).
+  // 1-2 digit numbers (e.g. TIMEOUT=30, retries=12) are harmless unless under an explicit non-safe ID or card-expiry key.
   if (hasDigit && vlen < 3) {
     const isExplicitId = explicit && (keyFlags & KEY_ID) !== 0 && (keyFlags & KEY_SAFE) === 0;
-    if (!isExplicitId) return;
+    const isExplicitExp = explicit && EXP_DATE_KEY_RE.test(key);
+    if (!isExplicitId && !isExplicitExp) return;
   }
+
+  // Skip Helm/K8s secret reference metadata keys (`existingSecret`, `secretName`, `secret_arn`, `passwordKey`),
+  // policy/ETag headers, card last4 digits, and ICD-10 diagnosis codes (`J18.9`, `Z79.4`).
+  if (explicit && (EXISTING_SECRET_KEY_RE.test(key) || POLICY_HEADER_KEY_RE.test(key) || CARD_LAST4_KEY_RE.test(key))) return;
+  if (ICD_KEY_RE.test(key) && ICD10_CODE_RE.test(value)) return;
+  // Skip prose label words like "Number" in `ABA Routing Number 121000358`
+  if (!explicit && /^(?:Number|Code|Header|Scheme)$/i.test(value)) return;
+  // Skip metric units (`kB`, `142.3MB`) and unlabelled street abbreviations (`St`, `Ave`) outside secret/address keys.
+  if ((keyFlags & KEY_SECRET) === 0) {
+    if (UNIT_SUFFIX_RE.test(value) || METRIC_VALUE_RE.test(value)) return;
+    if (!explicit && STREET_ABBR_RE.test(value)) return;
+  }
+  // Skip Azure SAS permission flag tokens (`&sp=rwdlacupiytfx`)
+  if (explicit && key === 'sp' && /^[rwdlacupiytfx]{3,15}$/.test(value)) return;
 
   if (!hasDigit && (keyFlags & KEY_SECRET) === 0 && isClassName(text, end, value)) return;
   if (
     hasDigit &&
     (keyFlags & KEY_SECRET) === 0 &&
     ((value.includes('/') && PRODUCT_VERSION_RE.test(value)) ||
-      (UA_KEY_RE.test(key) && HYPHEN_VERSION_RE.test(value)))
+      (UA_KEY_RE.test(key) && HYPHEN_VERSION_RE.test(value)) ||
+      (K8S_POD_KEY_RE.test(key) && K8S_POD_VALUE_RE.test(value)))
   ) {
     return;
   }
@@ -615,6 +746,19 @@ export function forEachCandidate(
             pos++;
             continue;
           }
+          // Internal apostrophe between letters: O'Connor, D'Amours
+          if (
+            ch === 39 /* ' */ &&
+            pos > tokStart &&
+            pos + 1 < len &&
+            text.charCodeAt(pos - 1) < 128 &&
+            IS_LETTER[text.charCodeAt(pos - 1)!] === 1 &&
+            text.charCodeAt(pos + 1) < 128 &&
+            IS_LETTER[text.charCodeAt(pos + 1)!] === 1
+          ) {
+            pos++;
+            continue;
+          }
           if (
             ch === 58 && pos > tokStart &&
             pos + 1 < len &&
@@ -655,6 +799,23 @@ export function forEachCandidate(
       }
 
       let tokEnd = pos;
+      // Preserve trailing Base64 padding (`=` or `==`) on long Base64-like tokens
+      if (
+        tokEnd - tokStart >= 16 &&
+        tokEnd < len &&
+        text.charCodeAt(tokEnd) === 61 /* = */ &&
+        (tokEnd + 1 >= len ||
+          text.charCodeAt(tokEnd + 1) === 61 ||
+          text.charCodeAt(tokEnd + 1) <= 32 ||
+          text.charCodeAt(tokEnd + 1) === 34 ||
+          text.charCodeAt(tokEnd + 1) === 39 ||
+          text.charCodeAt(tokEnd + 1) === 44 ||
+          text.charCodeAt(tokEnd + 1) === 59 ||
+          text.charCodeAt(tokEnd + 1) === 38)
+      ) {
+        while (tokEnd < len && tokEnd - pos < 2 && text.charCodeAt(tokEnd) === 61) tokEnd++;
+        pos = tokEnd;
+      }
       while (tokEnd > tokStart && IS_TRIM[text.charCodeAt(tokEnd - 1)!] === 1) tokEnd--;
       if (tokEnd === tokStart) continue;
 

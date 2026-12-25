@@ -255,10 +255,15 @@ const IP_PATH_SEGMENTS = new Set([
   'from', 'to', 'src', 'dst', 'remote', 'origin', 'target', 'endpoint',
 ]);
 
+const PRIVATE_IPV4_RE = /^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/;
+
 /** Detect browser/product versions like `Chrome/126.0.0.0` or `Edg/126.0.0.0`. */
-function isPrecededByProductSlash(text: string, start: number): boolean {
+function isPrecededByProductSlash(text: string, start: number, end: number): boolean {
   if (start < 3 || text.charCodeAt(start - 1) !== 0x2f /* / */) return false;
   if (text.charCodeAt(start - 2) === 0x2f /* // */) return false;
+  // Private RFC1918/CGNAT node IPs like `gke-prod-pool-1-a9c8b7d6/10.128.0.44` are IPs, not browser versions.
+  const ip = text.slice(start, end);
+  if (PRIVATE_IPV4_RE.test(ip) && !ip.endsWith('.0.0.0')) return false;
   let pos = start - 2;
   const minStart = Math.max(0, pos - 32);
   let hasAlpha = false;
@@ -397,7 +402,7 @@ function tryMatchIpv4InRun(
         !badPrev &&
         !badNext &&
         !isPrecededByVersionKeyword(text, segStart) &&
-        !isPrecededByProductSlash(text, segStart)
+        !isPrecededByProductSlash(text, segStart, candEnd)
       ) {
         out.push({
           start: segStart,
@@ -534,9 +539,15 @@ export function findIpAddresses(text: string): IpMatch[] {
       const badPrev =
         prevCode !== -1 &&
         (isWordChar(prevCode) || prevCode === 0x2e /* . */);
+      const afterHyphen =
+        nextCode === 0x2d /* - */ &&
+        zoneEnd + 1 < len &&
+        ((text.charCodeAt(zoneEnd + 1) >= 0x41 && text.charCodeAt(zoneEnd + 1) <= 0x5a) ||
+          (text.charCodeAt(zoneEnd + 1) >= 0x61 && text.charCodeAt(zoneEnd + 1) <= 0x7a));
       const badNext =
         nextCode !== -1 &&
         (isWordChar(nextCode) ||
+          afterHyphen ||
           (nextCode === 0x2e /* . */ && !isSentenceDotAfter(text, zoneEnd)));
 
       // Require at least one hex digit so bare "::" in code/prose is not matched as an IP
@@ -544,19 +555,36 @@ export function findIpAddresses(text: string): IpMatch[] {
         !badPrev &&
         !badNext &&
         zoneEnd - candStart <= 128 &&
-        hasAnyHexDigit(text, candStart, candEnd) &&
-        isValidIpv6Range(text, candStart, zoneEnd)
+        hasAnyHexDigit(text, candStart, candEnd)
       ) {
-        matches.push({
-          start: candStart,
-          end: zoneEnd,
-          value: text.slice(candStart, zoneEnd),
-          version: 6,
-        });
-        if (zoneEnd > i) {
-          i = zoneEnd;
+        let ipv6End = -1;
+        if (isValidIpv6Range(text, candStart, zoneEnd)) {
+          ipv6End = zoneEnd;
+        } else if (zoneEnd === candEnd) {
+          // HAProxy unbracketed IPv6:port (`2001:db8:1234:5678::9:51234`)
+          const lastColon = text.lastIndexOf(':', candEnd - 1);
+          if (lastColon > candStart + 1 && candEnd - lastColon - 1 >= 1 && candEnd - lastColon - 1 <= 5) {
+            const portStr = text.slice(lastColon + 1, candEnd);
+            if (/^\d{1,5}$/.test(portStr)) {
+              const port = Number(portStr);
+              if (port >= 1 && port <= 65535 && isValidIpv6Range(text, candStart, lastColon)) {
+                ipv6End = lastColon;
+              }
+            }
+          }
         }
-        continue;
+        if (ipv6End !== -1) {
+          matches.push({
+            start: candStart,
+            end: ipv6End,
+            value: text.slice(candStart, ipv6End),
+            version: 6,
+          });
+          if (zoneEnd > i) {
+            i = zoneEnd;
+          }
+          continue;
+        }
       }
     }
 

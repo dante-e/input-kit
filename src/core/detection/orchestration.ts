@@ -1,4 +1,5 @@
 import { stripAnsiForScan } from '../cleanup.ts';
+import { createSource } from '../input.ts';
 import type { JsonValueNode } from '../json-cst.ts';
 import { makeDecisionKey } from '../review.ts';
 import type {
@@ -22,7 +23,10 @@ import {
 import {
   scanCardNumbers,
   scanEncodedPhoneNumbers,
+  scanGlobalNationalIds,
+  scanIbans,
   scanIdentifiers,
+  scanNinos,
   scanPhoneNumbers,
   scanColonBytes,
   scanSins,
@@ -33,13 +37,35 @@ import { scanMlCandidates } from './ml/index.ts';
 import { widenToWholeValues } from './ml/whole-values.ts';
 import { detectJsonFindings, makeRawFindingFromJsonLeaf, scanEmbeddedJsonFields } from './json.ts';
 import { scanEmails, scanEncodedEmails, scanHostnames, scanIps } from './network.ts';
-import { buildCustomFieldMap, scanCustomLiterals } from './rules.ts';
+import {
+  buildCustomFieldMap,
+  getSensitiveKeyPrefix,
+  isSensitiveJsonKey,
+  scanCustomLiterals,
+  sensitiveAssignmentKey,
+} from './rules.ts';
 import {
   NON_SECRET_KV_LITERALS,
   PLACEHOLDER_TOKEN_RE,
+  isPlaceholderValue,
+  normalizeFieldKey,
+  normalizeLookupKey,
   type SearchRegion,
   type TextSpanMatch,
 } from './shared.ts';
+import {
+  scanDatabaseSecrets,
+  scanEmailDisplayNames,
+  scanHl7Segments,
+  scanMultipartFields,
+  scanPgpass,
+  scanPhpVarDump,
+  scanSwiftMt103,
+  scanTabularSecrets,
+  scanTracebackLocals,
+  scanXmlPiiTags,
+  scanYamlStructures,
+} from './structured.ts';
 
 /** Runs every rule on the text without its ANSI codes and returns spans in the original text. */
 function runTextDetectors(
@@ -70,6 +96,17 @@ function runPlainTextDetectors(
   scanUrlCredentials(text, matches);
   const urlCredentials = matches.slice(beforeUrls);
   scanKeyValueAssignments(text, customFieldMap, matches);
+  scanMultipartFields(text, customFieldMap, matches);
+  scanPhpVarDump(text, customFieldMap, matches);
+  scanYamlStructures(text, customFieldMap, matches);
+  scanDatabaseSecrets(text, customFieldMap, matches);
+  scanTabularSecrets(text, customFieldMap, matches);
+  scanPgpass(text, matches);
+  scanTracebackLocals(text, customFieldMap, matches);
+  scanHl7Segments(text, matches);
+  scanXmlPiiTags(text, matches);
+  scanSwiftMt103(text, matches);
+  scanEmailDisplayNames(text, matches);
   scanXmlFields(text, matches);
   scanCommandLineSecrets(text, matches);
   scanApiKeys(text, matches);
@@ -85,6 +122,9 @@ function runPlainTextDetectors(
   }
   scanEncodedEmails(text, matches);
   scanCardNumbers(text, matches);
+  scanIbans(text, matches);
+  scanNinos(text, matches);
+  scanGlobalNationalIds(text, matches);
   scanSsns(text, matches);
   scanSins(text, matches);
   scanColonBytes(text, matches);
@@ -121,7 +161,11 @@ export function detectTextFindings(params: {
       text,
       customFieldMap,
       nextId,
-      scanText: (decoded) => runTextDetectors(decoded, rules, customFieldMap),
+      scanText: (decoded) => {
+        const inner = runTextDetectors(decoded, rules, customFieldMap);
+        if (decoded.includes('"') && decoded.includes(':')) scanEmbeddedJsonFields(decoded, inner);
+        return inner;
+      },
       onRegion: params.onRegion,
     });
     if (jsonFindings !== null) return jsonFindings;
@@ -186,7 +230,7 @@ export function collectRuleFindings(
 export function detectAllFindings(
   sources: SourceItem[],
   rules: ReviewRules,
-  options: { experimentalMl?: boolean } = {},
+  options: { experimentalMl?: boolean; _decodeDepth?: number } = {},
 ): RawFinding[] {
   // Rules, repeated credentials and the model all read the same text without ANSI
   // codes, so none of them sees a value that the others see differently.
@@ -199,17 +243,352 @@ export function detectAllFindings(
   });
 
   const { findings, regions } = collectRuleFindings(plainSources, rules);
+  const encodedResult =
+    (options._decodeDepth ?? 0) === 0
+      ? scanEncodedPayloads(regions, findings, rules, options.experimentalMl)
+      : { findings: [], benignSkips: [] };
+  const existing = encodedResult.findings.length > 0 ? findings.concat(encodedResult.findings) : findings;
   const modelFindings =
     options.experimentalMl === false
       ? []
-      : widenToWholeValues(scanMlCandidates(regions, findings), regions);
+      : widenToWholeValues(scanMlCandidates(regions, existing, encodedResult.benignSkips), regions);
   askAboutUnsureModelFindings(modelFindings, sources);
-  const all = findings.concat(modelFindings, findModelValueCopies(modelFindings, regions));
+  const all = existing.concat(modelFindings, findModelValueCopies(modelFindings, regions));
   if (plainTexts.size === 0) return all;
   return all.map((finding) => {
     const plain = finding.target === 'content' ? plainTexts.get(finding.sourceId) : undefined;
     return plain ? { ...finding, ...plain.toOriginal(finding.start, finding.end) } : finding;
   });
+}
+
+const BASE64_JSON_RE =
+  /(?<![A-Za-z0-9+/_-])((?:eyJ|W3s)[A-Za-z0-9+/_-]{13,2048}(?:\r?\n[A-Za-z0-9+/_-]{1,200}){0,32}(?:=|%3[Dd]){0,2})(?![A-Za-z0-9+/_-])/g;
+const BASE64_PEM_RE =
+  /(?<![A-Za-z0-9+/_-])(LS0tLS1CRUdJTi[A-Za-z0-9+/_-]{24,4096}(?:\r?\n[A-Za-z0-9+/_-]{1,200}){0,64}(?:=|%3[Dd]){0,2})(?![A-Za-z0-9+/_-])/g;
+const BASE64_DSN_RE =
+  /(?<![A-Za-z0-9+/_-])((?:cG9zdGdyZX|bXlzcWw6Ly8|bW9uZ29kY|cmVkaXM6Ly8|YW1xcDovLw|aHR0cHM6Ly8|aHR0cDovLw)[A-Za-z0-9+/_-]{16,512}(?:\r?\n[A-Za-z0-9+/_-]{1,200}){0,16}(?:=|%3[Dd]){0,2})(?![A-Za-z0-9+/_-])/g;
+const ENCODED_KV_RE =
+  /(?:%(?:25){0,2}(?:3F|26)|^|[?&\s"'<>])([A-Za-z][A-Za-z0-9_.-]{1,40})(%(?:25){0,2}3D)([^&\s"'<>#]{2,256}?)(?=%(?:25){0,2}26|[&\s"'<>#]|$)/gi;
+const HTML_ENTITY_JSON_RE =
+  /(&quot;|&#34;|&#x0*22;|&apos;|&#39;|&#x0*27;)([A-Za-z_][A-Za-z0-9_.-]{1,63})\1\s*:\s*\1((?:(?!\1)[^\r\n]){1,512})\1/gi;
+const HTML_ENTITY_ATTR_RE =
+  /\bname\s*=\s*(&quot;|&#34;|&#x0*22;|&apos;|&#39;|&#x0*27;)([A-Za-z_][A-Za-z0-9_.-]{1,63})\1\s+value\s*=\s*\1((?:(?!\1)[^\r\n]){1,512})\1/gi;
+const ESCAPED_EQ_KV_RE =
+  /(?<![A-Za-z0-9_.-])([A-Za-z_][A-Za-z0-9_.-]{1,63})\\+(?:u003[Dd]|x3[Dd])((?:(?!\\+(?:u0026|x26))[^\s"'`&;,)]){1,256})/g;
+const ESCAPED_QUOTE_JSON_RE =
+  /(\\+(?:u0022|x22))([A-Za-z_][A-Za-z0-9_.-]{1,63})\1\s*:\s*\1((?:(?!\1)[^\r\n]){1,512})\1/gi;
+
+function decodeBase64Utf8(token: string): string | null {
+  try {
+    const clean = token.replace(/[\r\n\s]+/g, '').replace(/%3[Dd]/g, '=');
+    const std = clean.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = std.length % 4 === 0 ? std : std + '='.repeat(4 - (std.length % 4));
+    const bin = atob(padded);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
+function decodeUrlLayers(raw: string, maxLayers = 3): string {
+  let cur = raw;
+  for (let i = 0; i < maxLayers; i++) {
+    if (!/%[0-9a-f]{2}|\+/i.test(cur)) break;
+    try {
+      const next = decodeURIComponent(cur.replace(/\+/g, ' '));
+      if (next === cur) break;
+      cur = next;
+    } catch {
+      break;
+    }
+  }
+  return cur;
+}
+
+/**
+ * Inspect Base64-encoded JSON/PEM blobs, nested URL-encoded query parameters (1-3 layers),
+ * HTML-entity JSON (`&quot;`), and `\u003d`/`\x3d`/`\u0022` escaped assignments.
+ * Also records verified-benign Base64 JSON spans so ML skips pagination cursors and health blobs.
+ */
+function scanEncodedPayloads(
+  regions: SearchRegion[],
+  existing: RawFinding[],
+  rules: ReviewRules,
+  experimentalMl: boolean | undefined,
+): { findings: RawFinding[]; benignSkips: RawFinding[] } {
+  const out: RawFinding[] = [];
+  const benignSkips: RawFinding[] = [];
+  let seq = 0;
+
+  for (const region of regions) {
+    const { sourceId, target, text, leaf } = region;
+    const hasB64Json = text.includes('eyJ') || text.includes('W3s');
+    const hasB64Pem = text.includes('LS0tLS1CRUdJTi');
+    const hasB64Dsn =
+      text.includes('cG9zdGdyZX') ||
+      text.includes('bXlzcWw6Ly8') ||
+      text.includes('bW9uZ29kY') ||
+      text.includes('cmVkaXM6Ly8') ||
+      text.includes('YW1xcDovLw') ||
+      text.includes('aHR0cHM6Ly8') ||
+      text.includes('aHR0cDovLw');
+    const hasEncKv = /%(?:25){0,2}3[Dd]/.test(text);
+    const hasHtmlQuot =
+      text.includes('&quot;') ||
+      text.includes('&apos;') ||
+      text.includes('&#34;') ||
+      text.includes('&#39;') ||
+      text.includes('&#x22;') ||
+      text.includes('&#x27;') ||
+      text.includes('&#X22;') ||
+      text.includes('&#X27;');
+    const hasEscKv =
+      text.includes('\\u003') || text.includes('\\x3') || text.includes('\\u0022') || text.includes('\\x22');
+    if (!hasB64Json && !hasB64Pem && !hasB64Dsn && !hasEncKv && !hasHtmlQuot && !hasEscKv) continue;
+
+    const emit = (match: TextSpanMatch, prefix: string, into: RawFinding[] = out): void => {
+      const id = `${prefix}:${seq++}`;
+      into.push(leaf ? makeRawFindingFromJsonLeaf(id, sourceId, target, leaf, match) : { ...match, id, sourceId, target });
+    };
+
+    if (hasB64Dsn) {
+      BASE64_DSN_RE.lastIndex = 0;
+      let m: RegExpExecArray | null;
+      while ((m = BASE64_DSN_RE.exec(text)) !== null) {
+        const token = m[1]!;
+        const decoded = decodeBase64Utf8(token);
+        if (!decoded || !decoded.includes('://') || !decoded.includes('@')) continue;
+        const innerCreds: TextSpanMatch[] = [];
+        scanUrlCredentials(decoded, innerCreds);
+        if (innerCreds.length === 0) continue;
+        emit(
+          {
+            start: m.index,
+            end: m.index + token.length,
+            category: 'credential',
+            severity: 'mask',
+            reason: 'Base64-encoded connection string with credentials detected',
+            matchValue: token,
+            lookupKey: normalizeLookupKey('credential', token),
+            labelPrefix: 'CREDENTIAL',
+            userDefined: false,
+          },
+          'enc-dsn',
+        );
+      }
+    }
+
+    if (hasB64Pem) {
+      BASE64_PEM_RE.lastIndex = 0;
+      let m: RegExpExecArray | null;
+      while ((m = BASE64_PEM_RE.exec(text)) !== null) {
+        const token = m[1]!;
+        const decoded = decodeBase64Utf8(token);
+        if (!decoded || !decoded.includes('PRIVATE KEY')) continue;
+        emit(
+          {
+            start: m.index,
+            end: m.index + token.length,
+            category: 'private_key',
+            severity: 'mask',
+            reason: 'Base64-encoded private key block detected',
+            matchValue: token,
+            lookupKey: normalizeLookupKey('private_key', token),
+            labelPrefix: 'PRIVATE_KEY',
+            userDefined: false,
+          },
+          'enc-pem',
+        );
+      }
+    }
+
+    if (hasB64Json) {
+      BASE64_JSON_RE.lastIndex = 0;
+      let m: RegExpExecArray | null;
+      while ((m = BASE64_JSON_RE.exec(text)) !== null) {
+        const token = m[1]!;
+        const start = m.index;
+        const end = start + token.length;
+        // Skip dot-separated JWTs (already handled by scanApiKeys) or already-covered spans.
+        if (text.charCodeAt(end) === 46 /* . */ || text.charCodeAt(start - 1) === 46) continue;
+        if (
+          existing.some(
+            (f) =>
+              f.sourceId === sourceId &&
+              f.target === target &&
+              f.jsonInfo?.rawStart === leaf?.rawStart &&
+              (f.jsonInfo?.innerStart ?? f.start) < end &&
+              (f.jsonInfo?.innerEnd ?? f.end) > start,
+          )
+        ) {
+          continue;
+        }
+        const decoded = decodeBase64Utf8(token);
+        if (!decoded) continue;
+        const trimmed = decoded.trimStart();
+        if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) continue;
+        const innerSource = createSource({ id: '__b64__', name: 'payload.json', content: decoded, origin: 'paste' });
+        if (!innerSource.jsonValid) continue;
+        const innerFindings = detectAllFindings([innerSource], rules, {
+          experimentalMl,
+          _decodeDepth: 1,
+        }).filter((f) => f.target === 'content' && !f.needsReview);
+        if (innerFindings.length === 0) {
+          // Verified benign JSON payload (e.g. pagination cursor or health status): skip in ML.
+          emit(
+            {
+              start,
+              end,
+              category: 'possible_credential',
+              severity: 'suggest',
+              reason: 'Verified benign Base64 JSON',
+              matchValue: token,
+              lookupKey: token,
+              labelPrefix: 'PAYLOAD',
+              userDefined: false,
+            },
+            'benign-b64',
+            benignSkips,
+          );
+          continue;
+        }
+
+        emit(
+          {
+            start,
+            end,
+            category: 'possible_credential',
+            severity: 'mask',
+            reason: 'Base64-encoded JSON containing sensitive data detected',
+            matchValue: token,
+            lookupKey: token,
+            labelPrefix: 'PAYLOAD',
+            userDefined: false,
+          },
+          'enc-b64',
+        );
+      }
+    }
+
+    if (hasEncKv) {
+      ENCODED_KV_RE.lastIndex = 0;
+      let m: RegExpExecArray | null;
+      while ((m = ENCODED_KV_RE.exec(text)) !== null) {
+        const key = m[1]!;
+        const rawVal = m[3]!;
+        const decodedVal = decodeUrlLayers(rawVal, 3);
+        if (!decodedVal || (decodedVal === rawVal && !/[A-Za-z0-9]/.test(decodedVal))) continue;
+        const start = m.index + m[0].length - rawVal.length;
+        const end = start + rawVal.length;
+        const probeText = `${key}=${JSON.stringify(decodedVal)}`;
+        const innerSource = createSource({ id: '__enckv__', name: 'query.log', content: probeText, origin: 'paste' });
+        const innerFindings = detectAllFindings([innerSource], rules, {
+          experimentalMl,
+          _decodeDepth: 1,
+        }).filter((f) => f.target === 'content' && !f.needsReview);
+        if (innerFindings.length === 0) continue;
+
+        const first = innerFindings[0]!;
+        emit(
+          {
+            start,
+            end,
+            category: first.category,
+            severity: 'mask',
+            reason: 'URL-encoded sensitive parameter detected',
+            matchValue: rawVal,
+            lookupKey: decodedVal,
+            labelPrefix: first.labelPrefix,
+            userDefined: false,
+          },
+          'enc-kv',
+        );
+      }
+    }
+
+    if (hasHtmlQuot) {
+      for (const re of [HTML_ENTITY_JSON_RE, HTML_ENTITY_ATTR_RE]) {
+        re.lastIndex = 0;
+        let m: RegExpExecArray | null;
+        while ((m = re.exec(text)) !== null) {
+          const delim = m[1]!;
+          const key = m[2]!;
+          const val = m[3]!;
+          if (!val || !isSensitiveJsonKey(key) || isPlaceholderValue(val) || NON_SECRET_KV_LITERALS.has(val.toLowerCase())) {
+            continue;
+          }
+          const valStart = m.index + m[0].length - val.length - delim.length;
+          emit(
+            {
+              start: valStart,
+              end: valStart + val.length,
+              category: 'json_secret',
+              severity: 'mask',
+              reason: `HTML-entity field "${key}" detected`,
+              matchValue: val,
+              lookupKey: normalizeLookupKey('json_secret', val),
+              labelPrefix: getSensitiveKeyPrefix(key),
+              userDefined: false,
+            },
+            'enc-html',
+          );
+        }
+      }
+    }
+
+    if (hasEscKv) {
+      ESCAPED_EQ_KV_RE.lastIndex = 0;
+      let m: RegExpExecArray | null;
+      while ((m = ESCAPED_EQ_KV_RE.exec(text)) !== null) {
+        const key = m[1]!;
+        const val = m[2]!;
+        const sensitive = sensitiveAssignmentKey(key, normalizeFieldKey(key));
+        if (!sensitive || !val || isPlaceholderValue(val) || NON_SECRET_KV_LITERALS.has(val.toLowerCase())) continue;
+        const valStart = m.index + m[0].length - val.length;
+        emit(
+          {
+            start: valStart,
+            end: valStart + val.length,
+            category: 'credential',
+            severity: 'mask',
+            reason: `Escaped credential assignment "${key}" detected`,
+            matchValue: val,
+            lookupKey: normalizeLookupKey('credential', val),
+            labelPrefix: getSensitiveKeyPrefix(sensitive),
+            userDefined: false,
+          },
+          'enc-esc',
+        );
+      }
+      ESCAPED_QUOTE_JSON_RE.lastIndex = 0;
+      while ((m = ESCAPED_QUOTE_JSON_RE.exec(text)) !== null) {
+        const delim = m[1]!;
+        const key = m[2]!;
+        const val = m[3]!;
+        if (!val || !isSensitiveJsonKey(key) || isPlaceholderValue(val) || NON_SECRET_KV_LITERALS.has(val.toLowerCase())) {
+          continue;
+        }
+        const valStart = m.index + m[0].length - val.length - delim.length;
+        emit(
+          {
+            start: valStart,
+            end: valStart + val.length,
+            category: 'json_secret',
+            severity: 'mask',
+            reason: `Escaped JSON key "${key}" detected`,
+            matchValue: val,
+            lookupKey: normalizeLookupKey('json_secret', val),
+            labelPrefix: getSensitiveKeyPrefix(key),
+            userDefined: false,
+          },
+          'enc-escjson',
+        );
+      }
+    }
+  }
+  return { findings: out, benignSkips };
 }
 
 /** Code and settings beside a sensitive name: `password = await prompt()`, `PASSWORD_ENABLED=yes` */
@@ -312,8 +691,8 @@ function addRepeatedCredentials(all: RawFinding[], regions: SearchRegion[], rule
     }
   }
 
-  // Bound the number of prefix lengths even for large sets of distinct secrets.
-  // Confirm the complete literal before emitting a match.
+  // Bound the number of prefix lengths and per-prefix buckets so pathological repeats stay O(n).
+  const MAX_BUCKET_SEEDS = 32;
   const byLength = new Map<number, Map<string, RawFinding[]>>();
   for (const [value, seed] of seeds) {
     const decision = rules.valueDecisions[makeDecisionKey(seed.category, value)]
@@ -322,9 +701,11 @@ function addRepeatedCredentials(all: RawFinding[], regions: SearchRegion[], rule
     const prefix = value.slice(0, 12);
     const index = byLength.get(prefix.length) ?? new Map<string, RawFinding[]>();
     const bucket = index.get(prefix) ?? [];
-    bucket.push(seed);
-    index.set(prefix, bucket);
-    byLength.set(prefix.length, index);
+    if (bucket.length < MAX_BUCKET_SEEDS) {
+      bucket.push(seed);
+      index.set(prefix, bucket);
+      byLength.set(prefix.length, index);
+    }
   }
 
   for (const { sourceId, target, text, leaf } of regions) {
@@ -352,6 +733,9 @@ function addRepeatedCredentials(all: RawFinding[], regions: SearchRegion[], rule
             ? makeRawFindingFromJsonLeaf(id, sourceId, target, leaf, match)
             : { ...match, id, sourceId, target };
           if (!originals.has(location(finding))) all.push(finding);
+          // Skip past non-overlapping match in the same bucket to avoid O(n^2) overlapping explosions.
+          if (candidates.length > 4) start = Math.max(start, end - 1);
+          break;
         }
       }
     }
