@@ -16,7 +16,7 @@ const PHONE_PATTERNS: ReadonlyArray<RegExp> = [
 ];
 
 const LABELED_PHONE_RE =
-  /(?:\b(?:phone|tel\.?|telephone|téléphone|telefono|telefone|mobile|cell|fax|whatsapp|wa|callback[ \t]+tel|alt)|電話)(?:\\*["'])?[ \t]*(?:=>|[:=])[ \t]*(?:\\*["'])?(\+?\d{1,5}(?:[ \t.-]\d{2,6}){1,4}(?:[ \t]*(?:ext\.?|x)[ \t]*\d{1,6})?)(?![A-Za-z0-9])/gi;
+  /(?:\b(?:phone|tel\.?|telephone|téléphone|telefono|telefone|mobile|cell|fax|whatsapp|wa|callback[ \t]+tel|alt)|電話)(?:(?:\\*["'])?[ \t]*(?:=>|[:=])[ \t]*(?:\\*["'])?|(?<=\.)[ \t]+)(\+?\d{1,5}(?:[ \t.-]\d{2,6}){1,4}(?:[ \t]*(?:ext\.?|x)[ \t]*\d{1,6})?)(?![A-Za-z0-9])/gi;
 
 const PREFIXED_ID_RE =
   /(?<![A-Za-z0-9_-])([A-Z]{2,8})-(\d{3,18})(?![A-Za-z0-9_-])/g;

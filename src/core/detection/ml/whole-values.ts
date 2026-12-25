@@ -24,7 +24,10 @@ interface Span {
   decoded?: string;
 }
 
-function isNameText(value: string, isAddress = false): boolean {
+const ESCAPED_LETTER_RE = /\\+u[0-9a-f]{4}|(?:\\+x[0-9a-f]{2})+|&#x?[0-9a-f]{2,5};/gi;
+
+function isNameText(raw: string, isAddress = false): boolean {
+  const value = raw.replace(ESCAPED_LETTER_RE, 'x');
   const maxLen = isAddress ? MAX_ADDRESS_LENGTH : MAX_VALUE_LENGTH;
   const maxWords = isAddress ? 18 : 6;
   const re = isAddress ? ADDRESS_TEXT_RE : NAME_TEXT_RE;

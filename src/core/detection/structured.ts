@@ -93,6 +93,17 @@ function resolveColumnSecret(
   return null;
 }
 
+const PERSON_COLUMN_RE = /^(?:email|emailaddress|phone|phonenumber|dob|birthdate|dateofbirth|ssn|sin|password|passwordhash|postal|postalcode|surname)$/;
+
+/** Like resolveColumnSecret, and `name` is a person when the table also has an email, a birth date or a password. */
+function resolveTableColumn(columns: string[], index: number, customFieldMap: Map<string, CustomFieldRule>) {
+  const resolved = resolveColumnSecret(columns[index]!, customFieldMap, true);
+  if (resolved) return resolved;
+  const names = columns.map((c) => normalizeFieldKey(c.replace(/[`"'[\]]/g, '').trim()));
+  if (names[index] !== 'name' || !names.some((n) => PERSON_COLUMN_RE.test(n))) return null;
+  return { labelPrefix: 'NAME', category: 'identifier' as FindingCategory, customRule: undefined };
+}
+
 const MULTIPART_FIELD_RE =
   /Content-Disposition:[ \t]*form-data;[ \t]*name=(?:"([^"\r\n]{1,64})"|([^\s;"'\r\n]{1,64}))[^\r\n]*\r?\n(?:(?![ \t]*Content-Disposition:)[^\r\n]+\r?\n){0,16}\r?\n((?![ \t]*Content-Disposition:)[\s\S]{1,4096}?)(?=\r?\n(?:--|Content-Disposition:)|$)/gi;
 
@@ -584,7 +595,7 @@ export function scanDatabaseSecrets(
       if (!isPlaceholderList && inlineVals.length === cols.length) {
         const emitRow = (rowVals: Array<{ text: string; start: number; end: number }>, baseOff: number): void => {
           for (let i = 0; i < cols.length; i++) {
-            const resolved = resolveColumnSecret(cols[i]!, customFieldMap);
+            const resolved = resolveTableColumn(cols, i, customFieldMap);
             if (!resolved) continue;
             const val = rowVals[i]!;
             pushSecret(
@@ -812,85 +823,35 @@ function readDelimitedRecord(
 const PG_COPY_HEADER_RE = /^COPY[ \t]+[`"\w.]+[ \t]*\(([^()\r\n]{1,400})\)[ \t]+FROM[ \t]+stdin;/i;
 const VAULT_TABLE_HEADER_RE = /^[ \t]*Key[ \t]{2,}Value[ \t]*\r?\n[ \t]*-{3,}[ \t]{2,}-{3,}[ \t]*$/gm;
 
-/** Decode an escaped JSON string literal while tracking each decoded char's raw offset in `text`. */
-function decodeEscapedJsonStringWithMap(
-  text: string,
-  rawStart: number,
-  rawEnd: number,
-): { decoded: string; rawOffsets: number[] } {
-  let decoded = '';
-  const rawOffsets: number[] = [];
-  let i = rawStart;
-  while (i < rawEnd) {
-    if (text[i] === '\\' && i + 1 < rawEnd) {
-      const next = text[i + 1]!;
-      if (next === 'n') {
-        decoded += '\n';
-        rawOffsets.push(i);
-        i += 2;
-        continue;
-      }
-      if (next === 'r') {
-        decoded += '\r';
-        rawOffsets.push(i);
-        i += 2;
-        continue;
-      }
-      if (next === 't') {
-        decoded += '\t';
-        rawOffsets.push(i);
-        i += 2;
-        continue;
-      }
-      if (next === '"' || next === '\\' || next === '/') {
-        decoded += next;
-        rawOffsets.push(i);
-        i += 2;
-        continue;
-      }
-    }
-    decoded += text[i]!;
-    rawOffsets.push(i);
-    i++;
-  }
-  rawOffsets.push(rawEnd);
-  return { decoded, rawOffsets };
+interface Cell {
+  text: string;
+  start: number;
+  end: number;
 }
 
-/** CSV, TSV, `;`-delimited CSV (including escaped `\n` CSV inside JSON strings), PG `COPY`, and Vault tables. */
+const COLUMN_NAME_RE = /^[A-Za-z_][A-Za-z0-9_ .-]{0,80}$/;
+/** Text before the first column when a table follows on the same line: `payload=id,name,sin` or `<pre>id,name,sin` */
+const BEFORE_HEADER_RE = /^.*[=:>"'(\[\s](?=[A-Za-z_][\w.-]{0,80}$)/s;
+
+/** The column names of a header row, without the text before them. */
+function headerColumns(cells: Cell[]): Cell[] | undefined {
+  if (cells.length < 2 || cells.length > 60) return undefined;
+  let first = cells.length;
+  while (first > 0 && COLUMN_NAME_RE.test(cells[first - 1]!.text.trim())) first--;
+  if (first === 0) return cells;
+  const cell = cells[first - 1]!;
+  const before = BEFORE_HEADER_RE.exec(cell.text)?.[0].length;
+  // Two words with a comma between them are more often prose.
+  if (before === undefined || cells.length - first < 2) return undefined;
+  return [{ ...cell, text: cell.text.slice(before), start: cell.start + before }, ...cells.slice(first)];
+}
+
+/** CSV, TSV, `;`-delimited CSV, PG `COPY`, and Vault tables. */
 export function scanTabularSecrets(
   text: string,
   customFieldMap: Map<string, CustomFieldRule>,
   out: TextSpanMatch[],
-  _fromEscaped = false,
 ): void {
-  // Also scan CSV/TSV payloads embedded inside JSON string literals with escaped `\n` (e.g. `"batch_csv":"id,sin\n1,000-000-001"`)
-  if (!_fromEscaped && text.includes('\\n') && text.includes('"')) {
-    const escStrRe = /"((?:[^"\\\r\n]|\\[^\r\n]){12,8192})"/g;
-    let em: RegExpExecArray | null;
-    while ((em = escStrRe.exec(text)) !== null) {
-      const rawInner = em[1]!;
-      if (!rawInner.includes('\\n') || (!rawInner.includes(',') && !rawInner.includes('\\t') && !rawInner.includes(';'))) {
-        continue;
-      }
-      const rawInnerStart = em.index + 1;
-      const { decoded, rawOffsets } = decodeEscapedJsonStringWithMap(text, rawInnerStart, rawInnerStart + rawInner.length);
-      const innerMatches: TextSpanMatch[] = [];
-      scanTabularSecrets(decoded, customFieldMap, innerMatches, true);
-      for (const m of innerMatches) {
-        const mappedStart = rawOffsets[m.start];
-        const mappedEnd = rawOffsets[m.end];
-        if (mappedStart === undefined || mappedEnd === undefined || mappedEnd <= mappedStart) continue;
-        out.push({
-          ...m,
-          start: mappedStart,
-          end: mappedEnd,
-          matchValue: text.slice(mappedStart, mappedEnd),
-          lookupKey: m.lookupKey,
-        });
-      }
-    }
-  }
   if (!text.includes('\n')) return;
 
   // 0. Vault-style 2-column CLI table: `Key   Value\n---   -----\napi_key   vlt_...`
@@ -989,12 +950,8 @@ export function scanTabularSecrets(
       continue;
     }
     const headerRec = readDelimitedRecord(text, pos, delim);
-    const headerCells = headerRec.cells;
-    if (
-      headerCells.length < 2 ||
-      headerCells.length > 50 ||
-      !headerCells.every((c) => /^[A-Za-z_][A-Za-z0-9_ .-]{0,80}$/.test(c.text.trim()))
-    ) {
+    const headerCells = headerColumns(headerRec.cells);
+    if (!headerCells) {
       pos = nextLinePos;
       continue;
     }
@@ -1003,9 +960,10 @@ export function scanTabularSecrets(
       number,
       { col: string; labelPrefix: string; customRule?: CustomFieldRule; category?: FindingCategory }
     >();
+    const columnNames = headerCells.map((c) => c.text);
     for (let c = 0; c < headerCells.length; c++) {
       const colName = headerCells[c]!.text.trim();
-      const resolved = resolveColumnSecret(colName, customFieldMap, true);
+      const resolved = resolveTableColumn(columnNames, c, customFieldMap);
       if (resolved) sensitiveCols.set(c, { col: colName, ...resolved });
     }
     if (sensitiveCols.size === 0) {
