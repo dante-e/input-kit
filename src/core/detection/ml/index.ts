@@ -98,20 +98,25 @@ export function predictHybrid(
 }
 
 /** Score everything the rules missed using the two-stage ContextNet + GBDT cascade. */
-export function scanMlCandidates(regions: SearchRegion[], existing: RawFinding[]): RawFinding[] {
+export function scanMlCandidates(
+  regions: SearchRegion[],
+  existing: RawFinding[],
+  benignSkips: RawFinding[] = [],
+): RawFinding[] {
   const known = new Map<string, RawFinding>();
   for (let i = 0; i < existing.length; i++) {
     const f = existing[i]!;
     if (!known.has(f.matchValue)) known.set(f.matchValue, f);
   }
 
+  const coveredInput = benignSkips.length > 0 ? existing.concat(benignSkips) : existing;
   const gateThr = CONTEXT_NET.gateLogitThreshold;
   const features = new Float32Array(FEATURE_NAMES.length);
   const out: RawFinding[] = [];
 
   forEachCandidate(
     regions,
-    existing,
+    coveredInput,
     (region, start, end, value, key, keyFlags, explicit, lText, lStart, lEnd, rText, rStart, rEnd) => {
       extractFeaturesInto(value, keyFlags, explicit, features, lText, lStart, lEnd, rText, rStart, rEnd);
       // Stage 1: fast linear context gate rejects harmless prose in ~100ns
