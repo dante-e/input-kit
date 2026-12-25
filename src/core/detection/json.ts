@@ -15,6 +15,11 @@ import {
   type TextSpanMatch,
 } from './shared.ts';
 
+/** Numeric LLM token counts (input_tokens: 512, max_tokens: 4096, tokens: 600) are metrics, not secrets. */
+function isNumericTokenCount(key: string, valueType: string): boolean {
+  return valueType === 'number' && /(?:^|[_-])tokens$/i.test(key);
+}
+
 // Scan field spans directly so prefixes, adjacent records and whitespace survive.
 // Consume escaped characters in pairs so an escaped quote cannot end a value.
 export function scanEmbeddedJsonFields(text: string, out: TextSpanMatch[]): void {
@@ -37,7 +42,7 @@ export function scanEmbeddedJsonFields(text: string, out: TextSpanMatch[]): void
     const parsed = parseJsonCst(value[0]);
     if (!parsed.valid) continue;
     const leaf = parsed.leaves[0]!;
-    if (!leaf.decodedValue) continue;
+    if (!leaf.decodedValue || isNumericTokenCount(key, leaf.type)) continue;
     const inset = leaf.type === 'string' ? 1 : 0;
     out.push({
       quoteReplacement: inset === 0,
@@ -146,7 +151,11 @@ export function detectJsonFindings(params: {
     }
 
     // 2. Built-in sensitive JSON key
-    if (leaf.keyName !== undefined && isSensitiveJsonKey(leaf.keyName)) {
+    if (
+      leaf.keyName !== undefined &&
+      isSensitiveJsonKey(leaf.keyName) &&
+      !isNumericTokenCount(leaf.keyName, leaf.type)
+    ) {
       findings.push({
         id: nextId(),
         sourceId,

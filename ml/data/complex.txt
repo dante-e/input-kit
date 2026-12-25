@@ -1,0 +1,89 @@
+### spring.properties
+spring.datasource.url=jdbc:postgresql://«db.internal»:5432/app
+spring.datasource.username=«svc_billing»
+spring.datasource.password=«Hunter2!x9»
+spring.mail.password: «p@ss99word»
+### helm-deploy.log
+INFO helm upgrade billing --set db.password=«Sup3r!pw9» --set replicas=3
+INFO registry //«npm.acme.io»/:_password=«cGFzc3dvcmQxMjM=» ok
+### k8s-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: billing-secrets
+type: Opaque
+data:
+  api_key: «a3J5cHRvX3NlY3JldF85OTAx»
+  db_password: «dG9wX3NlY3JldF9wYXNz»
+  encryption_salt: «c2FsdF85ODc2NTQzMjEw»
+### k8s-env.yaml
+env:
+  - name: DB_PASSWORD
+    value: «hunter2x99»
+  - name: LOG_LEVEL
+    value: info
+### curl-cookie.log
+curl -H "Cookie: sid=«abcDEF987654»" https://«api.example.com»/v1/health --max-time 10
+curl -b 'sid=«xyz987654321»' https://«api.example.com»/v1/status
+### signed-url.log
+GET https://«s3.amazonaws.com»/bucket/report.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=«AbC%2Bdef%2FGhi9012345»&X-Amz-Expires=300 HTTP/1.1
+### pg-error.log
+ERROR: duplicate key value violates unique constraint "users_username_key"
+DETAIL: Key (username)=(«leilah») already exists.
+### sql-insert.log
+INFO SQL INSERT INTO patients (first_name, last_name, dob) VALUES ('«Leila»', '«Haddad»', '«1971-11-02»')
+### soap-patient.xml
+<soap:Envelope>
+  <soap:Body>
+    <PatientRecord>
+      <FirstName>«Amira»</FirstName>
+      <LastName>«Benali»</LastName>
+      <DateOfBirth>«1984-07-19»</DateOfBirth>
+      <MemberId>«MEM994821»</MemberId>
+      <Phone>«+44 7700 900123»</Phone>
+    </PatientRecord>
+  </soap:Body>
+</soap:Envelope>
+### nested-people.json
+{"patient":{"name":"«Elena Vance»"},"applicant":{"name":"«Tomasz Nowak»"},"recipient":{"name":"«سلمى حسن»"},"driver":{"name":"«Kenji Sato»"}}
+### nested-objects.json
+{"theme":{"name":"Rose"},"palette":{"name":"Olive"},"brand":{"name":"Linen Studio"},"store":{"name":"Marina Bay"},"plugin":{"name":"Phoenix Sync"},"widget":{"name":"Robin Lamp"}}
+### nested-jsonl.jsonl
+{"level":"INFO","product":{"name":"Robin Lamp"},"event":"viewed"}
+{"level":"INFO","customer":{"name":"«Robin Hale»"},"event":"ordered"}
+{"level":"INFO","theme":{"name":"Cobalt Dark"},"event":"applied"}
+### international-keys.json
+{"nombre":"«Mateo Ruiz»","apellido":"«Gómez»","telefono":"«+34 612 345 678»","estado":"confirmado"}
+### multilingual-cjk-keys.json
+{"姓名":"«陈思远»","状态":"已完成"}
+### assignees.json
+{"assignees":["«Robin Hale»","«Nadia Mansour»"],"patient":"«Leila Haddad»","status":"open"}
+### llm-metrics.json
+{"model":"gpt-4o","usage":{"input_tokens":512,"output_tokens":184,"total_tokens":696},"max_tokens":4096,"tokens":600}
+### env-pwd.log
+INFO started worker PWD=/srv/www/billing-app NODE_ENV=production expires_in=3600
+WARN pam_unix(passwd:chauthtok): password changed for «jdoe»
+### browser-ua.log
+GET /index.html HTTP/1.1 200 ua=okhttp-4.12.0 agent="Mozilla/5.0 Chrome/126.0.0.0 Safari/537.36"
+### sri-and-git.log
+INFO asset integrity="sha512-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=="
+INFO deploying revision=9f8e7d6c5b4a3210fedcba9876543210abcdef12 shasum=a1b2c3d4e5f678901234567890abcdef12345678
+INFO git ref=refs/heads/main container=sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+### error-and-product-codes.log
+ERROR ORA-00942 table or view does not exist (BEA-002613)
+INFO hardware GPU=RTX-4090 patch=KB-5021233
+### ui-and-placeholders.log
+INFO rendered customer portal and member benefits for guest
+WARN field value=[FILTERED] secret=(sensitive value) token=${API_KEY} key={{SECRET}}
+INFO click login button or open user menu foreign_key=user_id
+### package-manifest.json
+{"name":"billing-worker","version":"2.14.0","header":{"name":"Content-Type"},"role":{"name":"viewer"},"currency":{"name":"USD"}}
+### prose-password.log
+WARN user reported my password is «Hunter2!x9» during onboarding
+INFO temporary password is «Blue-Tiger-42»
+### natural-ids.json
+{"passport":"«P8821904»","taxId":"«TIN-774102»","claimNo":"«CLM-2026-00918»","member_id":«42»}
+### access-user.log
+«203.0.113.9» - «leila.haddad» [25/Dec/2026:12:00:01 +0000] "GET /dashboard HTTP/1.1" 200 1420
+### phone-formats.log
+INFO callback tel: «514 555 0199» alt=«1-514-555-0199» mobile=«07700 900123»

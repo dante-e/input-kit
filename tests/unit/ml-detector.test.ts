@@ -118,6 +118,14 @@ describe('experimental ML detector (ContextNet + GBDT hybrid)', () => {
   it('distinguishes a nested personal name from a product title using the same word', () => {
     expect(mlHits('a.json', '{"customer":{"name":"Rose"}}')).toEqual(['Rose']);
     expect(mlHits('a.json', '{"products":[{"name":"Rose"}]}')).toEqual([]);
+    expect(mlHits('a.json', '{"theme":{"name":"Rose"},"brand":{"name":"Linen Studio"}}')).toEqual([]);
+    // Unknown parent of `name` is genuinely ambiguous -> flagged as needsReview instead of auto-masked
+    const unknown = detectAllFindings(
+      [source('a.json', '{"acmeThing":{"name":"Rose"}}')],
+      rules(),
+      { experimentalMl: true },
+    ).filter((f) => f.target === 'content' && f.reason === ML_REASON);
+    expect(unknown).toMatchObject([{ matchValue: 'Rose', needsReview: true }]);
   });
 
   it('stops unquoted names and addresses at field boundaries and ordinary log words', () => {

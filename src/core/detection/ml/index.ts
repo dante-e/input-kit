@@ -3,17 +3,25 @@ import { makeRawFindingFromJsonLeaf } from '../json.ts';
 import type { SearchRegion, TextSpanMatch } from '../shared.ts';
 import { forEachCandidate, type Candidate } from './candidates.ts';
 import { predictContextNetLogitSlice, scoreContextGateSlice } from './context-net.ts';
-import { FEATURE_NAMES, extractFeaturesInto, getKeyFlags } from './features.ts';
+import {
+  FEATURE_NAMES,
+  extractFeaturesInto,
+  getKeyFlags,
+  KEY_NAME,
+  KEY_OBJECT_PARENT,
+} from './features.ts';
 import { predictIntScoreF32 } from './infer.ts';
 import { inferMlLabel } from './label.ts';
 import { CONTEXT_NET } from './nn-weights.ts';
 import { MODEL } from './weights.ts';
 
-/** Operating threshold for the two-stage ContextNet + GBDT hybrid ensemble. */
+/** Operating thresholds for the two-stage ContextNet + GBDT hybrid ensemble. */
 export const ML_THRESHOLD = 0.4;
+/** Uncertain gray-area band: flagged as `needsReview` (visible until user clicks) when below ML_THRESHOLD. */
+export const ML_REVIEW_THRESHOLD = 0.28;
 export const ML_REASON = 'Looks sensitive (experimental model)';
 
-/** Equal probability blend so either expert's strong confidence isn't vetoed by the other. */
+/** Fallback probability weights when calibrated logit blend weights are absent. */
 export const NN_WEIGHT = 0.5;
 export const GBDT_WEIGHT = 0.5;
 
@@ -23,7 +31,18 @@ function sigmoid(x: number): number {
   return 1 / (1 + Math.exp(-x));
 }
 
-/** Calibrated 50/50 probability blend on slice indices (zero string allocations). */
+function blendScores(nnLogit: number, gbdtLogit: number): number {
+  if (CONTEXT_NET.nnLogitWeight !== 0 || CONTEXT_NET.gbdtLogitWeight !== 0) {
+    return sigmoid(
+      CONTEXT_NET.nnLogitWeight * nnLogit +
+        CONTEXT_NET.gbdtLogitWeight * gbdtLogit +
+        CONTEXT_NET.blendBias,
+    );
+  }
+  return NN_WEIGHT * sigmoid(nnLogit) + GBDT_WEIGHT * sigmoid(gbdtLogit);
+}
+
+/** Calibrated logit-space (or probability fallback) blend on slice indices (zero allocations). */
 export function predictHybridProbSlice(
   lText: string,
   lStart: number,
@@ -38,10 +57,10 @@ export function predictHybridProbSlice(
   const nnLogit = predictContextNetLogitSlice(
     CONTEXT_NET, lText, lStart, lEnd, value, rText, rStart, rEnd, features,
   );
-  return NN_WEIGHT * sigmoid(nnLogit) + GBDT_WEIGHT * sigmoid(gbdtLogit);
+  return blendScores(nnLogit, gbdtLogit);
 }
 
-/** Calibrated 50/50 probability blend from pre-sliced context strings (used by tests & eval). */
+/** Calibrated blend from pre-sliced context strings (used by tests & eval). */
 export function predictHybridProb(
   leftCtx: string,
   value: string,
@@ -57,7 +76,18 @@ export function predictHybridProb(
 export function predictHybrid(
   c: Pick<Candidate, 'value' | 'key' | 'explicit' | 'leftCtx' | 'rightCtx'>,
 ): number {
-  extractFeaturesInto(c.value, getKeyFlags(c.key), c.explicit, scratchFeatures);
+  extractFeaturesInto(
+    c.value,
+    getKeyFlags(c.key),
+    c.explicit,
+    scratchFeatures,
+    c.leftCtx,
+    0,
+    c.leftCtx.length,
+    c.rightCtx,
+    0,
+    c.rightCtx.length,
+  );
   const gateScore = scoreContextGateSlice(
     CONTEXT_NET, c.leftCtx, 0, c.leftCtx.length, c.value, c.rightCtx, 0, c.rightCtx.length, scratchFeatures,
   );
@@ -83,15 +113,36 @@ export function scanMlCandidates(regions: SearchRegion[], existing: RawFinding[]
     regions,
     existing,
     (region, start, end, value, key, keyFlags, explicit, lText, lStart, lEnd, rText, rStart, rEnd) => {
-      extractFeaturesInto(value, keyFlags, explicit, features);
-      // Stage 1: fast linear context gate rejects ~93% of harmless prose in ~100ns
+      extractFeaturesInto(value, keyFlags, explicit, features, lText, lStart, lEnd, rText, rStart, rEnd);
+      // Stage 1: fast linear context gate rejects harmless prose in ~100ns
       if (scoreContextGateSlice(CONTEXT_NET, lText, lStart, lEnd, value, rText, rStart, rEnd, features) < gateThr) {
         return;
       }
-      // Stage 2: deep ContextNet + quantized GBDT hybrid probability blend
-      if (predictHybridProbSlice(lText, lStart, lEnd, value, rText, rStart, rEnd, features) < ML_THRESHOLD) {
-        return;
+      // Stage 2: deep ContextNet + quantized GBDT calibrated hybrid score
+      const gbdtLogit = MODEL.base + predictIntScoreF32(MODEL, features) * MODEL.leafScale;
+      const nnLogit = predictContextNetLogitSlice(
+        CONTEXT_NET, lText, lStart, lEnd, value, rText, rStart, rEnd, features,
+      );
+      const prob = blendScores(nnLogit, gbdtLogit);
+
+      // Unknown parent of a JSON `name` field (e.g. `{"acmeWidget":{"name":"Rose"}}`):
+      // neither a recognized person parent nor a recognized object parent -> ask for review.
+      const isUnknownNameParent =
+        region.leaf?.parentKey !== undefined &&
+        /^name$/i.test(region.leaf.keyName ?? '') &&
+        (keyFlags & (KEY_NAME | KEY_OBJECT_PARENT)) === 0;
+
+      let needsReview = false;
+      if (prob < ML_THRESHOLD) {
+        if (prob < ML_REVIEW_THRESHOLD || !isUnknownNameParent) return;
+        needsReview = true;
+      } else if (isUnknownNameParent) {
+        needsReview = true;
+      } else if (prob < 0.55 && Math.abs(sigmoid(nnLogit) - sigmoid(gbdtLogit)) > 0.65) {
+        // Strong expert disagreement near the decision boundary -> ask for review instead of silently masking.
+        needsReview = true;
       }
+
       const seed = known.get(value);
       const inferred = seed
         ? undefined
@@ -101,7 +152,7 @@ export function scanMlCandidates(regions: SearchRegion[], existing: RawFinding[]
         end,
         category: seed?.category ?? inferred!.category,
         severity: 'suggest',
-        needsReview: seed?.needsReview,
+        needsReview,
         reason: ML_REASON,
         matchValue: value,
         lookupKey: seed?.lookupKey ?? value,
@@ -113,7 +164,8 @@ export function scanMlCandidates(regions: SearchRegion[], existing: RawFinding[]
       const finding = leaf
         ? makeRawFindingFromJsonLeaf(id, sourceId, target, leaf, match)
         : { ...match, id, sourceId, target };
-      if (!seed) known.set(value, finding);
+      // Only confident (non-review) detections seed `known` so uncertain sightings never downgrade later ones.
+      if (!needsReview && (!seed || seed.needsReview)) known.set(value, finding);
       out.push(finding);
     },
   );

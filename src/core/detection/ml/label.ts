@@ -103,12 +103,35 @@ const NAME_WORD_LABELS: Record<string, MlLabel> = {
   customer: { category: 'identifier', labelPrefix: 'CUSTOMER' },
   buyer: { category: 'identifier', labelPrefix: 'CUSTOMER' },
   member: { category: 'identifier', labelPrefix: 'MEMBER' },
+  patient: { category: 'identifier', labelPrefix: 'PATIENT' },
+  assignee: { category: 'identifier', labelPrefix: 'USER' },
+  applicant: { category: 'identifier', labelPrefix: 'NAME' },
+  driver: { category: 'identifier', labelPrefix: 'NAME' },
+  guest: { category: 'identifier', labelPrefix: 'NAME' },
+  passenger: { category: 'identifier', labelPrefix: 'NAME' },
+  employee: { category: 'identifier', labelPrefix: 'NAME' },
+  student: { category: 'identifier', labelPrefix: 'NAME' },
+  person: { category: 'identifier', labelPrefix: 'NAME' },
   recipient: { category: 'identifier', labelPrefix: 'NAME' },
   firstname: { category: 'identifier', labelPrefix: 'NAME' },
   lastname: { category: 'identifier', labelPrefix: 'NAME' },
   surname: { category: 'identifier', labelPrefix: 'NAME' },
   fullname: { category: 'identifier', labelPrefix: 'NAME' },
   nickname: { category: 'identifier', labelPrefix: 'NAME' },
+  nombre: { category: 'identifier', labelPrefix: 'NAME' },
+  apellido: { category: 'identifier', labelPrefix: 'NAME' },
+  prenom: { category: 'identifier', labelPrefix: 'NAME' },
+  prénom: { category: 'identifier', labelPrefix: 'NAME' },
+  nom: { category: 'identifier', labelPrefix: 'NAME' },
+  vorname: { category: 'identifier', labelPrefix: 'NAME' },
+  nachname: { category: 'identifier', labelPrefix: 'NAME' },
+  姓名: { category: 'identifier', labelPrefix: 'NAME' },
+  名字: { category: 'identifier', labelPrefix: 'NAME' },
+  氏名: { category: 'identifier', labelPrefix: 'NAME' },
+  имя: { category: 'identifier', labelPrefix: 'NAME' },
+  фамилия: { category: 'identifier', labelPrefix: 'NAME' },
+  이름: { category: 'identifier', labelPrefix: 'NAME' },
+  الاسم: { category: 'identifier', labelPrefix: 'NAME' },
   name: { category: 'identifier', labelPrefix: 'NAME' },
 };
 
@@ -254,10 +277,12 @@ export function inferMlLabel(
       return { category: 'identifier', labelPrefix: hit ?? 'ID' };
     }
 
-    // Neutral/unfamiliar explicit keys that still carry a clear domain noun
+    // Neutral/unfamiliar explicit keys that still carry a clear domain noun.
+    // Do not fall back to bare 'name' for compound object keys like productName or themeName.
     const domainId = lookupWord(ID_WORD_LABELS, words);
     if (domainId) return { category: 'identifier', labelPrefix: domainId };
-    const domainName = lookupWord(NAME_WORD_LABELS, words);
+    const filteredWords = words.length > 1 ? words.filter((w) => w !== 'name') : words;
+    const domainName = lookupWord(NAME_WORD_LABELS, filteredWords);
     if (domainName) return domainName;
   }
 
