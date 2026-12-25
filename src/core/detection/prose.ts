@@ -32,6 +32,38 @@ const CITY_LINE_RE = new RegExp(`^(?:${POSTAL_FIRST}[ ]${CITY}|${CITY},?[ ](?:[A
 const NAME_AFTER_VERB_RE = new RegExp(`\\b(?:spoke (?:with|to)|talked to|met with|call(?:ed)? from|on behalf of|(?:requested|signed|approved|submitted|reported) by|contacted|(?:patient|customer|caller|tenant|claimant|Mr|Mrs|Ms|Dr)\\.?)[ ](${WORD}[ ]${WORD})(?![\\p{L}\\p{N}_-]|[ ]${WORD}[ ]${WORD})`, 'gu');
 const NOT_PERSON_WORD_RE = /^(?:The|This|That|Our|Your|Team|Group|Bank|Inc|Ltd|Corp|LLC|GmbH|University|Hospital|Department|Portal|Service|Support|Success|Care|Data|Name|Number|Account|Order|Record|Street|Road)$/;
 
+const STREET = `\\d{1,5}(?:[ ]?[A-Za-z](?![\\p{L}]))?[ ](?:${WORD}[ ]){1,3}(?:Street|Road|Avenue|Lane|Close|Court|Place|Square|Terrace|Gardens|Grove|Crescent|Drive|Boulevard|St|Rd|Ave|Ln|Dr|Blvd)(?![\\p{L}\\d])\\.?`;
+const UNIT = '(?:Apt|Apartment|Suite|Ste|Unit|Flat|Floor|Fl)\\.?[ ]?#?[A-Za-z0-9-]{1,6}(?![\\p{L}\\d])|#[ ]?\\d{1,5}[A-Z]?(?![\\p{L}\\d])';
+/** A street without a city: `221B Baker St, Apt 2`, or after a word such as `at` or `rent` */
+const STREET_ONLY_RE = new RegExp(
+  `(?<![\\p{L}\\p{N}._/-])(?:${STREET},?[ ](?:${UNIT})|(?<=(?:^|[^\\p{L}])(?:at|to|near|from|rent|address|visit|deliver)[ :]{1,3})${STREET})`, 'giu');
+
+const DN_NEXT = '(?=\\s{0,2}[,/+]\\s{0,2}(?:cn|ou|o|dc|c|l|st|uid|email(?:Address)?)=)';
+const DN_BEFORE = '(?<=(?:ou|o|dc|c|l|st)=[^,/=\\r\\n]{1,64}[,/]\\s{0,2})';
+const DN_VALUE = '(?:\\\\{1,2}[,+]|[^,/+="\'<>;\\r\\n\\\\]){1,80}?';
+/** People in LDAP and certificate names: `cn=Priya Patel,ou=Finance,dc=example` */
+const DN_RE = new RegExp(
+  `(?<![\\p{L}\\p{N}_-])(cn|uid|sn|surname|givenName|gn)=(${DN_VALUE})${DN_NEXT}|${DN_BEFORE}(cn|uid|sn|surname|givenName|gn)=(${DN_VALUE})(?=$|["'<>;,/\\r\\n\\s\\\\])`, 'giu');
+const DN_GROUP_RE =
+  /\b(?:admins?|administrators?|users?|groups?|computers?|services?|servers?|accounts?|domain|config|schema|builtin|managers?|readers?|replicator|root|ca|authority|certificate|proxy|system)\b|\d$|[.*:]/i;
+
+/** Whether a position is inside the name of a group or a branch: `cn=Domain Admins,ou=Groups` */
+export function isDirectoryGroup(text: string, position: number): boolean {
+  const before = /(?<![\p{L}\p{N}_-])(cn|ou|dc)=([^,="'<>\r\n]{0,60})$/iu.exec(text.slice(Math.max(0, position - 64), position));
+  if (!before) return false;
+  if (!/^cn$/i.test(before[1]!)) return true;
+  const rest = /^[^,="'<>\r\n]{0,60}/.exec(text.slice(position, position + 60))![0];
+  return DN_GROUP_RE.test(before[2]! + rest) && /^,\s?(?:cn|ou|dc)=/i.test(text.slice(position + rest.length, position + rest.length + 6));
+}
+
+/** A login name is one word, so it only counts as a person in a branch for people. */
+function isPersonInDn(key: string, value: string, around: string): boolean {
+  if (DN_GROUP_RE.test(value)) return false;
+  if (!/^cn$/i.test(key)) return true;
+  if (/[ ,]/.test(value)) return value.split(/[ ,\\]+/).every((w) => /^\p{Lu}/u.test(w) || /^(?:de|del|van|von|der|la|da|bin|al)$/.test(w));
+  return /ou=(?:people|users|staff|employees|persons?)\b/i.test(around);
+}
+
 function push(out: TextSpanMatch[], start: number, value: string, labelPrefix: string, reason: string): void {
   out.push({
     start, end: start + value.length, category: 'identifier', severity: 'suggest', reason,
@@ -80,6 +112,17 @@ export function scanProse(text: string, out: TextSpanMatch[]): void {
     const name = m[1]!;
     if (name.split(' ').some((w) => NOT_PERSON_WORD_RE.test(w) || isEverydayWord(w))) continue;
     push(out, m.index + m[0].length - name.length, name, 'NAME', 'Name in running text detected');
+  }
+  if (/\d/.test(text)) {
+    for (const m of text.matchAll(STREET_ONLY_RE)) push(out, m.index, m[0], 'ADDRESS', 'Street address detected');
+  }
+  if (/(?:cn|uid|sn|gn|givenname|surname)=/i.test(text)) {
+    for (const m of text.matchAll(DN_RE)) {
+      const key = (m[1] ?? m[3])!;
+      const value = (m[2] ?? m[4])!;
+      const around = text.slice(Math.max(0, m.index - 80), m.index + m[0].length + 80);
+      if (isPersonInDn(key, value, around)) push(out, m.index + key.length + 1, value, 'NAME', 'Person in a directory name detected');
+    }
   }
   if (text.includes('\n')) scanAddressBlocks(text, out);
 }
