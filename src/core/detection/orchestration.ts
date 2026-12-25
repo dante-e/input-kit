@@ -28,9 +28,11 @@ import {
   scanIdentifiers,
   scanNinos,
   scanPhoneNumbers,
+  scanSalutationNames,
   scanColonBytes,
   scanSins,
   scanSsns,
+  scanStreetAddresses,
   scanUserDirs,
 } from './identifiers.ts';
 import { scanMlCandidates } from './ml/index.ts';
@@ -127,6 +129,8 @@ function runPlainTextDetectors(
   scanGlobalNationalIds(text, matches);
   scanSsns(text, matches);
   scanSins(text, matches);
+  scanStreetAddresses(text, matches);
+  scanSalutationNames(text, matches);
   scanColonBytes(text, matches);
   scanIps(text, matches);
   scanUserDirs(text, matches);

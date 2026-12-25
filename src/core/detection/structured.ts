@@ -42,10 +42,33 @@ function pushSecret(
   });
 }
 
+const TABULAR_PII_COLUMNS: Record<string, string> = {
+  applicant: 'NAME',
+  fullname: 'NAME',
+  firstname: 'NAME',
+  lastname: 'NAME',
+  customername: 'NAME',
+  patientname: 'NAME',
+  postal: 'POSTAL',
+  postalcode: 'POSTAL',
+  zip: 'POSTAL',
+  zipcode: 'POSTAL',
+  postcode: 'POSTAL',
+  dob: 'DOB',
+  birthdate: 'DOB',
+  dateofbirth: 'DOB',
+  address: 'ADDRESS',
+  billingaddress: 'ADDRESS',
+  shippingaddress: 'ADDRESS',
+  homeaddress: 'ADDRESS',
+  street: 'ADDRESS',
+};
+
 function resolveColumnSecret(
   rawCol: string,
   customFieldMap: Map<string, CustomFieldRule>,
-): { labelPrefix: string; customRule?: CustomFieldRule } | null {
+  includePiiCols = false,
+): { labelPrefix: string; customRule?: CustomFieldRule; category?: FindingCategory } | null {
   const clean = rawCol.trim().replace(/^[`"'[]+|[`"'[\]]+$/g, '');
   if (!clean) return null;
   const norm = normalizeFieldKey(clean);
@@ -61,7 +84,11 @@ function resolveColumnSecret(
     return { labelPrefix: getSensitiveKeyPrefix(clean) };
   }
   if (/^(?:ca_?)?sin\d*$|^socialinsurance/i.test(norm)) {
-    return { labelPrefix: 'SIN' };
+    return { labelPrefix: 'SIN', category: 'identifier' };
+  }
+  if (includePiiCols) {
+    const pii = TABULAR_PII_COLUMNS[norm];
+    if (pii) return { labelPrefix: pii, category: 'identifier' };
   }
   return null;
 }
@@ -785,12 +812,85 @@ function readDelimitedRecord(
 const PG_COPY_HEADER_RE = /^COPY[ \t]+[`"\w.]+[ \t]*\(([^()\r\n]{1,400})\)[ \t]+FROM[ \t]+stdin;/i;
 const VAULT_TABLE_HEADER_RE = /^[ \t]*Key[ \t]{2,}Value[ \t]*\r?\n[ \t]*-{3,}[ \t]{2,}-{3,}[ \t]*$/gm;
 
-/** CSV, TSV, `;`-delimited CSV, PostgreSQL `COPY ... FROM stdin`, and Vault 2-column CLI tables. */
+/** Decode an escaped JSON string literal while tracking each decoded char's raw offset in `text`. */
+function decodeEscapedJsonStringWithMap(
+  text: string,
+  rawStart: number,
+  rawEnd: number,
+): { decoded: string; rawOffsets: number[] } {
+  let decoded = '';
+  const rawOffsets: number[] = [];
+  let i = rawStart;
+  while (i < rawEnd) {
+    if (text[i] === '\\' && i + 1 < rawEnd) {
+      const next = text[i + 1]!;
+      if (next === 'n') {
+        decoded += '\n';
+        rawOffsets.push(i);
+        i += 2;
+        continue;
+      }
+      if (next === 'r') {
+        decoded += '\r';
+        rawOffsets.push(i);
+        i += 2;
+        continue;
+      }
+      if (next === 't') {
+        decoded += '\t';
+        rawOffsets.push(i);
+        i += 2;
+        continue;
+      }
+      if (next === '"' || next === '\\' || next === '/') {
+        decoded += next;
+        rawOffsets.push(i);
+        i += 2;
+        continue;
+      }
+    }
+    decoded += text[i]!;
+    rawOffsets.push(i);
+    i++;
+  }
+  rawOffsets.push(rawEnd);
+  return { decoded, rawOffsets };
+}
+
+/** CSV, TSV, `;`-delimited CSV (including escaped `\n` CSV inside JSON strings), PG `COPY`, and Vault tables. */
 export function scanTabularSecrets(
   text: string,
   customFieldMap: Map<string, CustomFieldRule>,
   out: TextSpanMatch[],
+  _fromEscaped = false,
 ): void {
+  // Also scan CSV/TSV payloads embedded inside JSON string literals with escaped `\n` (e.g. `"batch_csv":"id,sin\n1,000-000-001"`)
+  if (!_fromEscaped && text.includes('\\n') && text.includes('"')) {
+    const escStrRe = /"((?:[^"\\\r\n]|\\[^\r\n]){12,8192})"/g;
+    let em: RegExpExecArray | null;
+    while ((em = escStrRe.exec(text)) !== null) {
+      const rawInner = em[1]!;
+      if (!rawInner.includes('\\n') || (!rawInner.includes(',') && !rawInner.includes('\\t') && !rawInner.includes(';'))) {
+        continue;
+      }
+      const rawInnerStart = em.index + 1;
+      const { decoded, rawOffsets } = decodeEscapedJsonStringWithMap(text, rawInnerStart, rawInnerStart + rawInner.length);
+      const innerMatches: TextSpanMatch[] = [];
+      scanTabularSecrets(decoded, customFieldMap, innerMatches, true);
+      for (const m of innerMatches) {
+        const mappedStart = rawOffsets[m.start];
+        const mappedEnd = rawOffsets[m.end];
+        if (mappedStart === undefined || mappedEnd === undefined || mappedEnd <= mappedStart) continue;
+        out.push({
+          ...m,
+          start: mappedStart,
+          end: mappedEnd,
+          matchValue: text.slice(mappedStart, mappedEnd),
+          lookupKey: m.lookupKey,
+        });
+      }
+    }
+  }
   if (!text.includes('\n')) return;
 
   // 0. Vault-style 2-column CLI table: `Key   Value\n---   -----\napi_key   vlt_...`
@@ -899,10 +999,13 @@ export function scanTabularSecrets(
       continue;
     }
 
-    const sensitiveCols = new Map<number, { col: string; labelPrefix: string; customRule?: CustomFieldRule }>();
+    const sensitiveCols = new Map<
+      number,
+      { col: string; labelPrefix: string; customRule?: CustomFieldRule; category?: FindingCategory }
+    >();
     for (let c = 0; c < headerCells.length; c++) {
       const colName = headerCells[c]!.text.trim();
-      const resolved = resolveColumnSecret(colName, customFieldMap);
+      const resolved = resolveColumnSecret(colName, customFieldMap, true);
       if (resolved) sensitiveCols.set(c, { col: colName, ...resolved });
     }
     if (sensitiveCols.size === 0) {
@@ -954,6 +1057,7 @@ export function scanTabularSecrets(
           info.labelPrefix,
           `${delim === '\t' ? 'TSV' : 'CSV'} column "${info.col}" detected`,
           info.customRule,
+          info.category,
         );
       }
       pos = rec.nextPos;
@@ -1144,13 +1248,13 @@ export function scanSwiftMt103(text: string, out: TextSpanMatch[]): void {
 }
 
 const EMAIL_HEADER_LINE_RE =
-  /(?:^|\n)[ \t]*(?:From|To|Cc|Bcc|Reply-To|Sender):[ \t]+([^\r\n]+)/gi;
+  /(?:^|\n|\\r\\n|\\n)[ \t]*(?:From|To|Cc|Bcc|Reply-To|Sender):[ \t]+((?:(?!\\r\\n|\\n)[^\r\n])+)/gi;
 const EMAIL_HEADER_ENTRY_RE =
-  /(?:"([^"\r\n]{2,80})"|([^<,"'\r\n]{2,80}?))[ \t]*<[^>\r\n]+@[^>\r\n]+>/g;
+  /(?:"([^"\r\n]{2,80})"|(=\?[A-Za-z0-9_-]+\?[BbQq]\?[^?\r\n]+\?=)|([^<,"'\r\n]{2,80}?))[ \t]*<[^>\r\n]+@[^>\r\n]+>/g;
 const GENERIC_SENDER_NAME_RE =
   /^(?:no-?reply|donotreply|support|admin|info|notifications?|alerts?|mailer-?daemon|postmaster|system|dependabot|github[ \t]+actions|gitlab[ \t]+ci|(?:support|sales|billing|security|ops|devops|engineering|platform|customer)[ \t]+team)$/i;
 
-/** RFC 5322 email header display names across all recipients on a header line. */
+/** RFC 5322 email header display names (including RFC 2047 `=?UTF-8?B?...?=` and `\r\n`-escaped raw MIME) across all recipients. */
 export function scanEmailDisplayNames(text: string, out: TextSpanMatch[]): void {
   if (!text.includes('<') || !text.includes('@')) return;
   EMAIL_HEADER_LINE_RE.lastIndex = 0;
@@ -1163,10 +1267,11 @@ export function scanEmailDisplayNames(text: string, out: TextSpanMatch[]): void 
     let em: RegExpExecArray | null;
     while ((em = EMAIL_HEADER_ENTRY_RE.exec(body)) !== null) {
       const quoted = em[1];
-      const unquoted = em[2]?.trim();
-      const name = quoted ?? unquoted;
+      const encodedWord = em[2];
+      const unquoted = em[3]?.trim();
+      const name = quoted ?? encodedWord ?? unquoted;
       if (!name || !/[A-Za-z\p{L}]/u.test(name)) continue;
-      if (GENERIC_SENDER_NAME_RE.test(name)) continue;
+      if (!encodedWord && GENERIC_SENDER_NAME_RE.test(name)) continue;
       const valStart = bodyStart + em.index + em[0].indexOf(name);
       pushSecret(out, valStart, name, 'NAME', 'Email header display name detected', undefined, 'identifier');
     }
