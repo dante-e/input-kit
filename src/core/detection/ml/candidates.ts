@@ -1,6 +1,15 @@
 import type { RawFinding } from '../../types.ts';
-import type { SearchRegion } from '../shared.ts';
-import { getKeyFlags, keyWords, KEY_ID, KEY_NAME, KEY_SAFE, KEY_SECRET } from './features.ts';
+import { isPlaceholderValue, type SearchRegion } from '../shared.ts';
+import {
+  getKeyFlags,
+  keyWords,
+  KEY_ID,
+  KEY_NAME,
+  KEY_OBJECT_PARENT,
+  KEY_PERSONAL,
+  KEY_SAFE,
+  KEY_SECRET,
+} from './features.ts';
 
 /** One value the model is asked about: "is this sensitive?" */
 export interface Candidate {
@@ -81,10 +90,39 @@ function isClassName(text: string, end: number, value: string): boolean {
   return CLASS_NAME_RE.test(value) && (next === '{' || CLASS_SUFFIX_RE.test(value));
 }
 
-/** Software in a user agent: okhttp/4.12.0 */
+/** Software in a user agent: okhttp/4.12.0 or ua=okhttp-4.12.0 */
 const PRODUCT_VERSION_RE = /^[A-Za-z][\w.-]*\/\d+(?:\.\d+)+$/;
+const HYPHEN_VERSION_RE = /^[A-Za-z][A-Za-z0-9_]*-\d+(?:\.\d+)+$/;
+const UA_KEY_RE = /^(?:ua|agent|user[_-]?agent|client)$/i;
 /** What happened to a secret, not the secret itself: `Session hijacking alert`, `token expired` */
 const ACTION_WORD_RE = /^[a-z]{3,}(?:ing|ed)$/;
+const JSON_PARENT_NAME_RE = /"([A-Za-z_][\w-]{1,40})"\s*:\s*(?:\[\s*)?\{[^{}]{0,80}"name"\s*:\s*"[^"\r\n]{0,48}$/;
+const SQL_INSERT_COLS_RE = /\bINTO\s+[`"\w.]+\s*\(([^()]{1,300})\)\s*VALUES\s*\(/i;
+const ACCESS_LOG_PREFIX_RE = /^(?:\d{1,3}(?:\.\d{1,3}){3}|[0-9a-fA-F:]{3,39}) - $/;
+
+function isUnicodeKeyChar(ch: number): boolean {
+  if (ch < 128) return IS_KEY_CHAR[ch] === 1;
+  if (ch >= 0x2000 && ch <= 0x206f) return false;
+  if (ch >= 0x3000 && ch <= 0x303f) return false;
+  if (ch >= 0xfe30 && ch <= 0xfe6f) return false;
+  if (ch >= 0xff00 && ch <= 0xff0f) return false;
+  return ch >= 0xc0;
+}
+
+function isHexCharCode(c: number): boolean {
+  return (c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102);
+}
+
+/** True for URL-encoded base64/signature characters (%2B, %2F, %3D) inside a token. */
+function isEncodedSignatureByte(text: string, pos: number, len: number): boolean {
+  if (pos + 2 >= len || text.charCodeAt(pos) !== 37) return false;
+  const a = text.charCodeAt(pos + 1);
+  const b = text.charCodeAt(pos + 2);
+  if (!isHexCharCode(a) || !isHexCharCode(b)) return false;
+  const hi = a | 32;
+  const lo = b | 32;
+  return (hi === 50 && (lo === 98 || lo === 102)) || (hi === 51 && lo === 100);
+}
 
 /**
  * JSON inside JSON inside a log line gains backslashes at each level: \\\"name\\\". The model
@@ -109,12 +147,50 @@ let kbEnd = 0;
 let kbExplicit = false;
 
 /**
- * Read backwards from a value to find its key: `key=`, `key: `, `"key": "`, or
- * `[key] => ` from PHP and Ruby. Without one, use the word before it, as in
- * `member 4410 signed in`. Writes results to kbStart/kbEnd/kbExplicit.
+ * Read backwards from a value to find its key: `key=`, `key: `, `"key": "`,
+ * `[key] => `, `<TagName>`, or Postgres `Key (username)=(val)`. Without one,
+ * use the word before it, as in `member 4410 signed in`.
  */
-function findKeyBefore(text: string, start: number): void {
+function findKeyBefore(text: string, start: number, lineStart: number): void {
+  // XML element: <FirstName>Amira</FirstName> or <ns:MemberId>...</ns:MemberId>
+  if (start > lineStart && text.charCodeAt(start - 1) === 62 /* > */) {
+    let lt = start - 2;
+    const minLt = Math.max(lineStart, start - 120);
+    while (lt >= minLt && text.charCodeAt(lt) !== 60 /* < */ && text.charCodeAt(lt) !== 62) lt--;
+    if (lt >= minLt && text.charCodeAt(lt) === 60 && lt + 1 < start - 1 && text.charCodeAt(lt + 1) !== 47) {
+      let ns = lt + 1;
+      let te = ns;
+      while (te < start - 1) {
+        const c = text.charCodeAt(te);
+        if (c === 32 || c === 9 || c === 47 || c === 62) break;
+        if (c === 58 /* : */) ns = te + 1;
+        te++;
+      }
+      if (te > ns && te - ns <= MAX_KEY_LENGTH) {
+        kbStart = ns;
+        kbEnd = te;
+        kbExplicit = true;
+        return;
+      }
+    }
+  }
+
   let i = skipQuote(text, start - 1);
+  // PostgreSQL detail: `Key (username)=(leilah)`
+  if (i >= lineStart + 2 && text.charCodeAt(i) === 40 /* ( */ && text.charCodeAt(i - 1) === 61 /* = */ && text.charCodeAt(i - 2) === 41 /* ) */) {
+    let kEnd = i - 2;
+    let kStart = kEnd - 1;
+    const minK = Math.max(lineStart, kEnd - MAX_KEY_LENGTH);
+    while (kStart >= minK && isUnicodeKeyChar(text.charCodeAt(kStart))) kStart--;
+    kStart++;
+    if (kStart < kEnd && kStart > lineStart && text.charCodeAt(kStart - 1) === 40 /* ( */) {
+      kbStart = kStart;
+      kbEnd = kEnd;
+      kbExplicit = true;
+      return;
+    }
+  }
+
   const spaced = i >= 0 && text.charCodeAt(i) === 32;
   while (i >= 0 && text.charCodeAt(i) === 32) i--;
   if (i >= 1 && text.charCodeAt(i) === 62 && text.charCodeAt(i - 1) === 61) i--;
@@ -136,8 +212,8 @@ function findKeyBefore(text: string, start: number): void {
   let allLetters = true;
   while (i >= 0 && i >= minI) {
     const ch = text.charCodeAt(i);
-    if (ch >= 128 || IS_KEY_CHAR[ch] === 0) break;
-    if (IS_LETTER[ch] === 0) allLetters = false;
+    if (!isUnicodeKeyChar(ch)) break;
+    if (ch < 128 && IS_LETTER[ch] === 0) allLetters = false;
     i--;
   }
   const ks = i + 1;
@@ -159,6 +235,41 @@ function findKeyBefore(text: string, start: number): void {
   kbExplicit = false;
 }
 
+/** Resolve column/user context for SQL INSERT VALUES(...) and access logs when no inline key exists. */
+function findStructuredKey(text: string, lineStart: number, start: number, end: number): string {
+  // Apache/Nginx access log: `203.0.113.9 - leila.haddad [25/Dec/...`
+  if (
+    start - lineStart >= 10 &&
+    end + 1 < text.length &&
+    text.charCodeAt(end) === 32 &&
+    text.charCodeAt(end + 1) === 91 /* [ */ &&
+    ACCESS_LOG_PREFIX_RE.test(text.slice(lineStart, start))
+  ) {
+    return 'user';
+  }
+  // SQL `INSERT INTO tbl (col1, col2, col3) VALUES ('v1', 'v2', 'v3')`
+  const prefix = text.slice(lineStart, start);
+  const m = SQL_INSERT_COLS_RE.exec(prefix);
+  if (m) {
+    const cols = m[1]!.split(',').map((c) => c.trim().replace(/^[`"]|[`"]$/g, ''));
+    const afterValues = prefix.slice(m.index + m[0].length);
+    let commas = 0;
+    for (let i = 0; i < afterValues.length; i++) {
+      if (afterValues.charCodeAt(i) === 44 /* , */) commas++;
+    }
+    if (commas < cols.length && cols[commas]) return cols[commas]!;
+  }
+  return '';
+}
+
+function resolveNameWithParent(parent: string): string {
+  const qualified = `${parent}_name`;
+  if ((getKeyFlags(qualified) & KEY_NAME) !== 0) return qualified;
+  if ((getKeyFlags(parent) & KEY_OBJECT_PARENT) !== 0) return parent;
+  // Preserve unknown parent so the model/review band sees it instead of bare `name`.
+  return qualified;
+}
+
 /** A short JSON value with no labels of its own, such as "Maria Lopez", belongs to its JSON key. */
 function isPlainLeaf(leaf: SearchRegion['leaf'], text: string): boolean {
   if (leaf === undefined || text.length > 64) return false;
@@ -170,17 +281,14 @@ function isPlainLeaf(leaf: SearchRegion['leaf'], text: string): boolean {
 }
 
 // Normalize spelling for personal fields (familyName, family_name). For
-// nested name values, reuse familiar contexts such as customer_name or product.
+// nested name values, preserve parent context (customer_name, product, widget_name).
 function modelField(leaf: SearchRegion['leaf'], text: string): string {
   if (!leaf?.keyName) return '';
   const { keyName: key, parentKey: parent } = leaf;
   if (/name$/i.test(key) && (getKeyFlags(key) & KEY_NAME) !== 0) return keyWords(key).join('_');
   if (!parent || parent.length > MAX_KEY_LENGTH || !/^name$/i.test(key) || text.length > 64) return key;
-  if (!/^[\p{L}\p{M} .,'’·・-]+$/u.test(text)) return key;
-  const qualified = `${parent}_name`;
-  if (getKeyFlags(qualified) & KEY_NAME) return qualified;
-  if (/^(?:products?|services?|projects?|packages?|items?|categor(?:y|ies)|plans?)$/i.test(parent)) return parent;
-  return key;
+  if (!/^[\p{L}\p{M}\d .,'’·・_-]+$/u.test(text)) return key;
+  return resolveNameWithParent(parent);
 }
 
 function regionKey(sourceId: string, target: string, rawStart: number | undefined): string {
@@ -280,10 +388,8 @@ function emitSpan(
   visit: CandidateVisitor,
 ): void {
   const vlen = end - start;
-  // A family name can be a single character.
-  if (vlen > MAX_LENGTH || (vlen < MIN_LENGTH && !hasUnicode)) return;
-  // 2-digit numbers (e.g. TIMEOUT=30, retries=12) are almost never sensitive; CVV/PIN/ZIP are >= 3 chars.
-  if (hasDigit && vlen < 3) return;
+  // A family name can be a single character; 1-2 digit explicit IDs are checked after key resolution.
+  if (vlen > MAX_LENGTH || (vlen < MIN_LENGTH && !hasUnicode && !hasDigit)) return;
   const isJson = leaf !== undefined;
   const wholeLeaf = isJson && vlen === len;
   // A number can only be replaced as a whole, never in part.
@@ -314,12 +420,56 @@ function emitSpan(
     }
   }
 
+  // Skip template variables and redaction placeholders: ${API_KEY}, {{SECRET}}, [FILTERED], (sensitive value)
+  if (
+    start >= 2 &&
+    end < len &&
+    text.charCodeAt(start - 1) === 123 /* { */ &&
+    text.charCodeAt(end) === 125 /* } */ &&
+    (text.charCodeAt(start - 2) === 36 /* $ */ || text.charCodeAt(start - 2) === 123 /* { */)
+  ) {
+    return;
+  }
+  if (
+    start >= 1 &&
+    end < len &&
+    ((text.charCodeAt(start - 1) === 91 /* [ */ && text.charCodeAt(end) === 93 /* ] */) ||
+      (text.charCodeAt(start - 1) === 40 /* ( */ && text.charCodeAt(end) === 41 /* ) */))
+  ) {
+    const wrapped = text.slice(start - 1, end + 1);
+    if (isPlaceholderValue(wrapped)) return;
+  }
+  // Skip `(sensitive value)` placeholder tokens and `pam_unix(passwd:chauthtok)` PAM module tags
+  if (
+    start >= 1 &&
+    text.charCodeAt(start - 1) === 40 &&
+    /^\(sensitive(?: value)?\)/i.test(text.slice(start - 1, start + 20))
+  ) {
+    return;
+  }
+  if (
+    end < len &&
+    text.charCodeAt(end) === 41 &&
+    /\(sensitive value\)$/i.test(text.slice(Math.max(lineStart, end - 20), end + 1))
+  ) {
+    return;
+  }
+  if (
+    end < len &&
+    text.charCodeAt(end) === 41 &&
+    /pam_\w+\([A-Za-z0-9_]+:[A-Za-z0-9_]+\)$/.test(text.slice(Math.max(lineStart, start - 32), end + 1))
+  ) {
+    return;
+  }
+
   const value = text.slice(start, end);
+  if (isPlaceholderValue(value)) return;
   if (!hasDigit && vlen <= MAX_STOP_LEN && STOP_WORDS.has(value.toLowerCase())) return;
 
   let key: string;
   let keyFlags: number;
   let explicit: boolean;
+  let syntheticLeftPrefix = '';
   if (hasPathKey) {
     key = text.slice(pathKeyStart, pathKeyEnd);
     keyFlags = getKeyFlags(key);
@@ -329,27 +479,60 @@ function emitSpan(
     keyFlags = leafKeyFlags;
     explicit = true;
   } else {
-    findKeyBefore(text, start);
+    findKeyBefore(text, start, lineStart);
     explicit = kbExplicit;
     if (kbStart < kbEnd) {
       key = text.slice(kbStart, kbEnd);
       keyFlags = getKeyFlags(key);
     } else {
-      key = '';
-      keyFlags = 0;
+      const structured = findStructuredKey(text, lineStart, start, end);
+      if (structured) {
+        key = structured;
+        keyFlags = getKeyFlags(key);
+        explicit = true;
+        syntheticLeftPrefix = `${key}=`;
+      } else {
+        key = '';
+        keyFlags = 0;
+      }
+    }
+    // JSONL and embedded JSON: preserve parent object context for `"parent":{"name":"..."}` (all words in value)
+    if (!isJson) {
+      const parentMatch = JSON_PARENT_NAME_RE.exec(text.slice(Math.max(lineStart, start - 140), start));
+      if (parentMatch?.[1]) {
+        key = resolveNameWithParent(parentMatch[1]);
+        keyFlags = getKeyFlags(key);
+        explicit = true;
+        syntheticLeftPrefix = `"${key}": "`;
+      }
     }
   }
 
+  // 1-2 digit numbers (e.g. TIMEOUT=30, retries=12) are harmless unless under an explicit non-safe ID key (member_id=42).
+  if (hasDigit && vlen < 3) {
+    const isExplicitId = explicit && (keyFlags & KEY_ID) !== 0 && (keyFlags & KEY_SAFE) === 0;
+    if (!isExplicitId) return;
+  }
+
   if (!hasDigit && (keyFlags & KEY_SECRET) === 0 && isClassName(text, end, value)) return;
-  if (hasDigit && (keyFlags & KEY_SECRET) === 0 && value.includes('/') && PRODUCT_VERSION_RE.test(value)) return;
+  if (
+    hasDigit &&
+    (keyFlags & KEY_SECRET) === 0 &&
+    ((value.includes('/') && PRODUCT_VERSION_RE.test(value)) ||
+      (UA_KEY_RE.test(key) && HYPHEN_VERSION_RE.test(value)))
+  ) {
+    return;
+  }
   if (!explicit && (keyFlags & KEY_SECRET) !== 0 && ACTION_WORD_RE.test(value)) return;
 
   // The model has little evidence for unlabelled non-ASCII prose. Require
   // context for these words so ordinary translated messages stay readable.
   if (hasUnicode && !hasDigit) {
-    const relevant = (keyFlags & (KEY_NAME | KEY_SECRET)) !== 0 ||
-      ((keyFlags & KEY_ID) !== 0 && (keyFlags & KEY_SAFE) === 0);
-    if (!relevant && key.toLowerCase() !== 'name') return;
+    const relevant =
+      (keyFlags & (KEY_NAME | KEY_SECRET | KEY_PERSONAL)) !== 0 ||
+      ((keyFlags & KEY_ID) !== 0 && (keyFlags & KEY_SAFE) === 0) ||
+      ((keyFlags & KEY_OBJECT_PARENT) === 0 && key.toLowerCase().endsWith('name'));
+    if (!relevant) return;
   }
 
   if (deepEscapes) {
@@ -370,6 +553,13 @@ function emitSpan(
     const fullR = innerR + '",';
     const rEnd = fullR.length > RIGHT_CTX_LEN ? RIGHT_CTX_LEN : fullR.length;
     visit(region, start, end, value, key, keyFlags, explicit, fullL, lStart, fullL.length, fullR, 0, rEnd);
+  } else if (syntheticLeftPrefix) {
+    const re = end + RIGHT_CTX_LEN < lineEnd ? end + RIGHT_CTX_LEN : lineEnd;
+    visit(
+      region, start, end, value, key, keyFlags, explicit,
+      syntheticLeftPrefix, 0, syntheticLeftPrefix.length,
+      text, end, re,
+    );
   } else {
     const ls = start - LEFT_CTX_LEN > lineStart ? start - LEFT_CTX_LEN : lineStart;
     const re = end + RIGHT_CTX_LEN < lineEnd ? end + RIGHT_CTX_LEN : lineEnd;
@@ -435,6 +625,11 @@ export function forEachCandidate(
           ) {
             tokHasDigit = true;
             pos++;
+            continue;
+          }
+          if (ch === 37 /* % */ && pos > tokStart && isEncodedSignatureByte(text, pos, len)) {
+            tokHasDigit = true;
+            pos += 3;
             continue;
           }
         } else {

@@ -251,3 +251,254 @@ export function generateSnippets(count: number, seed: number): Snippet[] {
     return { name: `gen-${i}.log`, text: lines.join('\n') };
   });
 }
+
+/**
+ * LLM-designed contrastive gray-area, multilingual, and complex-format training corpus.
+ * Uses vocabulary disjoint from `stress.ts` and `complex.txt` so benchmarks remain honest.
+ */
+export function boundaryCorpus(count = 1800, seed = 42): Snippet[] {
+  const random = makeRandom(seed);
+  const int = (min: number, max: number) => min + Math.floor(random() * (max - min + 1));
+  const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]!;
+  const chars = (alphabet: string, n: number) =>
+    Array.from({ length: n }, () => alphabet[Math.floor(random() * alphabet.length)]).join('');
+  const pad = (n: number) => String(n).padStart(2, '0');
+
+  // Person vs object parent nouns for 2x2 contrastive nested JSON/JSONL minimal pairs
+  const personParents = [
+    'customer', 'user', 'member', 'contact', 'recipient', 'patient', 'employee',
+    'owner', 'buyer', 'author', 'person', 'student', 'passenger', 'account',
+    'profile', 'applicant', 'guest', 'driver', 'nurse', 'doctor', 'client',
+    'subscriber', 'assignee', 'requester', 'approver', 'payer', 'sender',
+    'receiver', 'beneficiary', 'candidate', 'holder', 'guardian', 'users', 'customers',
+  ];
+  const objectParents = [
+    'product', 'service', 'project', 'package', 'item', 'category', 'plan',
+    'theme', 'color', 'store', 'collection', 'font', 'palette', 'module',
+    'brand', 'plugin', 'event', 'widget', 'header', 'role', 'currency',
+    'stage', 'step', 'component', 'channel', 'template', 'campaign', 'workspace',
+    'metric', 'queue', 'bucket', 'device', 'platform', 'browser', 'products',
+  ];
+  // Ambiguous 1-word and 2-word names (disjoint from stress.ts contextSnippets)
+  const ambigSingle = [
+    'Hazel', 'Coral', 'Sterling', 'Ash', 'Brooks', 'Reed', 'Stone', 'Clay',
+    'Forest', 'River', 'Sky', 'Aurora', 'Violet', 'Amber', 'Ruby', 'Pearl',
+    'Slate', 'Cobalt', 'Velvet', 'Linen', 'Cedar', 'Willow', 'Aspen', 'Rowan',
+    'Briar', 'Morgan', 'Taylor', 'Jordan', 'Casey', 'Quinn', 'Avery', 'Riley',
+    'Saffron', 'Jasper', 'Cyrus', 'Gemma', 'Laurel', 'Maren', 'Nolan', 'Tessa',
+  ];
+  const ambigPair = [
+    'Rowan Frost', 'Hazel Crest', 'Cobalt Studio', 'Cedar Craft', 'Amber Vale',
+    'Willow Bay', 'Velvet Touch', 'Slate Works', 'Linen Loom', 'Coral Ridge',
+    'Morgan Hale', 'Clara Bennett', 'Arthur Pendelton', 'Nadia Okafor',
+    'Samir Patel', 'Elena Morales', 'Toby Lindholm', 'Sora Takahashi',
+    'Briar Creek', 'Aspen Glow', 'Sterling Peak', 'Pearl Harbor', 'Ruby Lane',
+  ];
+
+  // Multilingual names & ordinary messages (strictly disjoint from stress.ts)
+  const multiNames = [
+    '陈思远', '林嘉豪', '周婉婷', '高橋 健太', '鈴木 美咲', '정민수', '최서연', '鄧', '吳',
+    'Дмитрий Соколов', 'Елена Морозова', 'Олег Козлов', 'Оксана Шевченко', 'Νίκος Παπαδάκης',
+    'Σοφία Γεωργίου', 'عمر خالد', 'فاطمة الزهراء', 'طارق منصور', 'דוד מזרחי', 'תמר אברהם',
+    'अर्जुन वर्मा', 'नेहा गुप्ता', 'สมชาย ใจดี', 'Céline Moreau', 'François Lefèvre',
+    'Łukasz Kowalski', 'Mert Özdemir', 'Inês Carvalho', 'Søren Kierkegaard', 'Benoît Marchand',
+    'Trần Minh Quân', 'Aïcha Diallo', 'Klara Lindqvist', 'Gábor Szabó', 'Nerea Etxebarria',
+  ];
+  const multiMessages = [
+    '操作完成', '正在同步', '数据无效', '接続エラー', '再試行中', '読み込み完了', '성공적으로 저장됨',
+    '인증 실패', 'Сервер недоступен', 'Повторите попытку', 'Данные сохранены', 'فشل التحقق',
+    'انتهت المهلة', 'تم الإلغاء', 'Σύνδεση απέτυχε', 'Ολοκληρώθηκε', 'प्रक्रिया सफल',
+    'त्रुटि हुई', 'הפעולה הושלמה', 'שגיאת מערכת', 'Connexion réussie', 'Fichier introuvable',
+    'Actualización lista', 'Tiempo agotado', 'Vorgang abgebrochen', 'Ungültige Eingabe',
+    'Bağlantı kesildi', 'Nieprawidłowe dane', 'Operação concluída', 'ดำเนินการเสร็จสิ้น',
+  ];
+  const multiNameKeys = [
+    'recipient', 'customerName', 'firstName', 'lastName', 'full_name', 'displayName',
+    'owner', 'user_name', 'contactName', 'patient', 'applicant', 'driver', 'name',
+    'nombre', 'apellido', 'prénom', 'vorname', 'nachname', '姓名', 'имя', 'фамилия',
+  ];
+  const multiSafeKeys = [
+    'title', 'message', 'productName', 'description', 'status', 'result', 'error',
+    'comment', 'category', 'label', 'note', 'estado', '状态', 'themeName', 'planName',
+  ];
+
+  const snippets: Snippet[] = [];
+  for (let i = 0; i < count; i++) {
+    const r = random();
+    if (r < 0.24) {
+      // 2x2 contrastive nested JSON & JSONL pairs (same value under person vs object parent)
+      const val = random() < 0.55 ? pick(ambigSingle) : pick(ambigPair);
+      const isPerson = random() < 0.5;
+      const parent = isPerson ? pick(personParents) : pick(objectParents);
+      const marked = isPerson ? `«${val}»` : val;
+      const shape = int(0, 3);
+      if (shape === 0) {
+        snippets.push({ name: `bnd-nest-${i}.json`, text: JSON.stringify({ [parent]: { name: marked }, status: 'ok' }) });
+      } else if (shape === 1) {
+        snippets.push({ name: `bnd-arr-${i}.json`, text: JSON.stringify({ [parent]: [{ name: marked }], count: int(1, 20) }) });
+      } else if (shape === 2) {
+        const otherParent = isPerson ? pick(objectParents) : pick(personParents);
+        const otherVal = pick(ambigPair);
+        const otherMarked = isPerson ? otherVal : `«${otherVal}»`;
+        snippets.push({
+          name: `bnd-jsonl-${i}.jsonl`,
+          text: [
+            JSON.stringify({ level: 'INFO', [parent]: { name: marked }, event: 'sync' }),
+            JSON.stringify({ level: 'INFO', [otherParent]: { name: otherMarked }, event: 'done' }),
+          ].join('\n'),
+        });
+      } else {
+        // Bare `name` balanced: package/manifest/header (negative) vs person record (positive)
+        if (random() < 0.6) {
+          const svc = `${pick(['billing', 'checkout', 'auth', 'notify', 'search', 'media', 'edge'])}-${pick(['worker', 'service', 'api', 'gateway', 'ui', 'cli'])}`;
+          const hdr = pick(['Content-Type', 'Accept-Encoding', 'Cache-Control', 'User-Agent', 'X-Request-Id']);
+          snippets.push({
+            name: `bnd-pkg-${i}.json`,
+            text: JSON.stringify({
+              name: random() < 0.6 ? svc : hdr,
+              version: `${int(1, 5)}.${int(0, 20)}.${int(0, 9)}`,
+              role: { name: pick(['viewer', 'editor', 'guest', 'operator']) },
+              currency: { name: pick(['USD', 'EUR', 'GBP', 'JPY', 'CAD']) },
+            }),
+          });
+        } else {
+          snippets.push({
+            name: `bnd-person-${i}.json`,
+            text: JSON.stringify({ name: `«${pick(ambigPair)}»`, status: 'active', active: true }),
+          });
+        }
+      }
+    } else if (r < 0.46) {
+      // Multilingual PII & harmless messages across JSON and logs
+      const sensitive = random() < 0.55;
+      const key = sensitive ? pick(multiNameKeys) : pick(multiSafeKeys);
+      const val = sensitive ? pick(multiNames) : pick(multiMessages);
+      const outVal = sensitive ? `«${val}»` : val;
+      if (random() < 0.55) {
+        snippets.push({
+          name: `bnd-ml-${i}.json`,
+          text: JSON.stringify({ [key]: outVal, status: pick(multiMessages), attempt: int(1, 5) }),
+        });
+      } else {
+        snippets.push({
+          name: `bnd-ml-${i}.log`,
+          text: `INFO ${key}=${val.includes(' ') ? JSON.stringify(outVal) : outVal} elapsed=${int(5, 400)}ms`,
+        });
+      }
+    } else if (r < 0.68) {
+      // Complex structured formats: XML, PostgreSQL, SQL INSERT, access logs, arrays, missing PII keys
+      const kind = int(0, 5);
+      const fn = pick(['Amira', 'Tomasz', 'Kenji', 'Nadia', 'Mateo', 'Freya', 'Idris', 'Sonia', 'Hector', 'Mei']);
+      const ln = pick(['Benali', 'Nowak', 'Sato', 'Mansour', 'Ruiz', 'Lind', 'Mensah', 'Kapur', 'Vega', 'Zhou']);
+      const dob = `${int(1955, 2002)}-${pad(int(1, 12))}-${pad(int(1, 28))}`;
+      if (kind === 0) {
+        const mid = `${pick(['MEM', 'PAT', 'CLM'])}${chars(DIGITS, int(6, 8))}`;
+        snippets.push({
+          name: `bnd-xml-${i}.xml`,
+          text: `<Record><FirstName>«${fn}»</FirstName><LastName>«${ln}»</LastName><DateOfBirth>«${dob}»</DateOfBirth><MemberId>«${mid}»</MemberId><Status>active</Status></Record>`,
+        });
+      } else if (kind === 1) {
+        const uname = `${fn.toLowerCase()}${pick(['', '.', '_'])}${ln.toLowerCase()}${random() < 0.4 ? int(1, 99) : ''}`;
+        snippets.push({
+          name: `bnd-pg-${i}.log`,
+          text: `DETAIL: Key (${pick(['username', 'login', 'account_owner', 'member_id'])})=(«${uname}») already exists.`,
+        });
+      } else if (kind === 2) {
+        snippets.push({
+          name: `bnd-sql-${i}.log`,
+          text: `INFO SQL INSERT INTO patients (first_name, last_name, dob) VALUES ('«${fn}»', '«${ln}»', '«${dob}»')`,
+        });
+      } else if (kind === 3) {
+        const uname = `${fn.toLowerCase()}.${ln.toLowerCase()}`;
+        snippets.push({
+          name: `bnd-access-${i}.log`,
+          text: `«203.0.113.${int(1, 250)}» - «${uname}» [25/Dec/2026:12:00:${pad(int(0, 59))} +0000] "GET /dashboard HTTP/1.1" 200 ${int(200, 9000)}`,
+        });
+      } else if (kind === 4) {
+        snippets.push({
+          name: `bnd-arrp-${i}.json`,
+          text: JSON.stringify({
+            assignees: [`«${fn} ${ln}»`, `«${pick(ambigPair)}»`],
+            patient: `«${fn} ${ln}»`,
+            status: pick(['open', 'pending', 'closed']),
+          }),
+        });
+      } else {
+        const passNo = `${pick(['P', 'A', 'X'])}${chars(DIGITS, 7)}`;
+        const taxNo = `${pick(['TIN', 'TAX', 'SSN'])}-${chars(DIGITS, 6)}`;
+        const claimNo = `CLM-${int(2023, 2026)}-${chars(DIGITS, 5)}`;
+        const sig = `${chars(MIXED, 5)}%2B${chars(MIXED, 5)}%2F${chars(MIXED, 10)}`;
+        const shortRef = `${chars(LOWER, 1)}${chars(DIGITS, 4)}${chars(LOWER, 1)}${chars(DIGITS, 1)}`;
+        snippets.push({
+          name: `bnd-ids-${i}.json`,
+          text: random() < 0.55
+            ? JSON.stringify({
+                passport: `«${passNo}»`,
+                taxId: `«${taxNo}»`,
+                claimNo: `«${claimNo}»`,
+                member_id: int(2, 99),
+              }).replace(/"member_id":(\d+)/, '"member_id":«$1»')
+            : random() < 0.5
+              ? `GET /bucket/file.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=«${sig}»&X-Amz-Expires=${pick([60, 300, 900, 3600])} HTTP/1.1`
+              : `INFO job=resize-${int(1000, 9999)} width=1920x1080 ${pick(['userRef', 'acctRef', 'memberRef', 'custRef'])}=«${shortRef}»`,
+        });
+      }
+    } else {
+      // Hard-negative gray-area controls (LLM token counts, SRI hashes, git SHAs, UI phrases, TTLs, SQL/jobs)
+      const kind = int(0, 5);
+      if (kind === 0) {
+        snippets.push({
+          name: `bnd-llm-${i}.json`,
+          text: JSON.stringify({
+            model: pick(['gpt-4o', 'claude-3-5', 'gemini-2.5']),
+            usage: { input_tokens: int(50, 8000), output_tokens: int(20, 4000), total_tokens: int(100, 12000) },
+            max_tokens: pick([1024, 2048, 4096, 8192]),
+            tokens: int(100, 2000),
+          }),
+        });
+      } else if (kind === 1) {
+        const sri = `sha512-${chars(MIXED + '+/', 86)}==`;
+        const sha = chars(HEX, 40);
+        const dig = `sha256:${chars(HEX, 64)}`;
+        snippets.push({
+          name: `bnd-hash-${i}.log`,
+          text: `INFO asset integrity="${sri}" revision=${sha} shasum=${chars(HEX, 40)} ref=refs/heads/${pick(['main', 'release', 'dev'])} container=${dig}`,
+        });
+      } else if (kind === 2) {
+        snippets.push({
+          name: `bnd-ui-${i}.log`,
+          text: `INFO rendered ${pick(['customer portal', 'member benefits', 'user menu', 'login button', 'account settings', 'member upgrade', 'user profile'])} foreign_key=${pick(['user_id', 'account_id', 'order_id'])} expires_in=${pick([300, 900, 3600])} expiresIn=${pick([60, 600, 1800])}`,
+        });
+      } else if (kind === 3) {
+        const wordA = pick(['summerday', 'wintertime', 'springboard', 'autumnleaf', 'moonlight', 'sunflower', 'riverbank']);
+        const labelCode = `${pick(['Cobalt', 'Amber', 'Cedar', 'Slate', 'Willow'])}-${pick(['Ridge', 'Creek', 'Vale', 'Peak', 'Harbor'])}-${int(1000, 9999)}`;
+        const benignTag = `${pick(['xtask', 'xitem', 'xnode', 'xpart', 'xcache', 'xstep'])}_${chars(HEX, 7)}`;
+        snippets.push({
+          name: `bnd-job-${i}.log`,
+          text: [
+            `INFO worker job=${pick(['resize', 'email', 'sync', 'cleanup', 'index'])}-${int(1000, 9999)} ua=${pick(['okhttp', 'axios', 'got', 'curl'])}-${int(1, 9)}.${int(0, 20)}.${int(0, 9)} status=200`,
+            `echo ${wordA}`,
+            `nothing to see today, ${benignTag}`,
+            `{"caseVariant":"${labelCode}","status":"ok"}`,
+          ].join('\n'),
+        });
+      } else if (kind === 4) {
+        snippets.push({
+          name: `bnd-code-${i}.log`,
+          text: `ERROR ${pick(['ORA', 'BEA', 'HHH', 'JBAS', 'WFLY'])}-${pad(int(100, 99999))} GPU=${pick(['RTX', 'GTX'])}-${pick([3080, 4080, 4090])} patch=KB-${int(1000000, 9999999)}`,
+        });
+      } else {
+        const uname = `${pick(['jdoe', 'amara', 'kpatel', 'mrossi', 'lsato', 'dchen', 'rgarcia', 'nkim'])}`;
+        snippets.push({
+          name: `bnd-ph-${i}.log`,
+          text: [
+            `WARN value=[FILTERED] secret=(sensitive value) token=\${API_KEY} key={{SECRET}} PWD=/srv/www/${pick(['app', 'api', 'billing'])}`,
+            `WARN pam_unix(passwd:chauthtok): password changed for «${uname}»`,
+            `INFO Failed authentication attempt for «${uname}» from 127.0.0.1`,
+          ].join('\n'),
+        });
+      }
+    }
+  }
+  return snippets;
+}

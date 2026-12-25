@@ -215,18 +215,23 @@ export function detectAllFindings(
 /** Code and settings beside a sensitive name: `password = await prompt()`, `PASSWORD_ENABLED=yes` */
 const PLAIN_WORD_RE = /^(?:async|await|function|new|return|typeof|yield|yes|no|on|off|enabled|disabled)$/i;
 
+/** Config and structured data extensions that are NOT source code, so ML auto-masks them. */
+const DATA_CONFIG_EXT_RE = /\.(?:ya?ml|toml|xml|properties|ini|conf|cfg|env)$/i;
+
 /**
  * The model learned from logs. In code and Markdown it often flags ordinary names, such as
  * `text.slice`, and a mask there would break the code. Ask first, unless the same value is
- * masked elsewhere.
+ * masked elsewhere. Structured data/config files (YAML, TOML, XML, properties) stay auto-masked.
  */
 function askAboutUnsureModelFindings(modelFindings: RawFinding[], sources: SourceItem[]): void {
   const notLogs = new Set(
-    sources.filter((s) => s.format === 'code' || s.format === 'markdown').map((s) => s.id),
+    sources
+      .filter((s) => (s.format === 'code' || s.format === 'markdown') && !DATA_CONFIG_EXT_RE.test(s.name))
+      .map((s) => s.id),
   );
   const isUnsure = (f: RawFinding) =>
     (f.target === 'content' && notLogs.has(f.sourceId)) || PLAIN_WORD_RE.test(f.matchValue);
-  const masked = new Set(modelFindings.filter((f) => !isUnsure(f)).map((f) => f.matchValue));
+  const masked = new Set(modelFindings.filter((f) => !isUnsure(f) && !f.needsReview).map((f) => f.matchValue));
   for (const finding of modelFindings) {
     if (isUnsure(finding) && !masked.has(finding.matchValue)) finding.needsReview = true;
   }

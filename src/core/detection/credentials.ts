@@ -10,6 +10,7 @@ import {
 import {
   NON_SECRET_KV_LITERALS,
   PLACEHOLDER_TOKEN_RE,
+  isPlaceholderValue,
   normalizeFieldKey,
   normalizeLookupKey,
   sanitizeLabelPrefix,
@@ -30,15 +31,21 @@ const URL_SCHEME_RE = /\b([a-zA-Z][a-zA-Z0-9+.-]{1,15}):\/\//g;
 const URL_HOST_RE = /[A-Za-z0-9.\-[\]:]+(?=[/?#\s"'<>`,;)\]}\\]|$)/y;
 const MAX_URL_CREDENTIAL = 512;
 
-// The key may be quoted or in brackets, as in 'key': , \"key\": , "key" => , and [key] =>
+// The key may be quoted, bracketed, dotted (spring.datasource.password), or underscore-prefixed (_password)
 const KV_ASSIGNMENT_RE =
-  /(?<![A-Za-z0-9_.-])([A-Za-z][A-Za-z0-9_-]{1,63})(\\*["'`]|\])?[ \t]*(=>|[:=])[ \t]*/g;
+  /(?<![A-Za-z0-9_.-])(_?[A-Za-z][A-Za-z0-9_.-]{1,63})(\\*["'`]|\])?[ \t]*(=>|[:=])[ \t]*/g;
+const PROSE_PASSWORD_RE =
+  /\b(?:(?:my|the|temporary|temp|default|initial|new|old|root|admin|user|db|database)[ \t]+)?password[ \t]+is[ \t]+["']?([^\s"'`,;]{6,128})["']?/gi;
+const YAML_NAME_VALUE_RE =
+  /(?:^|\n)[ \t]*-[ \t]*name[ \t]*:[ \t]*["']?([A-Za-z_][A-Za-z0-9_.-]{1,63})["']?[ \t]*\r?\n[ \t]*value[ \t]*:[ \t]*(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"'`#][^\r\n#]*?))[ \t]*(?:#[^\r\n]*)?(?=\r?\n|$)/g;
 const XML_FIELD_RE =
   /<([A-Za-z][\w:.-]{0,63})(?:[ \t][^<>\r\n]{0,200})?>([^<>\r\n]{1,1024})<\/\1>/g;
 const CLI_FLAG_RE =
   /(?<![\w-])--([a-zA-Z][a-zA-Z0-9-]{1,40})(?:=|[ \t]+)(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"'`]+))/g;
 const DB_CLIENT_PASSWORD_RE = /\b(?:mysql|mysqldump|mysqladmin|mariadb)\b[^\r\n|;]{0,200}?[ \t]-p([^\s"'-][^\s"']*)/g;
 const CURL_USER_RE = /\bcurl\b[^\r\n|;]{0,400}?[ \t](?:-u|--user)[ \t]*["']?([^\s"':]+:[^\s"']+)/g;
+const CURL_COOKIE_RE =
+  /\bcurl\b[^\r\n|;]{0,400}?[ \t](?:-b|--cookie)[ \t]+(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"'`]+))/g;
 
 /** Words that start an expression in code, as in `password = await prompt()`. */
 const CODE_WORDS = new Set([
@@ -211,7 +218,7 @@ function pushCredential(
   labelPrefix: string,
   reason: string,
 ): void {
-  if (value.length === 0 || PLACEHOLDER_TOKEN_RE.test(value)) return;
+  if (value.length === 0 || isPlaceholderValue(value)) return;
   out.push({
     start,
     end: start + value.length,
@@ -325,9 +332,15 @@ export function scanAuthHeaders(text: string, out: TextSpanMatch[]): void {
     COOKIE_HEADER_RE.lastIndex = 0;
     while ((m = COOKIE_HEADER_RE.exec(text)) !== null) {
       const headerName = (m[1] ?? '').toLowerCase();
-      const rawCookies = m[2];
+      let rawCookies = m[2];
       if (!rawCookies) continue;
       const baseOffset = m.index + m[0].length - rawCookies.length;
+      // In `curl -H "Cookie: sid=abc" https://...`, stop at the closing header quote.
+      const beforeQuote = m.index > 0 ? text[m.index - 1] : '';
+      if (beforeQuote === '"' || beforeQuote === "'") {
+        const closeIdx = rawCookies.indexOf(beforeQuote);
+        if (closeIdx !== -1) rawCookies = rawCookies.slice(0, closeIdx);
+      }
       const parts = rawCookies.split(';');
       let partOffset = 0;
       const maxPairs = headerName === 'set-cookie' ? 1 : parts.length;
@@ -460,6 +473,13 @@ function extractAssignedValue(
 } | null {
   if (start >= text.length) return null;
   const first = text[start];
+  // Skip template placeholders and redaction markers: ${API_KEY}, {{SECRET}}, [FILTERED], (sensitive value)
+  if (!isCustomField && (first === '$' || first === '{' || first === '[' || first === '(')) {
+    const ph = /^(?:\$\{[A-Za-z_][\w.-]*\}|\{\{[^{}\r\n]{1,64}\}\}|\[(?:REDACTED|FILTERED|MASKED|HIDDEN|SECRET|OMITTED)\]|\(sensitive(?: value)?\))/i.exec(
+      text.slice(start, start + 80),
+    );
+    if (ph) return null;
+  }
   // JSON inside a string: \"password\": \"value\"
   const escapedQuote = first === '\\' ? /^\\+["']/.exec(text.slice(start, start + 16))?.[0] : undefined;
   if (escapedQuote) {
@@ -532,11 +552,10 @@ export function scanKeyValueAssignments(
   customFieldMap: Map<string, CustomFieldRule>,
   out: TextSpanMatch[],
 ): void {
-  if (!text.includes('=') && !text.includes(':')) return;
-
-  KV_ASSIGNMENT_RE.lastIndex = 0;
   let m: RegExpExecArray | null;
-  while ((m = KV_ASSIGNMENT_RE.exec(text)) !== null) {
+  if (text.includes('=') || text.includes(':')) {
+    KV_ASSIGNMENT_RE.lastIndex = 0;
+    while ((m = KV_ASSIGNMENT_RE.exec(text)) !== null) {
     const rawKey = m[1];
     const keyClose = m[2];
     const separator = m[3];
@@ -561,7 +580,19 @@ export function scanKeyValueAssignments(
     if (!extracted) continue;
 
     const { valStart, valEnd, value } = extracted;
-    if (PLACEHOLDER_TOKEN_RE.test(value)) continue;
+    if (isPlaceholderValue(value)) continue;
+    // PWD=/srv/www/app is a working directory path, not a password.
+    if (!customRule && normKey === 'pwd' && /^(?:\/|\.\.?\/|~|[A-Za-z]:\\)/.test(value)) continue;
+    // PAM service syntax like `pam_unix(passwd:chauthtok)` is not a password assignment.
+    if (
+      !customRule &&
+      normKey === 'passwd' &&
+      separator === ':' &&
+      m.index >= 4 &&
+      /pam_\w+\($/.test(text.slice(Math.max(0, m.index - 24), m.index))
+    ) {
+      continue;
+    }
     // pass=12 is a test count and pass: src/a.test.ts is a file. Leave those to the model.
     if (!customRule && isWeakPasswordKey(rawKey) && !/^(?=.*\d)(?=.*[A-Za-z])[^/]{6,}$/.test(value)) continue;
 
@@ -591,6 +622,41 @@ export function scanKeyValueAssignments(
         labelPrefix,
         userDefined: false,
       });
+    }
+  }
+  }
+
+  // Prose passwords: "my password is Hunter2!x9", "temporary password is Blue-Tiger-42"
+  if (text.toLowerCase().includes('password is ')) {
+    PROSE_PASSWORD_RE.lastIndex = 0;
+    while ((m = PROSE_PASSWORD_RE.exec(text)) !== null) {
+      const value = m[1]!;
+      // Require digit or punctuation/symbol so ordinary prose ("password is invalid") is ignored.
+      if (!/[\d!@#$%^&*_+=~-]/.test(value)) continue;
+      if (isPlaceholderValue(value) || NON_SECRET_KV_LITERALS.has(value.toLowerCase())) continue;
+      const start = m.index + m[0].lastIndexOf(value);
+      pushCredential(out, start, value, 'PASSWORD', 'Prose password value detected');
+    }
+  }
+
+  // YAML list env style: `- name: DB_PASSWORD\n  value: hunter2x`
+  if (text.includes('name:') && text.includes('value:')) {
+    YAML_NAME_VALUE_RE.lastIndex = 0;
+    while ((m = YAML_NAME_VALUE_RE.exec(text)) !== null) {
+      const keyName = m[1]!;
+      const norm = normalizeFieldKey(keyName);
+      const customRule = customFieldMap.get(norm);
+      const sensitiveKey = sensitiveAssignmentKey(keyName, norm);
+      if (!customRule && !sensitiveKey) continue;
+      const value = (m[2] ?? m[3] ?? m[4] ?? '').trim();
+      if (!value || isPlaceholderValue(value) || NON_SECRET_KV_LITERALS.has(value.toLowerCase())) continue;
+      const valIdx = m[0].lastIndexOf(value);
+      if (valIdx < 0) continue;
+      const start = m.index + valIdx;
+      const labelPrefix = customRule
+        ? sanitizeLabelPrefix(customRule.labelPrefix, 'FIELD')
+        : getSensitiveKeyPrefix(sensitiveKey!);
+      pushCredential(out, start, value, labelPrefix, `YAML env "${keyName}" value detected`);
     }
   }
 }
@@ -632,6 +698,31 @@ export function scanCommandLineSecrets(text: string, out: TextSpanMatch[]): void
       const value = m[1]!;
       if (value.startsWith('$')) continue;
       pushCredential(out, m.index + m[0].length - value.length, value, label, 'Command-line password detected');
+    }
+  }
+  if (text.includes('curl')) {
+    CURL_COOKIE_RE.lastIndex = 0;
+    while ((m = CURL_COOKIE_RE.exec(text)) !== null) {
+      const raw = m[1] ?? m[2] ?? m[3];
+      if (!raw || raw.startsWith('$')) continue;
+      const rawStart = m.index + m[0].lastIndexOf(raw);
+      const parts = raw.split(';');
+      let partOff = 0;
+      for (const part of parts) {
+        const eqIdx = part.indexOf('=');
+        if (eqIdx !== -1) {
+          const name = part.slice(0, eqIdx).trim().toLowerCase();
+          if (name.length > 0 && !COOKIE_ATTR_NAMES.has(name)) {
+            const rawVal = part.slice(eqIdx + 1);
+            const lead = rawVal.length - rawVal.trimStart().length;
+            const val = rawVal.trim();
+            if (val.length > 0 && !isPlaceholderValue(val)) {
+              pushCredential(out, rawStart + partOff + eqIdx + 1 + lead, val, 'COOKIE', 'Command-line cookie value detected');
+            }
+          }
+        }
+        partOff += part.length + 1;
+      }
     }
   }
 }

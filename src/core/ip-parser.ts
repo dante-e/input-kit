@@ -249,6 +249,37 @@ function isVersionKeyword(raw: string): boolean {
   return false;
 }
 
+const IP_PATH_SEGMENTS = new Set([
+  'ip', 'ips', 'host', 'hosts', 'node', 'nodes', 'server', 'servers',
+  'client', 'clients', 'addr', 'address', 'peer', 'peers', 'proxy',
+  'from', 'to', 'src', 'dst', 'remote', 'origin', 'target', 'endpoint',
+]);
+
+/** Detect browser/product versions like `Chrome/126.0.0.0` or `Edg/126.0.0.0`. */
+function isPrecededByProductSlash(text: string, start: number): boolean {
+  if (start < 3 || text.charCodeAt(start - 1) !== 0x2f /* / */) return false;
+  if (text.charCodeAt(start - 2) === 0x2f /* // */) return false;
+  let pos = start - 2;
+  const minStart = Math.max(0, pos - 32);
+  let hasAlpha = false;
+  while (pos >= minStart) {
+    const ch = text.charCodeAt(pos);
+    if (isAsciiAlpha(ch)) {
+      hasAlpha = true;
+      pos--;
+    } else if (isDigit(ch) || ch === 0x5f || ch === 0x2d || ch === 0x2e) {
+      pos--;
+    } else {
+      break;
+    }
+  }
+  if (!hasAlpha) return false;
+  // A leading `/` means a URL path like `/nodes/10.0.0.1`, not a product/version token.
+  if (pos >= 0 && (text.charCodeAt(pos) === 0x2f || text.charCodeAt(pos) === 0x3a)) return false;
+  const word = text.slice(pos + 1, start - 1).toLowerCase();
+  return word.length >= 2 && !IP_PATH_SEGMENTS.has(word);
+}
+
 /**
  * Detect prefixes like `version=1.2.3.4`, `version: 1.2.3.4`, or `"appVersion": "1.2.3.4"`.
  */
@@ -362,7 +393,12 @@ function tryMatchIpv4InRun(
         (isWordChar(nextCode) ||
           (nextCode === 0x2e /* . */ && !isSentenceDotAfter(text, candEnd)));
 
-      if (!badPrev && !badNext && !isPrecededByVersionKeyword(text, segStart)) {
+      if (
+        !badPrev &&
+        !badNext &&
+        !isPrecededByVersionKeyword(text, segStart) &&
+        !isPrecededByProductSlash(text, segStart)
+      ) {
         out.push({
           start: segStart,
           end: candEnd,
