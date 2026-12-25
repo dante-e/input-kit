@@ -8,10 +8,14 @@ const WIN_USER_DIR_RE =
 
 const PHONE_PATTERNS: ReadonlyArray<RegExp> = [
   /(?<![A-Za-z0-9+])\+\d{1,3}[-.\s](?:\(\d{1,4}\)[-.\s]?)?\d{2,4}[-.\s]\d{3,4}(?:[-.\s]\d{2,4})?(?![A-Za-z0-9])/g,
+  /(?<![A-Za-z0-9+])\+\d{1,3}[ \t]\d{3,5}[ \t]\d{5,7}(?![A-Za-z0-9])/g,
   /(?<![A-Za-z0-9+])\+[1-9]\d{9,14}(?![A-Za-z0-9])/g,
   /(?<![A-Za-z0-9])\(\d{3}\)[-.\s]?\d{3}[-.\s]\d{4}(?![A-Za-z0-9])/g,
-  /(?<![A-Za-z0-9-])\d{3}[-.]\d{3}[-.]\d{4}(?![A-Za-z0-9-])/g,
+  /(?<![A-Za-z0-9-])(?:1[-.])?\d{3}[-.]\d{3}[-.]\d{4}(?![A-Za-z0-9-])/g,
 ];
+
+const LABELED_PHONE_RE =
+  /\b(?:phone|tel|telephone|telefono|mobile|cell|fax|callback[ \t]+tel|alt)[ \t]*(?:=>|[:=])[ \t]*["']?(\+?\d{3,5}[ \t]\d{3,6}(?:[ \t]\d{3,4})?)(?![A-Za-z0-9])/gi;
 
 const PREFIXED_ID_RE =
   /(?<![A-Za-z0-9_-])([A-Z]{2,8})-(\d{3,18})(?![A-Za-z0-9_-])/g;
@@ -93,6 +97,26 @@ export function scanPhoneNumbers(text: string, out: TextSpanMatch[]): void {
         userDefined: false,
       });
     }
+  }
+
+  LABELED_PHONE_RE.lastIndex = 0;
+  let lm: RegExpExecArray | null;
+  while ((lm = LABELED_PHONE_RE.exec(text)) !== null) {
+    const value = lm[1]!;
+    const digits = countDigits(value);
+    if (digits < 9 || digits > 15) continue;
+    const start = lm.index + lm[0].length - value.length;
+    out.push({
+      start,
+      end: start + value.length,
+      category: 'phone',
+      severity: 'suggest',
+      reason: 'Labeled phone number detected',
+      matchValue: value,
+      lookupKey: normalizeLookupKey('phone', value),
+      labelPrefix: 'PHONE',
+      userDefined: false,
+    });
   }
 }
 

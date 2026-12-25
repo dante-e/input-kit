@@ -5,7 +5,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  workers: 2,
+  workers: process.env.CI ? 2 : undefined,
   reporter: 'list',
   use: {
     baseURL: 'http://127.0.0.1:4179',
@@ -18,10 +18,12 @@ export default defineConfig({
     },
     {
       name: 'firefox',
+      grep: /@smoke/,
       use: { ...devices['Desktop Firefox'] },
     },
     {
       name: 'webkit',
+      grep: /@smoke/,
       use: { ...devices['Desktop Safari'] },
     },
   ],

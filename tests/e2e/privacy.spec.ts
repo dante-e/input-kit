@@ -23,6 +23,12 @@ test.describe('Input Kit privacy and security guarantees', () => {
     await page.goto('/');
     await expect(page.getByTestId('try-example')).toBeVisible();
 
+    const csp = await page
+      .locator('meta[http-equiv="Content-Security-Policy"]')
+      .getAttribute('content');
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain("connect-src 'none'");
+
     const attemptedRequests: string[] = [];
     await page.route('**/*', async (route) => {
       attemptedRequests.push(route.request().url());
@@ -50,7 +56,7 @@ test.describe('Input Kit privacy and security guarantees', () => {
     expect(attemptedRequests).toEqual([]);
   });
 
-  test('large imports can fetch only the worker script, including after Clear', async ({ page }) => {
+  test('large imports can fetch only the worker script, including after Clear @smoke', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByTestId('try-example')).toBeVisible();
 
@@ -133,19 +139,6 @@ test.describe('Input Kit privacy and security guarantees', () => {
     const text = await previewEl.textContent();
     expect(text).toContain('<img src=x onerror="window.__xss=1">');
     expect(text).toContain('RED ALERT');
-  });
-
-  test('production CSP meta tag enforces connect-src none and default-src self', async ({
-    page,
-  }) => {
-    await page.goto('/');
-    const csp = await page
-      .locator('meta[http-equiv="Content-Security-Policy"]')
-      .getAttribute('content');
-
-    expect(csp).not.toBeNull();
-    expect(csp).toContain("default-src 'self'");
-    expect(csp).toContain("connect-src 'none'");
   });
 
   test('Clear resets sources, output, findings, and session replacement map', async ({ page }) => {

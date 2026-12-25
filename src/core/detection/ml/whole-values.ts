@@ -1,7 +1,7 @@
 import type { RawFinding } from '../../types.ts';
 import { makeRawFindingFromJsonLeaf } from '../json.ts';
 import type { SearchRegion } from '../shared.ts';
-import { getKeyFlags, isEverydayWord, KEY_NAME } from './features.ts';
+import { getKeyFlags, isEverydayWord, KEY_NAME, KEY_PERSONAL } from './features.ts';
 import { inferMlLabel, type MlLabel } from './label.ts';
 
 /** Fields that hold a name, address or postal code, which can have more than one word. */
@@ -28,7 +28,9 @@ function isNameText(value: string): boolean {
 
 function labelForKey(key: string | undefined): MlLabel | undefined {
   if (!key) return undefined;
-  const label = inferMlLabel('x', key, getKeyFlags(key));
+  const flags = getKeyFlags(key);
+  if ((flags & (KEY_NAME | KEY_PERSONAL)) === 0 && !/^(?:name|address)$/i.test(key)) return undefined;
+  const label = inferMlLabel('x', key, flags);
   return MULTI_WORD_LABELS.has(label.labelPrefix) ? label : undefined;
 }
 
@@ -170,9 +172,11 @@ export function widenToWholeValues(findings: RawFinding[], regions: SearchRegion
       !span.label && region === lastRegion && from === lastEnd + 1 && text[lastEnd] === ' ' &&
       previous !== undefined && MULTI_WORD_LABELS.has(previous.labelPrefix) &&
       finding.labelPrefix === 'VALUE' && /^\p{Lu}\p{L}+$/u.test(finding.matchValue);
+    let mergedNeedsReview = finding.needsReview;
     if (isLastName) {
       const start = previous.jsonInfo?.innerStart ?? previous.start;
       span = { start, end: to, label: previous };
+      mergedNeedsReview = Boolean(previous.needsReview && finding.needsReview);
       result.pop();
     } else if (!span.label && PERSON_LABELS.has(finding.labelPrefix)) {
       span.end = endOfName(text, from, to);
@@ -202,6 +206,7 @@ export function widenToWholeValues(findings: RawFinding[], regions: SearchRegion
       labelPrefix: span.label?.labelPrefix ?? finding.labelPrefix,
       matchValue: value,
       lookupKey: span.decoded ?? value,
+      needsReview: mergedNeedsReview,
       jsonInfo: undefined,
     };
     result.push(

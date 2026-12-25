@@ -20,6 +20,27 @@ export const FEATURE_NAMES = [
   'prefixedIdShape',
   'looksLikeCodeOrFile',
   'leadingZeroDigits',
+  'lEndsQuote',
+  'lEndsSlash',
+  'lEndsEq',
+  'lEndsBracket',
+  'lEndsSpace',
+  'rStartsQuote',
+  'rStartsSlash',
+  'rStartsBracket',
+  'rStartsSpace',
+  'rEmpty',
+  'leftWordCount',
+  'lastLeftWordLen',
+  'uniqueCharRatio',
+  'startsWithUpper',
+  'isAllUpper',
+  'upperRatio',
+  'maxDigitRun',
+  'maxLetterRun',
+  'hasNonAscii',
+  'isAlgoOrRef',
+  'parentIsObject',
 ] as const;
 
 export const KEY_PERSONAL = 1;
@@ -28,6 +49,8 @@ export const KEY_ID = 4;
 export const KEY_SAFE = 8;
 export const KEY_NAME = 16;
 export const KEY_CODE_FILE = 32;
+export const KEY_OBJECT_PARENT = 64;
+export const KEY_TOKEN_COUNT = 128;
 
 const SECRET_WORDS = new Set([
   'auth', 'session', 'sess', 'token', 'secret', 'credential', 'cred', 'key',
@@ -39,53 +62,94 @@ const SECRET_SUFFIXES = ['nonce', 'token', 'secret', 'passwd', 'password', 'cred
 /** Personal and card details. Counted as secret words, and never cancelled by a safe word: postal_code. */
 const PERSONAL_WORDS = new Set([
   'cvv', 'cvc', 'ccv', 'pin', 'zip', 'zipcode', 'postal', 'postcode',
-  'phone', 'mobile', 'expiry', 'expires', 'dob', 'birth', 'ssn', 'iban', 'mrn',
-  'sortcode', 'passcode', 'routing', 'areacode',
+  'phone', 'mobile', 'telephone', 'tel', 'telefono', 'expiry', 'expires',
+  'dob', 'birth', 'birthdate', 'birthday', 'dateofbirth', 'geburtsdatum',
+  'ssn', 'iban', 'mrn', 'passport', 'taxid', 'tin', 'claim', 'claimno',
+  'sortcode', 'passcode', 'routing', 'areacode', 'driverslicense',
 ]);
+const EXPIRES_TTL_PARTNERS = new Set(['in', 'amz', 'sec', 'secs', 'second', 'seconds', 'ms', 'ttl', 'at', 'after']);
+const NON_SECRET_KEY_PREFIXES = new Set(['foreign', 'primary', 'sort', 'cache', 'partition', 'routing', 'group', 'join', 'composite', 'unique', 'index']);
 const ID_WORDS = new Set([
   'id', 'ref', 'reference', 'no', 'num', 'number', 'acct', 'account',
   'customer', 'cust', 'order', 'policy', 'invoice', 'member', 'user',
   'patient', 'claim', 'cart', 'payment', 'shipment', 'device', 'buyer',
-  'transaction', 'trace', 'card', 'address',
+  'transaction', 'trace', 'card', 'address', 'passport', 'tax', 'badge',
 ]);
 const SAFE_WORDS = new Set([
   'version', 'ver', 'status', 'error', 'err', 'commit', 'type', 'mode',
   'code', 'ts', 'time', 'timestamp', 'date', 'at', 'build', 'duration', 'ms',
-  'size', 'bytes', 'count', 'etag', 'checksum', 'sha', 'line', 'port', 'fee',
-  'gross', 'amount', 'total', 'price', 'tax', 'currency', 'quantity',
-  'agent', 'method', 'ttl', 'integrity', 'digest', 'timeout', 'limit',
-  'length', 'pid', 'tid', 'width', 'height', 'release',
+  'size', 'bytes', 'count', 'etag', 'checksum', 'sha', 'shasum', 'sha256',
+  'sha384', 'sha512', 'revision', 'rev', 'container', 'image', 'line', 'port',
+  'fee', 'gross', 'amount', 'total', 'price', 'tax', 'currency', 'quantity',
+  'agent', 'ua', 'method', 'ttl', 'integrity', 'digest', 'timeout', 'limit',
+  'length', 'pid', 'tid', 'width', 'height', 'release', 'gpu', 'cpu', 'patch',
+  'model', 'algorithm', 'stream', 'level', 'outcome', 'locale', 'display',
+  'active', 'confirmed', 'estado', 'foreign', 'max', 'min', 'input', 'output',
+  'prompt', 'completion',
 ]);
 
 /** Keys whose value is often a person's name, login, hostname, or place, with no digits in it. */
 const NAME_WORDS = new Set([
   'user', 'username', 'login', 'logon', 'owner', 'customer', 'member',
-  'buyer', 'recipient', 'principal', 'author', 'firstname', 'lastname',
-  'surname', 'nickname', 'fullname', 'street', 'street1', 'street2',
-  'address1', 'address2', 'line1', 'line2', 'city', 'town', 'hostname',
+  'buyer', 'recipient', 'principal', 'author', 'patient', 'applicant',
+  'guest', 'driver', 'nurse', 'doctor', 'passenger', 'subscriber', 'assignee',
+  'requester', 'approver', 'payer', 'sender', 'receiver', 'beneficiary',
+  'candidate', 'employee', 'student', 'person', 'profile',
+  'holder', 'signer', 'dependent', 'guardian',
+  'firstname', 'lastname', 'surname', 'nickname', 'fullname', 'givenname', 'familyname',
+  'street', 'street1', 'street2', 'address1', 'address2', 'line1', 'line2', 'city', 'town', 'hostname',
+  // Common international PII field names
+  'nombre', 'apellido', 'prenom', 'prénom', 'nom', 'vorname', 'nachname',
+  '姓名', '名字', '氏名', 'имя', 'фамилия', '이름', 'الاسم',
 ]);
 /** "name" or "id" alone is too vague, so it needs one of these beside it: first_name, login_id. */
 const NAME_PARTNERS = new Set([
   'first', 'last', 'middle', 'full', 'given', 'family', 'display',
   'billing', 'shipping', 'card', 'holder', 'contact', 'user',
-  'customer', 'member', 'account', 'login', 'owner',
+  'customer', 'member', 'account', 'login', 'owner', 'patient',
+  'applicant', 'guest', 'driver', 'nurse', 'doctor', 'passenger',
+  'subscriber', 'assignee', 'requester', 'approver', 'payer', 'sender',
+  'receiver', 'beneficiary', 'candidate', 'employee', 'student', 'person',
+  'profile', 'recipient', 'author', 'buyer', 'client',
+]);
+/** Parent nouns for JSON objects whose `name` is a thing/label, not a person. */
+export const OBJECT_PARENT_WORDS = new Set([
+  'product', 'service', 'project', 'package', 'item', 'category', 'plan',
+  'theme', 'color', 'colour', 'store', 'shop', 'collection', 'font', 'palette',
+  'module', 'brand', 'plugin', 'event', 'widget', 'header', 'role', 'currency',
+  'country', 'region', 'zone', 'stage', 'step', 'image', 'container', 'cluster',
+  'namespace', 'queue', 'topic', 'bucket', 'table', 'schema', 'database', 'column',
+  'field', 'metric', 'alert', 'rule', 'policy', 'app', 'application', 'component',
+  'library', 'repo', 'repository', 'branch', 'tag', 'release', 'version', 'channel',
+  'group', 'team', 'department', 'workspace', 'env', 'environment', 'tier', 'level',
+  'template', 'layout', 'style', 'icon', 'asset', 'route', 'endpoint', 'workflow',
+  'pipeline', 'command', 'tool', 'feature', 'flag', 'experiment', 'variant',
+  'campaign', 'promo', 'coupon', 'discount', 'sku', 'offer', 'bundle', 'catalog',
+  'menu', 'page', 'view', 'screen', 'tab', 'section', 'block', 'button', 'link',
+  'badge', 'label', 'chip', 'modal', 'dialog', 'toast', 'banner', 'chart', 'graph',
+  'report', 'dashboard', 'browser', 'platform', 'runtime', 'language', 'locale',
+  'timezone', 'bank', 'network', 'carrier', 'provider', 'vendor', 'status', 'state',
+  'type', 'kind', 'format', 'codec', 'driver_name', 'engine', 'model', 'action',
+  'task', 'job', 'option', 'setting', 'config', 'file', 'folder', 'dir', 'path',
+  'method', 'error', 'exception', 'log', 'span', 'trace', 'title', 'summary', 'description',
+  'result', 'text', 'note', 'response', 'msg', 'message',
 ]);
 /** Words that often follow "user", "owner", "for", or "by" in a log without naming anyone. */
 const EVERYDAY_WORDS = new Set(
   ('a an and are as at be been being but by can cannot could did do does for from go had has have he if in into io ip is it its js may me might must my no not of off ok on or os out py rb ' +
     'should so than that the their then this to ts ui up us under was we were when which while who will with without would you your ' +
-    'about accessed account accounts action active added address after again against agent all already any api attempt attempted auth authenticated authentication authorization authorized ' +
-    'back backup batch before below between blocked both build cache called canceled cancelled cart changed check checked clicked close closed code commit committed completed config configuration confirmed connect connected connection context count created creation credentials ' +
-    'data date days db debug default delay deleted denied deploy deployed details disabled disconnect disconnected disk down during ' +
-    'each email empty enabled end entered error etc event events every example exists expired external failed failure false fatal fetch fetching field file finished first flag flags for format found ' +
-    'get got group guard has health here host hours html http https id ids inactive index info init input internal invalid interval invited item items job joined json ' +
+    'about accessed account accounts action active added address after again against agent all already any api app assignment assignments attempt attempted auth authenticated authentication authorization authorized ' +
+    'back backup batch before below benefits between billing blocked both build button cache called canceled cancelled cart changed chauthtok check checked checkout clicked close closed code commit committed completed config configuration confirmed confirmado connect connected connection content context count created creation credentials ' +
+    'data date days db debug default delay deleted demo denied deploy deployed details dev develop disabled disconnect disconnected disk down during ' +
+    'each echo editor email empty enabled end entered error estado etc event events every example exists expired external failed failure false fatal fetch fetching field file filtered finished first flag flags for format found ' +
+    'get got group guard guest has having health heads here host hours html http https id ids import inactive index info init input insert internal invalid interval invited item items job join joined json ' +
     'key last latency left length limit line list load loaded loading local locked logged login logout lookup lost ' +
-    'made main management max memory message metric metrics min minutes missing mode model modified more most ' +
+    'made main management masked master max memory menu message metric metrics min minutes missing mode model modified more most ' +
     'name network new next node nodes none notice now null object offset once only open opened option options order other over ' +
-    'page panic password path per period permission permissions phase policy port preferences prev previous primary private process profile public ' +
-    'query queue ran range rate read reason received record registered registration rejected remote removed request requested response result results retries retry role roles run ' +
-    'same save saved saving search second seconds selected send sending sent server service session sessions settings signed size some stage start started state static status step stop stopped store submitted succeeded success sum sync ' +
-    'table task test text there third thread through time timeout timestamp token total tried true type undefined unknown unlocked update updated uri url used user username users using valid validation value verified version via visited warn warning window write xml')
+    'page panic password path per period permission permissions phase placeholder plain policy port portal preferences prev previous primary private process production profile public ' +
+    'query queue ran range rate read reason received record redacted refs registered registration rejected remote removed reported request requested response result results retries retry role roles rollback run ' +
+    'same sample save saved saving search second seconds select selected send sending sent sensitive server service session sessions setting settings signed size some stage staging start started state static status step stop stopped store submitted succeeded success sum sync ' +
+    'table task test text there third thread through time timeout timestamp token total tried true type undefined unknown unlocked update updated upgrade uri url used user username users using valid validation value values verified version via viewer visited warn warning where window worker write xml')
     .split(' '),
 );
 
@@ -156,15 +220,27 @@ export function keyWords(key: string): string[] {
 
 /** Also matches simple plurals, since paths use them: /customers/123. */
 const includes = (set: Set<string>, words: string[]): boolean =>
-  words.some((w) => set.has(w) || (w.endsWith('s') && set.has(w.slice(0, -1))) || (w.endsWith('es') && set.has(w.slice(0, -2))));
+  words.some((w) => set.has(w) || (w.endsWith('s') && set.has(w.slice(0, -1))) || (w.endsWith('es') && set.has(w.slice(0, -2))) || (w.endsWith('ies') && set.has(w.slice(0, -3) + 'y')));
 
 const hasSecretSuffix = (words: string[]): boolean =>
-  words.some((w) => w.length >= 6 && SECRET_SUFFIXES.some((s) => w.endsWith(s)));
+  words.some((w) => w.length >= 6 && !w.startsWith('not') && SECRET_SUFFIXES.some((s) => w.endsWith(s)));
 
-export const hasPersonalWord = (words: string[]): boolean =>
-  includes(PERSONAL_WORDS, words) || (words.length >= 2 && PERSONAL_WORDS.has(words.join('')));
-export const hasSecretWord = (words: string[]): boolean =>
-  includes(SECRET_WORDS, words) || hasSecretSuffix(words) || hasPersonalWord(words);
+export const hasPersonalWord = (words: string[]): boolean => {
+  // expires_in, expiresIn, X-Amz-Expires are TTL durations in seconds, not card expiry dates.
+  const isExpiryTtl =
+    words.includes('expires') && words.some((w) => EXPIRES_TTL_PARTNERS.has(w));
+  const filtered = isExpiryTtl ? words.filter((w) => w !== 'expires') : words;
+  return (
+    includes(PERSONAL_WORDS, filtered) ||
+    (filtered.length >= 2 && PERSONAL_WORDS.has(filtered.join('')))
+  );
+};
+export const hasSecretWord = (words: string[]): boolean => {
+  if (words.length >= 2 && words.at(-1) === 'key' && NON_SECRET_KEY_PREFIXES.has(words[0]!)) {
+    return false;
+  }
+  return includes(SECRET_WORDS, words) || hasSecretSuffix(words) || hasPersonalWord(words);
+};
 export const hasIdWord = (words: string[]): boolean => includes(ID_WORDS, words);
 export const hasSafeWord = (words: string[]): boolean => includes(SAFE_WORDS, words);
 
@@ -174,7 +250,22 @@ export const hasNameWord = (words: string[]): boolean => {
   if (!last) return false;
   if (includes(NAME_WORDS, [last])) return true;
   if ((last === 'name' || last === 'id') && NAME_PARTNERS.has(words.at(-2) ?? '')) return true;
+  if (
+    (last === 'name' || last === 'id') &&
+    words.length >= 2 &&
+    includes(NAME_PARTNERS, [words.at(-2)!])
+  ) {
+    return true;
+  }
   return false;
+};
+export const isObjectParentKey = (words: string[]): boolean => {
+  if (words.length === 0) return false;
+  const last = words.at(-1)!;
+  if (last === 'name' && words.length >= 2) {
+    return includes(OBJECT_PARENT_WORDS, [words.at(-2)!]);
+  }
+  return words.length === 1 && includes(OBJECT_PARENT_WORDS, [last]);
 };
 export const isEverydayWord = (value: string): boolean =>
   value.length <= MAX_EVERYDAY_LEN && EVERYDAY_WORDS.has(value.toLowerCase());
@@ -189,11 +280,13 @@ export function getKeyFlags(key: string): number {
   const words = keyWords(key);
   let flags = 0;
   if (hasPersonalWord(words)) flags |= KEY_PERSONAL | KEY_SECRET;
-  else if (includes(SECRET_WORDS, words) || hasSecretSuffix(words)) flags |= KEY_SECRET;
+  else if (hasSecretWord(words)) flags |= KEY_SECRET;
   if (hasIdWord(words)) flags |= KEY_ID;
   if (hasSafeWord(words)) flags |= KEY_SAFE;
   if (hasNameWord(words)) flags |= KEY_NAME;
   if (CODE_FILE_RE.test(key)) flags |= KEY_CODE_FILE;
+  if (isObjectParentKey(words) && (flags & KEY_NAME) === 0) flags |= KEY_OBJECT_PARENT;
+  if (words.at(-1) === 'tokens') flags |= KEY_TOKEN_COUNT;
   if (keyFlagsCache.size >= 4096) keyFlagsCache.clear();
   keyFlagsCache.set(key, flags);
   return flags;
@@ -231,12 +324,20 @@ function entropyFallback(value: string): number {
   return bits;
 }
 
+const ALGO_OR_REF_RE = /^(?:sha(?:256|384|512)[-:][A-Za-z0-9+/=_-]{12,}|md5:[0-9a-f]{16,}|refs\/(?:heads|tags|remotes)\/)/i;
+
 /** Single-pass feature extraction into a caller-supplied array or Float32Array. */
 export function extractFeaturesInto(
   value: string,
   keyFlags: number,
   explicit: boolean,
   out: Float32Array | number[],
+  lText = '',
+  lStart = 0,
+  lEnd = 0,
+  rText = '',
+  rStart = 0,
+  rEnd = 0,
 ): void {
   const len = value.length;
   let digits = 0;
@@ -261,6 +362,11 @@ export function extractFeaturesInto(
   let prevCls = 0;
   let touchedCount = 0;
   let asciiOnly = len <= MAX_TABLE_LEN;
+  let hasNonAscii = 0;
+  let curDigitRun = 0;
+  let maxDigitRun = 0;
+  let curLetterRun = 0;
+  let maxLetterRun = 0;
 
   for (let i = 0; i < len; i++) {
     const ch = value.charCodeAt(i);
@@ -278,20 +384,32 @@ export function extractFeaturesInto(
       cls = 0;
       hexOnly = 0;
       asciiOnly = false;
+      hasNonAscii = 1;
     }
 
     if (cls === 1) {
       digits++;
+      curDigitRun++;
+      if (curDigitRun > maxDigitRun) maxDigitRun = curDigitRun;
+      curLetterRun = 0;
       if (firstUnderscore >= 0) suffixHasDigit = true;
       else prefixAllLower = false;
     } else if (cls === 2) {
       lower++;
+      curLetterRun++;
+      if (curLetterRun > maxLetterRun) maxLetterRun = curLetterRun;
+      curDigitRun = 0;
       if (firstUnderscore >= 0) suffixHasLower = true;
     } else if (cls === 3) {
       upper++;
+      curLetterRun++;
+      if (curLetterRun > maxLetterRun) maxLetterRun = curLetterRun;
+      curDigitRun = 0;
       if (firstUnderscore >= 0) suffixHasUpper = true;
       else prefixAllLower = false;
     } else {
+      curDigitRun = 0;
+      curLetterRun = 0;
       if (ch === 46) {
         slashesAndDots++;
         lastDot = i;
@@ -319,7 +437,9 @@ export function extractFeaturesInto(
   }
 
   let ent: number;
+  let uniqueChars: number;
   if (asciiOnly) {
+    uniqueChars = touchedCount;
     let nLogSum = 0;
     for (let i = 0; i < touchedCount; i++) {
       const idx = asciiTouched[i]!;
@@ -329,6 +449,9 @@ export function extractFeaturesInto(
     ent = len > 0 ? LOG2_TABLE[len]! - nLogSum / len : 0;
   } else {
     for (let i = 0; i < touchedCount; i++) asciiCounts[asciiTouched[i]!] = 0;
+    const uniq = new Set<string>();
+    for (const ch of value) uniq.add(ch);
+    uniqueChars = uniq.size;
     ent = entropyFallback(value);
   }
 
@@ -395,14 +518,46 @@ export function extractFeaturesInto(
     if (validAfter && afterDotCol) looksLikeCodeOrFile = 1;
   }
 
+  // Context boundary & word features (O(1) slice scan, zero allocations)
+  const lLast = lEnd > lStart ? lText.charCodeAt(lEnd - 1) : -1;
+  const rFirst = rEnd > rStart ? rText.charCodeAt(rStart) : -1;
+  let leftWordCount = 0;
+  let lastLeftWordLen = 0;
+  let inWord = false;
+  let curWordLen = 0;
+  for (let i = lStart; i < lEnd; i++) {
+    const c = lText.charCodeAt(i);
+    const isAlpha = (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c >= 128;
+    if (isAlpha) {
+      if (!inWord) {
+        inWord = true;
+        leftWordCount++;
+        curWordLen = 1;
+      } else {
+        curWordLen++;
+      }
+    } else if (inWord) {
+      inWord = false;
+      lastLeftWordLen = curWordLen;
+    }
+  }
+  if (inWord) lastLeftWordLen = curWordLen;
+
+  // Numeric LLM token counts (input_tokens: 512, max_tokens: 4096, tokens: 600) are safe metrics, not secrets.
+  const isNumericTokenCount = (keyFlags & KEY_TOKEN_COUNT) !== 0 && digits === len;
+  const isAlgoOrRef = ALGO_OR_REF_RE.test(value) ? 1 : 0;
+
   out[0] = len;
-  out[1] = digits / len;
+  out[1] = len > 0 ? digits / len : 0;
   out[2] = ent;
-  out[3] = transitions / len;
+  out[3] = len > 0 ? transitions / len : 0;
   out[4] = hexOnly;
-  out[5] = (keyFlags & KEY_SECRET) !== 0 ? 1 : 0;
+  out[5] = !isNumericTokenCount && (keyFlags & KEY_SECRET) !== 0 ? 1 : 0;
   out[6] = (keyFlags & KEY_ID) !== 0 ? 1 : 0;
-  out[7] = (keyFlags & KEY_PERSONAL) === 0 && (keyFlags & (KEY_SAFE | KEY_CODE_FILE)) !== 0 ? 1 : 0;
+  out[7] =
+    isNumericTokenCount || ((keyFlags & KEY_PERSONAL) === 0 && (keyFlags & (KEY_SAFE | KEY_CODE_FILE)) !== 0)
+      ? 1
+      : 0;
   out[8] = slashesAndDots;
   out[9] = (keyFlags & KEY_NAME) !== 0 ? 1 : 0;
   out[10] = explicit ? 1 : 0;
@@ -412,11 +567,49 @@ export function extractFeaturesInto(
   out[14] = prefixedIdShape;
   out[15] = looksLikeCodeOrFile;
   out[16] = len >= 5 && digits === len && value.charCodeAt(0) === 48 ? 1 : 0;
+  out[17] = lLast === 34 || lLast === 39 ? 1 : 0;
+  out[18] = lLast === 47 ? 1 : 0;
+  out[19] = lLast === 61 ? 1 : 0;
+  out[20] = lLast === 91 || lLast === 40 ? 1 : 0;
+  out[21] = lLast === 32 ? 1 : 0;
+  out[22] = rFirst === 34 || rFirst === 39 ? 1 : 0;
+  out[23] = rFirst === 47 ? 1 : 0;
+  out[24] = rFirst === 93 || rFirst === 41 ? 1 : 0;
+  out[25] = rFirst === 32 ? 1 : 0;
+  out[26] = rFirst === -1 ? 1 : 0;
+  out[27] = leftWordCount;
+  out[28] = lastLeftWordLen;
+  out[29] = len > 0 ? uniqueChars / len : 0;
+  out[30] = len > 0 && value.charCodeAt(0) >= 65 && value.charCodeAt(0) <= 90 ? 1 : 0;
+  out[31] = upper > 0 && lower === 0 && upper === letters ? 1 : 0;
+  out[32] = len > 0 ? upper / len : 0;
+  out[33] = maxDigitRun;
+  out[34] = maxLetterRun;
+  out[35] = hasNonAscii;
+  out[36] = isAlgoOrRef;
+  out[37] = (keyFlags & KEY_OBJECT_PARENT) !== 0 ? 1 : 0;
 }
 
 /** Turn a candidate into the row of numbers the model sees. It never sees the text. */
-export function extractFeatures({ value, key, explicit }: Pick<Candidate, 'value' | 'key' | 'explicit'>): number[] {
+export function extractFeatures({
+  value,
+  key,
+  explicit,
+  leftCtx = '',
+  rightCtx = '',
+}: Pick<Candidate, 'value' | 'key' | 'explicit'> & Partial<Pick<Candidate, 'leftCtx' | 'rightCtx'>>): number[] {
   const out = new Array<number>(FEATURE_NAMES.length);
-  extractFeaturesInto(value, getKeyFlags(key), explicit, out);
+  extractFeaturesInto(
+    value,
+    getKeyFlags(key),
+    explicit,
+    out,
+    leftCtx,
+    0,
+    leftCtx.length,
+    rightCtx,
+    0,
+    rightCtx.length,
+  );
   return out;
 }

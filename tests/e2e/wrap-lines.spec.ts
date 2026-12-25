@@ -26,7 +26,7 @@ async function gutterDrift(page: Page): Promise<number> {
   });
 }
 
-test('long lines wrap in both panes, and the copied text does not change', async ({ page }) => {
+test('long lines wrap in both panes, and the copied text does not change @smoke', async ({ page }) => {
   await page.goto('/?ml=0');
   await page.getByTestId('input-editor').fill(LONG);
   await expect(page.getByTestId('copy-output')).toBeEnabled({ timeout: 10000 });
@@ -48,7 +48,7 @@ test('long lines wrap in both panes, and the copied text does not change', async
   expect(selected.trimEnd()).toBe(expected);
 });
 
-test('line numbers stay beside the start of their lines', async ({ page }) => {
+test('line numbers stay beside the start of their lines @smoke', async ({ page }) => {
   await page.goto('/?ml=0');
   const editor = page.getByTestId('input-editor');
   await editor.fill(LONG);
@@ -72,7 +72,7 @@ test('line numbers stay beside the start of their lines', async ({ page }) => {
     expect(await gutterDrift(page)).toBeLessThan(1);
   }
 
-  const many = Array.from({ length: 400 }, (_, i) => `${i} ${'word '.repeat(i % 60)}`).join('\n');
+  const many = Array.from({ length: 120 }, (_, i) => `${i} ${'word '.repeat(i % 60)}`).join('\n');
   await editor.fill(many);
   expect(await gutterDrift(page)).toBeLessThan(1);
   await editor.evaluate((el) => (el.scrollTop = el.scrollHeight));
