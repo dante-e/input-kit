@@ -199,7 +199,10 @@ export function getKeyFlags(key: string): number {
   return flags;
 }
 
-/** Oddness directly on a substring of `text` without allocating a slice. */
+/**
+ * How unusual the letter pairs in part of `text` are, 0 to 9: about 1 for English,
+ * 4 or more for random letters. Reads `text` in place, without a slice.
+ */
 export function oddLettersSlice(text: string, start: number, end: number): number {
   let sum = 0;
   let pairs = 0;
@@ -218,12 +221,6 @@ export function oddLettersSlice(text: string, start: number, end: number): numbe
   }
   // Too few pairs say nothing: the AH in AH01617 is not odd.
   return pairs < 4 ? 0 : sum / pairs;
-}
-
-/** How unusual the letter pairs are, 0 to 9: about 1 for English, 4 or more for random letters. */
-export function oddLetters(value: string): number {
-  if (value.length < 5) return 0;
-  return oddLettersSlice(value, 0, value.length);
 }
 
 function entropyFallback(value: string): number {
