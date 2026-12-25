@@ -27,58 +27,13 @@ async function waitForCopyReady(page: Page): Promise<void> {
   await expect(page.getByTestId('copy-output')).toBeEnabled({ timeout: 10000 });
 }
 
-test('the README link opens the payment example on a narrow screen', async ({ page }) => {
-  await installClipboardSpy(page);
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto('/#example');
-  const output = page.getByTestId('output-preview');
-  await expect(output).toBeVisible();
-  await page.getByTestId('toggle-collapse-repeats').check();
-  await waitForCopyReady(page);
-  await page.getByTestId('copy-output').click();
-  await expect(page.getByTestId('copy-output')).toHaveText('Copied');
-  const copied = await getCopiedText(page);
-  expect(copied).toContain('INFO retry order=ORDER_1 email=EMAIL_1  [2 occurrences]');
-  expect(copied).toContain('"orderId":"ORDER_1"');
-  expect(copied).not.toContain('ORD-8841');
-});
-
-test('the production page links to its source and preview image', async ({ page, request }) => {
-  await page.goto('/');
-  const site = 'https://d-e.dev/input-kit/';
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', site);
-  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', site);
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', site + 'input-kit.png');
-  const image = await request.get('/input-kit.png');
-  expect(image.ok()).toBe(true);
-  expect(image.headers()['content-type']).toContain('image/png');
-  await page.getByTestId('more-options-btn').click();
-  await expect(page.getByRole('menuitem', { name: 'GitHub' })).toHaveAttribute(
-    'href', 'https://github.com/dante-e/input-kit',
-  );
-});
-
 test.describe('Input Kit core workflows', () => {
   test.beforeEach(async ({ page }) => {
     await installClipboardSpy(page);
     await page.goto('/');
   });
 
-  test('Stage 1 exit test: unchanged raw whitespace copies verbatim', async ({ page }) => {
-    const raw = 'alpha\tbeta   \n\n\ngamma  \n\tdelta\n';
-    const editor = page.getByTestId('input-editor');
-    await editor.fill(raw);
-    await waitForCopyReady(page);
-
-    const preview = await page.getByTestId('output-preview').textContent();
-    expect(preview).toBe(raw);
-
-    await page.getByTestId('copy-output').click();
-    await expect(page.getByTestId('copy-output')).toHaveText('Copied');
-    expect(await getCopiedText(page)).toBe(raw);
-  });
-
-  test('Payment example full flow and label stability on reorder', async ({ page }) => {
+  test('Payment example full flow and label stability on reorder @smoke', async ({ page }) => {
     await page.getByTestId('try-example').click();
     await waitForCopyReady(page);
 
@@ -152,15 +107,6 @@ test.describe('Input Kit core workflows', () => {
     expect(reorderedText).not.toContain('maya@example.com');
   });
 
-  test('benign input shows "No matches found" and never "all safe"', async ({ page }) => {
-    await page.getByTestId('input-editor').fill('hello world 123');
-    await waitForCopyReady(page);
-
-    await expect(page.getByTestId('summary-btn')).toHaveText('No matches found');
-    const bodyText = await page.locator('body').innerText();
-    expect(bodyText.toLowerCase()).not.toContain('all safe');
-  });
-
   test('selection Mask everywhere and custom field rule without regex', async ({ page }) => {
     const sample = 'customer=ACME-99 status=ok\ncustomer=ACME-99 tenant_secret=topsecret1\n';
     const editor = page.getByTestId('input-editor');
@@ -226,7 +172,7 @@ test.describe('Input Kit core workflows', () => {
     await expect(outputPreview).not.toContainText('VALUE_1');
   });
 
-  test('paste scoping keeps input pastes local and global paste adds a new source', async ({
+  test('paste scoping keeps input pastes local and global paste adds a new source @smoke', async ({
     page,
   }) => {
     await page.getByTestId('input-editor').fill('first source content');

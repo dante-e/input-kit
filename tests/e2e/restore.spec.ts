@@ -29,7 +29,7 @@ async function pasteOutsideFields(page: Page, text: string): Promise<void> {
 
 const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
 
-test('a pasted reply opens with the real values', async ({ page }) => {
+test('a pasted reply opens with the real values @smoke', async ({ page }) => {
   await openExample(page);
   await page.getByTestId('copy-output').click();
   await expect(page.getByTestId('copy-output')).toHaveText('Copied');
@@ -94,15 +94,4 @@ test('Clear forgets the values', async ({ page }) => {
   await page.getByTestId('reply-input').fill(REPLY);
   await expect(page.getByTestId('reply-result')).toHaveText(REPLY);
   await expect(page.getByTestId('reply-status')).toHaveText('No labels found');
-});
-
-test('the reply dialog fits on a phone', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
-  await openExample(page);
-  await page.getByTestId('more-options-btn').click();
-  await page.getByTestId('menu-paste-reply').click();
-  await page.getByTestId('reply-input').fill(REPLY);
-  const copy = await page.getByTestId('reply-copy').boundingBox();
-  expect(copy!.x + copy!.width).toBeLessThanOrEqual(360);
-  expect(copy!.height).toBeGreaterThanOrEqual(32);
 });

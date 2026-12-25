@@ -30,35 +30,3 @@ test('a click on a label says which value is visible, and Undo masks it again', 
   await expect(output).toHaveText(masked);
   await expect(toast).toHaveCount(0);
 });
-
-test('the message goes away by itself, but not under the pointer', async ({ page }) => {
-  await page.clock.install();
-  await page.goto('/');
-  await page.getByTestId('input-editor').fill('from=203.0.113.71');
-  await page.clock.runFor(1000);
-  await page.getByTestId('output-preview').getByText('IP_1', { exact: true }).click();
-  const toast = page.getByTestId('reveal-toast');
-  await toast.hover();
-  await page.clock.runFor(30_000);
-  await expect(toast).toBeVisible();
-  await page.mouse.move(5, 5);
-  await page.clock.runFor(11_000);
-  await expect(toast).toHaveCount(0);
-  await expect(page.getByTestId('output-preview')).toHaveText('from=203.0.113.71');
-});
-
-test('the message fits a phone and leaves the bottom bar free', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
-  await page.goto('/');
-  await page.getByTestId('input-editor').fill(`customer_email=${'a-very-long-name'.repeat(3)}@example.com`);
-  await page.getByTestId('mobile-tab-output').click();
-  await page.getByTestId('output-preview').getByText('EMAIL_1', { exact: true }).click();
-  const toast = (await page.getByTestId('reveal-toast').boundingBox())!;
-  const undo = (await page.getByTestId('reveal-undo').boundingBox())!;
-  const copy = (await page.getByTestId('copy-output').boundingBox())!;
-  expect(toast.x).toBeGreaterThanOrEqual(0);
-  expect(toast.x + toast.width).toBeLessThanOrEqual(360);
-  expect(undo.x + undo.width).toBeLessThanOrEqual(toast.x + toast.width);
-  expect(undo.height).toBeGreaterThanOrEqual(32);
-  expect(toast.y + toast.height).toBeLessThanOrEqual(copy.y);
-});

@@ -27,6 +27,10 @@ export interface PackedContextNetData {
   b3: number;
   fMean: number[];
   fStd: number[];
+  /** Optional calibrated logit-space blend parameters (with GBDT) */
+  nnLogitWeight?: number;
+  gbdtLogitWeight?: number;
+  blendBias?: number;
   /** Base64 of concatenated int8 weights: [gateW][E][W1][W2][W3] */
   data: string;
 }
@@ -52,6 +56,9 @@ export interface ContextNetModel {
   b3: number;
   fMean: Float32Array;
   fInvStd: Float32Array;
+  nnLogitWeight: number;
+  gbdtLogitWeight: number;
+  blendBias: number;
 }
 
 function decodeBase64(b64: string): Uint8Array {
@@ -67,7 +74,9 @@ export function unpackContextNet(packed: PackedContextNetData): ContextNetModel 
     numBuckets, embDim, fDim, h1, h2,
     gateScale, gateF, gateBias, gateLogitThreshold,
     eScale, w1Scale, w2Scale, w3Scale,
-    b1, b2, b3, fMean, fStd, data,
+    b1, b2, b3, fMean, fStd,
+    nnLogitWeight = 0, gbdtLogitWeight = 0, blendBias = 0,
+    data,
   } = packed;
   const inDim = 3 * embDim + fDim;
   const raw = decodeBase64(data);
@@ -112,11 +121,19 @@ export function unpackContextNet(packed: PackedContextNetData): ContextNetModel 
     b3,
     fMean: fMeanArr,
     fInvStd,
+    nnLogitWeight,
+    gbdtLogitWeight,
+    blendBias,
   };
 }
 
-function isAsciiAlnum(c: number): boolean {
-  return (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
+function isContextWordChar(c: number): boolean {
+  if (c < 128) return (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
+  if (c >= 0x2000 && c <= 0x206f) return false;
+  if (c >= 0x3000 && c <= 0x303f) return false;
+  if (c >= 0xfe30 && c <= 0xfe6f) return false;
+  if (c >= 0xff00 && c <= 0xff0f) return false;
+  return c >= 0xc0;
 }
 
 function toLowerAscii(c: number): number {
@@ -184,7 +201,7 @@ const H_RC = fnvPrefix('RC:', 303);
 const bBuf = new Int32Array(128);
 const shapeBuf = new Uint16Array(32);
 const padBuf = new Uint16Array(26);
-const xBuf = new Float32Array(64);
+const xBuf = new Float32Array(128);
 const h1Buf = new Float32Array(64);
 const h2Buf = new Float32Array(64);
 
@@ -211,18 +228,18 @@ export function scoreContextGateSlice(
     score += ((features[i]! - fMean[i]!) * fInvStd[i]!) * gateF[i]!;
   }
 
-  // L1 word (last ASCII alnum word in lText[lStart..lEnd))
+  // L1 word (last word in lText[lStart..lEnd))
   let pos = lEnd - 1;
-  while (pos >= lStart && !isAsciiAlnum(lText.charCodeAt(pos))) pos--;
+  while (pos >= lStart && !isContextWordChar(lText.charCodeAt(pos))) pos--;
   if (pos >= lStart) {
     const we = pos + 1;
-    while (pos >= lStart && isAsciiAlnum(lText.charCodeAt(pos))) pos--;
+    while (pos >= lStart && isContextWordChar(lText.charCodeAt(pos))) pos--;
     score += gateW[fnvSliceLower(H_L1, lText, pos + 1, we) & bucketMask]!;
   }
 
-  // LD trailing delimiter (up to 6 non-alnum chars before lEnd)
+  // LD trailing delimiter (up to 6 non-word chars before lEnd)
   let ds = lEnd;
-  while (ds > lStart && !isAsciiAlnum(lText.charCodeAt(ds - 1))) ds--;
+  while (ds > lStart && !isContextWordChar(lText.charCodeAt(ds - 1))) ds--;
   if (ds < lEnd) {
     const s = lEnd - ds > 6 ? lEnd - 6 : ds;
     score += gateW[fnvSliceRaw(H_LD, lText, s, lEnd) & bucketMask]!;
@@ -242,26 +259,27 @@ export function scoreContextGateSlice(
     if (c >= 65 && c <= 90) t = 65;
     else if (c >= 97 && c <= 122) t = 97;
     else if (c >= 48 && c <= 57) t = 100;
+    else if (c >= 128) t = 117; // 'u' non-ASCII letter class
     else t = c;
-    if (t !== prev || (t !== 65 && t !== 97 && t !== 100)) {
+    if (t !== prev || (t !== 65 && t !== 97 && t !== 100 && t !== 117)) {
       hSh = fnvStep(hSh, t);
       prev = t;
     }
   }
   score += gateW[hSh & bucketMask]!;
 
-  // R1 word (first ASCII alnum word in rText[rStart..rEnd))
+  // R1 word (first word in rText[rStart..rEnd))
   let rp = rStart;
-  while (rp < rEnd && !isAsciiAlnum(rText.charCodeAt(rp))) rp++;
+  while (rp < rEnd && !isContextWordChar(rText.charCodeAt(rp))) rp++;
   if (rp < rEnd) {
     const ws = rp;
-    while (rp < rEnd && isAsciiAlnum(rText.charCodeAt(rp))) rp++;
+    while (rp < rEnd && isContextWordChar(rText.charCodeAt(rp))) rp++;
     score += gateW[fnvSliceLower(H_R1, rText, ws, rp) & bucketMask]!;
   }
 
-  // RD leading delimiter (up to 6 non-alnum chars from rStart)
+  // RD leading delimiter (up to 6 non-word chars from rStart)
   let de = rStart;
-  while (de < rEnd && !isAsciiAlnum(rText.charCodeAt(de))) de++;
+  while (de < rEnd && !isContextWordChar(rText.charCodeAt(de))) de++;
   if (de > rStart) {
     const e = de - rStart > 6 ? rStart + 6 : de;
     score += gateW[fnvSliceRaw(H_RD, rText, rStart, e) & bucketMask]!;
@@ -287,10 +305,10 @@ function hashLeftSlice(lText: string, lStart: number, lEnd: number, mask: number
   let w1s = -1, w1e = -1, w2s = -1, w2e = -1, w3s = -1, w3e = -1;
   let pos = lEnd - 1;
   for (let k = 0; k < 3 && pos >= lStart; k++) {
-    while (pos >= lStart && !isAsciiAlnum(lText.charCodeAt(pos))) pos--;
+    while (pos >= lStart && !isContextWordChar(lText.charCodeAt(pos))) pos--;
     if (pos < lStart) break;
     const we = pos + 1;
-    while (pos >= lStart && isAsciiAlnum(lText.charCodeAt(pos))) pos--;
+    while (pos >= lStart && isContextWordChar(lText.charCodeAt(pos))) pos--;
     const ws = pos + 1;
     if (k === 0) { w1s = ws; w1e = we; }
     else if (k === 1) { w2s = ws; w2e = we; }
@@ -330,7 +348,7 @@ function hashLeftSlice(lText: string, lStart: number, lEnd: number, mask: number
   }
 
   let dStart = lEnd;
-  while (dStart > lStart && !isAsciiAlnum(lText.charCodeAt(dStart - 1))) dStart--;
+  while (dStart > lStart && !isContextWordChar(lText.charCodeAt(dStart - 1))) dStart--;
   if (dStart < lEnd) {
     const ds = lEnd - dStart > 6 ? lEnd - 6 : dStart;
     bBuf[n++] = fnvSliceRaw(H_LD, lText, ds, lEnd) & mask;
@@ -363,8 +381,9 @@ function hashValueChannel(val: string, mask: number): number {
     if (c >= 65 && c <= 90) t = 65;
     else if (c >= 97 && c <= 122) t = 97;
     else if (c >= 48 && c <= 57) t = 100;
+    else if (c >= 128) t = 117;
     else t = c;
-    if (t !== prev || (t !== 65 && t !== 97 && t !== 100)) {
+    if (t !== prev || (t !== 65 && t !== 97 && t !== 100 && t !== 117)) {
       shapeBuf[shLen++] = t;
       prev = t;
     }
@@ -410,10 +429,10 @@ function hashRightSlice(rText: string, rStart: number, rEnd: number, mask: numbe
   let r1s = -1, r1e = -1, r2s = -1, r2e = -1;
   let pos = rStart;
   for (let k = 0; k < 2 && pos < rEnd; k++) {
-    while (pos < rEnd && !isAsciiAlnum(rText.charCodeAt(pos))) pos++;
+    while (pos < rEnd && !isContextWordChar(rText.charCodeAt(pos))) pos++;
     if (pos >= rEnd) break;
     const ws = pos;
-    while (pos < rEnd && isAsciiAlnum(rText.charCodeAt(pos))) pos++;
+    while (pos < rEnd && isContextWordChar(rText.charCodeAt(pos))) pos++;
     const we = pos;
     if (k === 0) { r1s = ws; r1e = we; }
     else { r2s = ws; r2e = we; }
@@ -431,7 +450,7 @@ function hashRightSlice(rText: string, rStart: number, rEnd: number, mask: numbe
   }
 
   let dEnd = rStart;
-  while (dEnd < rEnd && !isAsciiAlnum(rText.charCodeAt(dEnd))) dEnd++;
+  while (dEnd < rEnd && !isContextWordChar(rText.charCodeAt(dEnd))) dEnd++;
   if (dEnd > rStart) {
     const de = dEnd - rStart > 6 ? rStart + 6 : dEnd;
     bBuf[n++] = fnvSliceRaw(H_RD, rText, rStart, de) & mask;

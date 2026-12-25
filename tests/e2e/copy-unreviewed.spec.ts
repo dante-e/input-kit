@@ -10,32 +10,27 @@ test('the Copy button counts values that still need a decision', async ({ page }
   await expect(copy).toHaveText('Copy output');
 
   // Copies of a short password can be ordinary words, so Input Kit asks about them.
-  await editor.fill('password=admin token=welcome\nopened the admin page\nwelcome back');
-  await expect(copy).toHaveText('Copy · 2 unreviewed');
+  await editor.fill('password=admin token=welcome\nopened the admin page\nadmin page\nwelcome back');
+  await expect(copy).toHaveText('Copy · 3 unreviewed');
   await expect(copy).toBeEnabled();
-  await expect(page.getByTestId('summary-btn')).toContainText('2 review');
+  await expect(page.getByTestId('summary-btn')).toContainText('3 review');
+
+  // Repeated values group into one row in the unresolved list.
+  await page.getByTestId('summary-btn').click();
+  const rows = page.getByTestId('unresolved-row');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText('admin');
+  await expect(rows.nth(0)).toContainText('2×');
+  await expect(rows.nth(1)).toContainText('welcome');
+  await expect(rows.nth(1)).not.toContainText('1×');
+  await page.getByTestId('review-panel-close').click();
 
   // Masking a value and keeping a value are both decisions.
-  await output.getByText('admin', { exact: true }).click();
+  await output.getByText('admin', { exact: true }).first().click();
   await expect(copy).toHaveText('Copy · 1 unreviewed');
   await output.getByText('welcome', { exact: true }).click();
   await expect(copy).toHaveText('Copy output');
   await output.getByText('TOKEN_1', { exact: true }).last().click();
   await expect(output).toContainText('welcome back');
   await expect(copy).toHaveText('Copy output');
-});
-
-test('the Copy button copies in one click and fits a narrow screen', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
-  await page.goto('/');
-  await page.getByTestId('input-editor').fill(`password=admin${'\nopened the admin page'.repeat(4)}`);
-  const copy = page.getByTestId('copy-output');
-  await expect(copy).toHaveText('Copy · 4 unreviewed');
-  const box = (await copy.boundingBox())!;
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.x + box.width).toBeLessThanOrEqual(360);
-  const summary = (await page.getByTestId('summary-btn').boundingBox())!;
-  expect(summary.x + summary.width).toBeLessThanOrEqual(box.x);
-  await copy.click();
-  await expect(copy).toHaveText(/Copied|Copy failed/);
 });

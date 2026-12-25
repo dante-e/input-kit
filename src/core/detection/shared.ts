@@ -42,6 +42,14 @@ export const NON_SECRET_KV_LITERALS = new Set([
 
 export const PLACEHOLDER_TOKEN_RE = /^[A-Z][A-Z0-9_]*_\d+$/;
 
+const TEMPLATE_OR_REDACTED_RE =
+  /^(?:\$\{[A-Za-z_][\w.-]*\}|\{\{[^{}\r\n]{1,64}\}\}|\[(?:REDACTED|FILTERED|MASKED|HIDDEN|SECRET|OMITTED)\]|\(sensitive(?: value)?\))$/i;
+
+/** Values that are already placeholders, template variables, or redaction markers. */
+export function isPlaceholderValue(value: string): boolean {
+  return PLACEHOLDER_TOKEN_RE.test(value) || TEMPLATE_OR_REDACTED_RE.test(value);
+}
+
 export function normalizeFieldKey(key: string): string {
   return key.toLowerCase().replace(/[\s_-]+/g, '');
 }

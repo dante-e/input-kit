@@ -286,6 +286,19 @@ export const NON_ID_PREFIXES = new Set([
   'WIN',
   'MAC',
   'IOS',
+  'ORA',
+  'BEA',
+  'WFLY',
+  'KFK',
+  'CWWK',
+  'JBAS',
+  'PLT',
+  'HHH',
+  'RTX',
+  'GTX',
+  'KB',
+  'AMD',
+  'RX',
 ]);
 
 export const INTERNAL_HOST_TLDS = new Set([
@@ -501,11 +514,14 @@ export function sensitiveAssignmentKey(rawKey: string, normalized: string): stri
   if (KV_SENSITIVE_KEYS.has(normalized)) return normalized;
   if (PASS_KEY_RE.test(rawKey) || WEAK_PASS_KEY_RE.test(rawKey)) return 'password';
 
-  // Check boundaries before normalization removes them (e.g. SERVICE_API_KEY).
+  // Check boundaries before normalization removes them (e.g. SERVICE_API_KEY, spring.datasource.password, _password).
   for (let i = 0; i < rawKey.length; i++) {
-    if (rawKey[i] !== '_' && rawKey[i] !== '-') continue;
-    const suffix = normalizeFieldKey(rawKey.slice(i + 1));
+    const ch = rawKey[i];
+    if (ch !== '_' && ch !== '-' && ch !== '.') continue;
+    const rawSuffix = rawKey.slice(i + 1);
+    const suffix = normalizeFieldKey(rawSuffix);
     if (KV_SENSITIVE_KEYS.has(suffix)) return suffix;
+    if (PASS_KEY_RE.test(rawSuffix)) return 'password';
   }
   // The same for camelCase: dbPassword, stripeApiKey. A bare Token is too common in code.
   for (let i = 1; i < rawKey.length; i++) {

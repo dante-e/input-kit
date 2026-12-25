@@ -68,4 +68,16 @@ describe('end-to-end masking evaluation', () => {
     expect(report.model.extraMasks).toBeLessThanOrEqual(3);
     expect(report.model.overreach).toBe(0);
   });
+
+  it('handles complex log formats and gray-area benign controls cleanly', () => {
+    const cases = parseSnippets(readFileSync(new URL('../../ml/data/complex.txt', import.meta.url), 'utf8'));
+    const report = evaluatePipeline(cases);
+    expect(report.marked).toBeGreaterThanOrEqual(45);
+    expect(report.lost).toBe(0);
+    expect(report.model.partial).toBe(0);
+    expect(report.model.missed).toBeLessThanOrEqual(2);
+    expect(report.model.controlsMasked).toBe(0);
+    expect(report.model.extraMasks).toBeLessThanOrEqual(2);
+    expect(report.model.overreach).toBe(0);
+  });
 });
