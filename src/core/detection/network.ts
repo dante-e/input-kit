@@ -81,10 +81,23 @@ export function scanEmails(text: string, out: TextSpanMatch[]): void {
     const at = text.indexOf('@', pos);
     if (at === -1) break;
 
-    // Expand local part backwards (RFC max 64 chars)
+    // Expand local part backwards (RFC max 64 chars), stepping cleanly across `\uXXXX` / `\xXX` escapes
     let localStart = at;
-    while (localStart > 0 && at - localStart < 64 && isEmailLocalChar(text.charCodeAt(localStart - 1))) {
-      localStart -= 1;
+    while (localStart > 0 && at - localStart < 96) {
+      if (isEmailLocalChar(text.charCodeAt(localStart - 1))) {
+        localStart -= 1;
+        continue;
+      }
+      // Backslash right before `uXXXX` or `xXX` that was already consumed as ASCII local chars (`hans.j\u00f6rgensen@`)
+      if (
+        text.charCodeAt(localStart - 1) === 92 /* \ */ &&
+        ((text.charCodeAt(localStart) === 117 /* u */ && /^[0-9a-fA-F]{4}/.test(text.slice(localStart + 1, localStart + 5))) ||
+          (text.charCodeAt(localStart) === 120 /* x */ && /^[0-9a-fA-F]{2}/.test(text.slice(localStart + 1, localStart + 3))))
+      ) {
+        localStart -= 1;
+        continue;
+      }
+      break;
     }
     while (localStart < at && text.charCodeAt(localStart) === 46) {
       localStart += 1;
