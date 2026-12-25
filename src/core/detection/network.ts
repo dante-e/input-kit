@@ -41,11 +41,21 @@ function isEmailDomainChar(ch: number): boolean {
 }
 
 const ENCODED_EMAIL_RE =
-  /(?<![A-Za-z0-9._%+-])([A-Za-z0-9._+-]{1,64})%40([A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){0,8}\.[A-Za-z]{2,24})(?![A-Za-z0-9-])/gi;
+  /(?:(?<![A-Za-z0-9._%+-])|(?<=%(?:2F|20|3D|26|3F|252F|2520|253D|2526|253F)))([A-Za-z0-9._+-]{1,64})(?:%(?:25){0,2}40|&#64;|&#x40;|\\u0040|\\x40)([A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){0,8}\.[A-Za-z]{2,24})(?![A-Za-z0-9-])/gi;
 
-/** An email in a URL: ?email=maya%40example.com. It gets the same label as maya@example.com. */
+/** An email in a URL, HTML entity, or escape sequence: ?email=maya%40example.com, maya&#64;example.com, maya\u0040example.com. */
 export function scanEncodedEmails(text: string, out: TextSpanMatch[]): void {
-  if (!text.includes('%40')) return;
+  if (
+    !text.includes('%40') &&
+    !text.includes('%25') &&
+    !text.includes('&#64;') &&
+    !text.includes('&#x40;') &&
+    !text.includes('&#X40;') &&
+    !text.includes('\\u0040') &&
+    !text.includes('\\x40')
+  ) {
+    return;
+  }
   ENCODED_EMAIL_RE.lastIndex = 0;
   let m: RegExpExecArray | null;
   while ((m = ENCODED_EMAIL_RE.exec(text)) !== null) {
@@ -54,7 +64,7 @@ export function scanEncodedEmails(text: string, out: TextSpanMatch[]): void {
       end: m.index + m[0].length,
       category: 'email',
       severity: 'mask',
-      reason: 'URL-encoded email address detected',
+      reason: 'Encoded email address detected',
       matchValue: m[0],
       lookupKey: normalizeLookupKey('email', `${m[1]}@${m[2]}`),
       labelPrefix: 'EMAIL',
@@ -101,11 +111,10 @@ export function scanEmails(text: string, out: TextSpanMatch[]): void {
     if (text.charCodeAt(at - 1) === 46) continue;
     if (domainEnd < text.length && text.charCodeAt(domainEnd) === 64) continue;
 
-    // Reject URL embedded credentials (e.g. postgres://user:pass@host) so URL
-    // credential detection masks `user:pass` instead of leaking `user:`.
-    if (localStart > 0 && text.charCodeAt(localStart - 1) === 58 /* : */) {
+    // Reject URL embedded credentials (e.g. postgres://user:pass@host or https://user:pass#frag@host)
+    if (localStart > 0 && (text.charCodeAt(localStart - 1) === 58 /* : */ || text.charCodeAt(localStart - 1) === 35 /* # */ || text.charCodeAt(localStart - 1) === 63 /* ? */)) {
       const lookback = text.slice(Math.max(0, localStart - 128), localStart);
-      if (/[a-zA-Z][a-zA-Z0-9+.-]{1,15}:\/\/[^\s/:@?#"'<>]+:$/.test(lookback)) {
+      if (/[a-zA-Z][a-zA-Z0-9+.-]{1,15}:\/\/[^\s/@"'<>]+:[^\s/@"'<>]*$/.test(lookback)) {
         continue;
       }
     }
@@ -219,10 +228,20 @@ export function scanHostnames(text: string, out: TextSpanMatch[]): void {
   HOSTNAME_RE.lastIndex = 0;
   let m: RegExpExecArray | null;
   while ((m = HOSTNAME_RE.exec(text)) !== null) {
-    const value = m[1];
+    let value = m[1];
     if (!value) continue;
-    const start = m.index;
+    let start = m.index;
     const end = start + value.length;
+
+    // Strip leading URL-encoded `/` hex prefix (`%2Fapp.example.com`, `%252F...`, `%25252F...`)
+    if (start > 0 && text[start - 1] === '%') {
+      const pctSlash = /^(?:25){0,3}2[Ff]/.exec(value);
+      if (pctSlash) {
+        start += pctSlash[0].length;
+        value = value.slice(pctSlash[0].length);
+        if (!value.includes('.')) continue;
+      }
+    }
 
     // Exclude email domains (preceded by '@' without URL context)
     const inUrl =
@@ -234,6 +253,14 @@ export function scanHostnames(text: string, out: TextSpanMatch[]): void {
     if (!inUrl && start > 0 && text[start - 1] === '@') continue;
 
     const lower = value.toLowerCase();
+    // Skip public JSON-Schema & Kubernetes API group domains (`$schema: https://json-schema.org/...`, `apiVersion: networking.k8s.io/v1`)
+    if (lower === 'json-schema.org' || lower.endsWith('.json-schema.org')) continue;
+    if (
+      lower.endsWith('.k8s.io') &&
+      /\bapiVersion[ \t]*:[ \t]*["']?$/i.test(text.slice(Math.max(0, start - 24), start))
+    ) {
+      continue;
+    }
     const labels = lower.split('.');
     if (labels.length < 2) continue;
 
@@ -262,7 +289,10 @@ export function scanHostnames(text: string, out: TextSpanMatch[]): void {
       isInternal ||
       inHostCtx ||
       inUrl ||
-      (isPublic && labels.length >= 3);
+      (isPublic &&
+        labels.length >= 3 &&
+        // Skip reverse-DNS bundle/package IDs (`com.acme.mobile.app`, `org.example.app`) outside URL/host contexts.
+        !/^(?:com|org|net|io|gov|edu)\./.test(lower));
 
     if (!matched) continue;
 
