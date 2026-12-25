@@ -83,6 +83,38 @@ describe('live-tested regression inputs', () => {
     expect(out).toContain('"address":"ADDRESS_1"');
     expect(out).toContain('"last4":"8819"');
   });
+
+  it('handles embedded JSON CSV, \\uXXXX-escaped SQL emails, RFC 2047 MIME names, greetings, and prose street addresses', () => {
+    const input = [
+      '2026-12-25T17:45:01.102Z [trace_id=9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c] WARN gateway-proxy: GET /v2/redirect?target=https%253A%252F%252Fportal.example.org%252Freset%253Femail%253Dzo%2525C3%2525AB.m%2525C3%2525BCller%252540example.org%2526sin%253D000-000-000 HTTP/1.1 302 client_ip="2001:db8:85a3::8a2e:370:7334" x_forwarded_for="198.51.100.14, 10.0.4.22"',
+      'Dec 25 17:45:02 edge-auth-04 pam_oidc[9124]: token_exchange failed payload="eyJzdWIiOiJ1c3JfOTkxMiIsIm5hbWUiOiLkvZPmlofpm4UgKFNvZmlhIENoZW4pIiwicGhvbmUiOiIrMSAoNDE2KSA1NTUtMDE5OSIsImRvYiI6IjE5OTAtMDUtMTQifQ==" build_sha="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"',
+      '{"ts":"2026-12-25T17:45:03.889Z","svc":"kyc-worker","span":"00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01","meta":{"retry":2,"batch_csv":"id,applicant,postal,sin,note\\n101,\\"O\'Connor, Séamus\\",M5V 2T6,000-000-001,\\"alt phone: 647.555.0182\\"\\n102,\\"García-López, María\\",90210-1234,000-000-002,\\"acct# 4532015112830366\\""},"metrics":{"p99_ms":416.5550199,"rows_scanned":999001112,"err_code":"ERR-416-555-0100"}}',
+      '2026-12-25T17:45:04.410Z ERROR db-query-auditor: slow_sql="SELECT u.id, u.full_name, u.tax_id FROM users u WHERE u.email = \'hans.j\\u00f6rgensen@example.invalid\' AND u.ssn_hash != \'5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8\' /* req_by: +1-905-555-0177 */" duration_ms=1842.55',
+      '2026-12-25T17:45:05.004Z DEBUG mailer-queue: raw_mime="From: support@example.org\\r\\nTo: =?UTF-8?B?SmVhbi1MdWMgUGljYXJk?= <jl.picard@example.net>\\r\\nX-Originating-IP: [203.0.113.88]\\r\\n\\r\\nHi Jean-Luc, your shipment to 742 Evergreen Terrace, Apt 4B, Springfield, ON N0L 1J0 is confirmed. Card ending 4242."',
+    ].join('\n\n');
+    const out = run(input).outputText;
+    for (const leaked of [
+      "O'Connor",
+      'Séamus',
+      'M5V 2T6',
+      '000-000-001',
+      'García-López',
+      '90210-1234',
+      '000-000-002',
+      'hans.j',
+      'SmVhbi1MdWMgUGljYXJk',
+      'Jean-Luc',
+      '742 Evergreen Terrace',
+      'N0L 1J0',
+    ]) {
+      expect(out, leaked).not.toContain(leaked);
+    }
+    expect(out).toContain("u.email = 'EMAIL_2'");
+    expect(out).toContain('To: NAME_3 <EMAIL_4>');
+    expect(out).toContain('Hi NAME_4, your shipment to ADDRESS_1 is confirmed. Card ending 4242.');
+    expect(out).toContain('build_sha="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"');
+    expect(out).toContain('"err_code":"ERR-416-555-0100"');
+  });
 });
 
 describe('financial, healthcare & global PII detection', () => {

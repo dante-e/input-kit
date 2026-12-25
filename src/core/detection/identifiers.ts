@@ -16,7 +16,7 @@ const PHONE_PATTERNS: ReadonlyArray<RegExp> = [
 ];
 
 const LABELED_PHONE_RE =
-  /(?:\b(?:phone|tel\.?|telephone|téléphone|telefono|telefone|mobile|cell|fax|whatsapp|wa|callback[ \t]+tel|alt)|電話)(?:\\*["'])?[ \t]*(?:=>|[:=])[ \t]*(?:\\*["'])?(\+?\d{1,5}(?:[ \t.-]\d{2,6}){1,4}(?:[ \t]*(?:ext\.?|x)[ \t]*\d{1,6})?)(?![A-Za-z0-9])/gi;
+  /(?:\b(?:phone|tel\.?|telephone|téléphone|telefono|telefone|mobile|cell|fax|whatsapp|wa|callback[ \t]+tel|alt)|電話)(?:(?:\\*["'])?[ \t]*(?:=>|[:=])[ \t]*(?:\\*["'])?|(?<=\.)[ \t]+)(\+?\d{1,5}(?:[ \t.-]\d{2,6}){1,4}(?:[ \t]*(?:ext\.?|x)[ \t]*\d{1,6})?)(?![A-Za-z0-9])/gi;
 
 const PREFIXED_ID_RE =
   /(?<![A-Za-z0-9_-])([A-Z]{2,8})-(\d{3,18})(?![A-Za-z0-9_-])/g;
@@ -775,6 +775,58 @@ export function scanGlobalNationalIds(text: string, out: TextSpanMatch[]): void 
         userDefined: false,
       });
     }
+  }
+}
+
+const STREET_ADDRESS_RE =
+  /(?<![A-Za-z0-9._-])(\d{1,6}[A-Za-z]?\s+(?:(?:N|S|E|W|NE|NW|SE|SW)\.?\s+)?(?:[A-Z][A-Za-z0-9'.-]{1,24}\s+){1,4}(?:Street|St\.?|Avenue|Ave\.?|Road|Rd\.?|Boulevard|Blvd\.?|Drive|Dr\.?|Lane|Ln\.?|Court|Ct\.?|Place|Pl\.?|Way|Terrace|Ter\.?|Parkway|Pkwy\.?|Circle|Cir\.?|Trail|Trl\.?|Crescent|Cres\.?|Highway|Hwy\.?)(?:[ \t]+(?:N|S|E|W|NE|NW|SE|SW)\b\.?)?(?:,?[ \t]+(?:Apt\.?|Suite|Ste\.?|Unit|Floor|Fl\.?|#)[ \t.#-]*[A-Za-z0-9-]+)?,[ \t]+[A-Z][A-Za-z .'-]{1,30},[ \t]+[A-Z]{2}(?:[ \t]+(?:\d{5}(?:-\d{4})?|[A-Z]\d[A-Z][ \t]?\d[A-Z]\d))?)(?=$|[\s"'`,;)\]}<>\\])/g;
+
+/** Free-text North American full street addresses (`742 Evergreen Terrace, Apt 4B, Springfield, ON N0L 1J0`). */
+export function scanStreetAddresses(text: string, out: TextSpanMatch[]): void {
+  if (!text.includes(',') || !/\d/.test(text)) return;
+  STREET_ADDRESS_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = STREET_ADDRESS_RE.exec(text)) !== null) {
+    const value = m[1]!;
+    out.push({
+      start: m.index,
+      end: m.index + value.length,
+      category: 'identifier',
+      severity: 'suggest',
+      reason: 'Street address detected',
+      matchValue: value,
+      lookupKey: value,
+      labelPrefix: 'ADDRESS',
+      userDefined: false,
+    });
+  }
+}
+
+const SALUTATION_NAME_RE =
+  /(?:^|\n|\\r\\n|\\n)[ \t]*(?:Hi|Hello|Dear|Hey)[ \t]+([A-Z][\p{L}\p{M}'’-]{1,24}(?:[ \t]+[A-Z][\p{L}\p{M}'’-]{1,24})?)(?=,)/gu;
+const GENERIC_SALUTATION_RE =
+  /^(?:All|Team|Everyone|Everybody|Folks|There|Support|Admin|User|Customer|Friend|Friends|Sir|Madam|Guest|Member|Partner|Client)$/i;
+
+/** Email / message salutation names: `Hi Jean-Luc, your shipment...` */
+export function scanSalutationNames(text: string, out: TextSpanMatch[]): void {
+  if (!text.includes('Hi ') && !text.includes('Hello ') && !text.includes('Dear ') && !text.includes('Hey ')) return;
+  SALUTATION_NAME_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = SALUTATION_NAME_RE.exec(text)) !== null) {
+    const name = m[1]!;
+    if (name.split(/\s+/).some((w) => GENERIC_SALUTATION_RE.test(w))) continue;
+    const start = m.index + m[0].length - name.length;
+    out.push({
+      start,
+      end: start + name.length,
+      category: 'identifier',
+      severity: 'suggest',
+      reason: 'Personal name in greeting detected',
+      matchValue: name,
+      lookupKey: name,
+      labelPrefix: 'NAME',
+      userDefined: false,
+    });
   }
 }
 

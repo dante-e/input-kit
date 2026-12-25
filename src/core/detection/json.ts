@@ -9,6 +9,7 @@ import { passesAbaRouting, scanCardNumbers } from './identifiers.ts';
 import { getIdentifierKeyPrefix, getSensitiveKeyPrefix, isSensitiveJsonKey } from './rules.ts';
 import {
   PLACEHOLDER_TOKEN_RE,
+  isPlaceholderValue,
   normalizeFieldKey,
   normalizeLookupKey,
   sanitizeLabelPrefix,
@@ -271,7 +272,7 @@ export function detectJsonFindings(params: {
     }
 
     // 2c. FHIR R4 JSON PII paths (`HumanName.family`/`given`/`text` under `name`, `Address.line`/`text`/`postalCode`/`city` under `address`, `birthDate`)
-    if (leaf.type === 'string' && leaf.decodedValue.length >= 2) {
+    if (leaf.type === 'string' && leaf.decodedValue.length >= 2 && !isPlaceholderValue(leaf.decodedValue)) {
       let fhirLabel: string | undefined;
       let fhirReason: string | undefined;
       if (parentNorm === 'name' && (normKey === 'family' || normKey === 'given' || normKey === 'text')) {
@@ -346,6 +347,8 @@ export function detectJsonFindings(params: {
     if (leaf.type === 'string') {
       const innerMatches = scanText(leaf.decodedValue);
       for (const match of innerMatches) {
+        // "version": "23.0.0.9" has the shape of an IP address.
+        if (match.category === 'ip_address' && normKey.endsWith('version')) continue;
         findings.push(makeRawFindingFromJsonLeaf(nextId(), sourceId, target, leaf, match));
       }
     }
