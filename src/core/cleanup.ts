@@ -424,15 +424,6 @@ export function stripAnsiForScan(text: string): AnsiFreeText | null {
   };
 }
 
-export function stripAnsiWithMap(text: string): {
-  text: string;
-  /** Maps original UTF-16 offset -> stripped UTF-16 offset (length = text.length + 1) */
-  mapOffset: (origOffset: number) => number;
-  changed: boolean;
-} {
-  return stripAnsiInternal(text);
-}
-
 // Anchored, non-backtracking timestamp prefix patterns:
 // 1. Optional `[`
 // 2. ISO-8601 | syslog | HH:MM:SS(.frac)
