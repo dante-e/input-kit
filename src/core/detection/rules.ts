@@ -10,19 +10,59 @@ import {
 const SENSITIVE_KEY_EXACT = new Set([
   'password',
   'passwords',
+  'passwordhash',
+  'hashedpassword',
+  'pwhash',
   'passwd',
   'pwd',
   'passphrase',
+  'pgpassword',
+  'rediscliauth',
+  'mysqlpwd',
+  'mssqlsapassword',
+  'bindpw',
+  'olcrootpw',
+  'authtok',
+  'ldapdefaultauthtok',
   'secret',
   'secrets',
+  'secretkeybase',
   'clientsecret',
   'apisecret',
   'appsecret',
   'sharedsecret',
   'webhooksecret',
   'signingsecret',
+  'signingkey',
+  'encryptionkey',
+  'masterkey',
+  'jwtkey',
+  'sessionkey',
+  'accountkey',
+  'sharedaccesskey',
+  'privatekeyid',
+  'krbprincipalkey',
+  'webhookkey',
+  'deploykey',
+  'recoverykey',
+  'backupkey',
+  'cosmoskey',
+  'internalkey',
+  'xinternalkey',
+  'xjfrogartapi',
+  'sonarlogin',
+  'appkey',
+  'applicationkey',
+  'ddappkey',
+  'ddapplicationkey',
+  'dockerconfigjson',
+  'clientcertificatedata',
   'token',
   'tokens',
+  'apitoken',
+  'usertoken',
+  'sonartoken',
+  'scimtoken',
   'accesstoken',
   'accesstokens',
   'refreshtoken',
@@ -31,16 +71,24 @@ const SENSITIVE_KEY_EXACT = new Set([
   'idtokens',
   'authtoken',
   'authtokens',
+  'xauthtoken',
+  'securitytoken',
   'sessiontoken',
   'sessiontokens',
   'bearertoken',
   'oauthtoken',
+  'sastoken',
   'csrftoken',
   'xsrftoken',
   'csrf',
   'apikey',
   'apikeys',
   'xapikey',
+  'ocpapimsubscriptionkey',
+  'xsupabaseauth',
+  'xhoneycombteam',
+  'honeycombteam',
+  'cfaccessclientid',
   'privatekey',
   'privatekeys',
   'privkey',
@@ -52,6 +100,15 @@ const SENSITIVE_KEY_EXACT = new Set([
   'awsaccesskeyid',
   'secretaccesskey',
   'awssecretaccesskey',
+  'xamzsignature',
+  'xgoogsignature',
+  'xhubsignature',
+  'xhubsignature256',
+  'xslacksignature',
+  'xtwiliosignature',
+  'stripesignature',
+  'webhooksignature',
+  'signaturevalue',
   'authorization',
   'proxyauthorization',
   'cookie',
@@ -59,16 +116,42 @@ const SENSITIVE_KEY_EXACT = new Set([
   'setcookie',
   'sessionid',
   'sessionids',
+  'sessionindex',
   'sid',
   'ssn',
   'socialsecurity',
   'socialsecuritynumber',
+  'nino',
+  'ninumber',
+  'nationalinsurance',
+  'nationalinsurancenumber',
   'creditcard',
   'cardnumber',
   'ccnumber',
   'cvv',
+  'cvv2',
   'cvc',
+  'cvc2',
+  'cid',
+  'seccode',
+  'securitycode',
+  'cardcvv2',
+  'cardcvc2',
   'pin',
+  'passcode',
+  'mfacode',
+  'otp',
+  'otpcode',
+  'totp',
+  'totpcode',
+  'verificationcode',
+  'recoverycode',
+  'recoverycodes',
+  'backupcode',
+  'backupcodes',
+  'devicecode',
+  'codeverifier',
+  'clientassertion',
   'bearer',
   'credential',
   'credentials',
@@ -86,6 +169,8 @@ const SENSITIVE_KEY_SUFFIXES = [
   'refreshtoken',
   'idtoken',
   'authtoken',
+  'securitytoken',
+  'usertoken',
   'sessiontoken',
   'bearertoken',
   'oauthtoken',
@@ -97,10 +182,12 @@ const SENSITIVE_KEY_SUFFIXES = [
   'secretkey',
   'secretaccesskey',
   'accesskeyid',
+  'signaturevalue',
   'creditcard',
   'cardnumber',
   'authorization',
   'setcookie',
+  'cookie',
 ];
 
 const SENSITIVE_KEY_EXCLUSIONS = new Set([
@@ -110,60 +197,161 @@ const SENSITIVE_KEY_EXCLUSIONS = new Set([
   'hassecret',
   'hastoken',
   'istoken',
+  'existingsecret',
+  'secretname',
+  'secretref',
+  'secretarn',
+  'secretkeyref',
+  'passwordkey',
+  'passwordpolicy',
+  'passwordminlength',
+  'passwordhint',
+  'apikeyheader',
+  'tokenexpiry',
+  'tokenheader',
+  'authheader',
+  'passwordfield',
+  'passwordlabel',
+  'passwordplaceholder',
 ]);
 
 const KV_SENSITIVE_KEYS = new Set([
   'password',
+  'passwordhash',
+  'hashedpassword',
+  'pwhash',
   'passwd',
   'pwd',
   'passphrase',
+  'pgpassword',
+  'rediscliauth',
+  'mysqlpwd',
+  'mssqlsapassword',
+  'bindpw',
+  'olcrootpw',
+  'authtok',
+  'ldapdefaultauthtok',
   'secret',
+  'secretkeybase',
   'clientsecret',
   'apisecret',
   'appsecret',
   'sharedsecret',
   'webhooksecret',
   'signingsecret',
+  'signingkey',
+  'encryptionkey',
+  'masterkey',
+  'jwtkey',
+  'sessionkey',
+  'accountkey',
+  'sharedaccesskey',
+  'privatekeyid',
+  'krbprincipalkey',
+  'webhookkey',
+  'deploykey',
+  'recoverykey',
+  'backupkey',
+  'cosmoskey',
+  'internalkey',
+  'xinternalkey',
+  'xjfrogartapi',
+  'sonarlogin',
+  'appkey',
+  'applicationkey',
+  'ddappkey',
+  'ddapplicationkey',
+  'dockerconfigjson',
+  'clientcertificatedata',
   'apikey',
   'xapikey',
+  'ocpapimsubscriptionkey',
+  'xsupabaseauth',
+  'xhoneycombteam',
+  'honeycombteam',
+  'cfaccessclientid',
   'accesskey',
   'accesskeyid',
   'awsaccesskeyid',
   'secretkey',
   'secretaccesskey',
   'awssecretaccesskey',
+  'xamzsignature',
+  'xgoogsignature',
+  'xhubsignature',
+  'xhubsignature256',
+  'xslacksignature',
+  'xtwiliosignature',
+  'webhooksignature',
+  'signaturevalue',
+  'apitoken',
+  'usertoken',
+  'sonartoken',
+  'scimtoken',
   'accesstoken',
   'refreshtoken',
   'idtoken',
   'authtoken',
+  'xauthtoken',
+  'securitytoken',
   'sessiontoken',
   'bearertoken',
   'oauthtoken',
+  'sastoken',
   'csrftoken',
   'xsrftoken',
+  'csrf',
   'privatekey',
   'privkey',
   'token',
   'sessionid',
+  'sessionindex',
+  'sid',
   'ssn',
   'socialsecuritynumber',
+  'nino',
+  'ninumber',
+  'nationalinsurance',
+  'nationalinsurancenumber',
   'cardnumber',
   'creditcard',
   'creditcardnumber',
   'ccnumber',
   'cvv',
+  'cvv2',
   'cvc',
+  'cvc2',
+  'cid',
+  'seccode',
+  'securitycode',
+  'cardcvv2',
+  'cardcvc2',
+  'pin',
+  'passcode',
+  'mfacode',
+  'otp',
+  'otpcode',
+  'totp',
+  'totpcode',
+  'verificationcode',
+  'recoverycode',
+  'recoverycodes',
+  'backupcode',
+  'backupcodes',
+  'devicecode',
+  'codeverifier',
+  'clientassertion',
 ]);
 
 /** DB_PASS is a password. low_pass and test_pass are not, so the prefix has to be a known one. */
 const PASS_KEY_RE =
-  /(?:^|[_-])(?:db|database|sql|mysql|postgres|pg|mongo|redis|rabbitmq|amqp|ldap|smtp|imap|mail|email|ftp|sftp|ssh|sudo|admin|root|user|login|auth|basic|http|proxy|app|api|wp)[_-]?pass$/i;
+  /(?:^|[_-])(?:db|database|sql|mysql|postgres|pg|mongo|redis|rabbitmq|amqp|ldap|smtp|imap|mail|email|ftp|sftp|ssh|sudo|admin|root|user|login|auth|basic|http|proxy|app|api|wp|become|session|winrm)[_-]?pass$/i;
 /** "pass" and "pw" alone also count test results and more, so the value has to look like a password. */
 const WEAK_PASS_KEY_RE = /^(?:pass|pw)$/i;
 
 /** Keys whose values people type, so they can contain any punctuation. Tokens and IDs cannot. */
 export function isTypedSecretKey(sensitiveKey: string): boolean {
-  return /pass|pwd|secret$/.test(sensitiveKey);
+  return /pass|pwd|pw$|secret$|authtok$/.test(sensitiveKey);
 }
 
 export function isWeakPasswordKey(rawKey: string): boolean {
@@ -294,11 +482,20 @@ export const NON_ID_PREFIXES = new Set([
   'JBAS',
   'PLT',
   'HHH',
+  'MY',
   'RTX',
   'GTX',
   'KB',
   'AMD',
   'RX',
+  'SKU',
+  'PROD',
+  'ITEM',
+  'MODEL',
+  'PART',
+  'ISBN',
+  'EAN',
+  'UPC',
 ]);
 
 export const INTERNAL_HOST_TLDS = new Set([
@@ -475,11 +672,15 @@ export function isSensitiveJsonKey(key: string): boolean {
   if (norm.length === 0 || SENSITIVE_KEY_EXCLUSIONS.has(norm)) {
     return false;
   }
-  if (SENSITIVE_KEY_EXACT.has(norm)) {
+  if (SENSITIVE_KEY_EXACT.has(norm) || PASS_KEY_RE.test(key)) {
     return true;
   }
+  const dotless = norm.includes('.') ? norm.replace(/\./g, '') : norm;
+  if (dotless !== norm && (SENSITIVE_KEY_EXACT.has(dotless) || SENSITIVE_KEY_EXCLUSIONS.has(dotless))) {
+    return !SENSITIVE_KEY_EXCLUSIONS.has(dotless);
+  }
   for (const suffix of SENSITIVE_KEY_SUFFIXES) {
-    if (norm.endsWith(suffix)) {
+    if (dotless.endsWith(suffix)) {
       return true;
     }
   }
@@ -487,22 +688,45 @@ export function isSensitiveJsonKey(key: string): boolean {
 }
 
 export function getSensitiveKeyPrefix(key: string): string {
-  const norm = normalizeFieldKey(key);
+  const norm = normalizeFieldKey(key).replace(/\./g, '');
   if (norm.includes('privatekey') || norm.includes('privkey')) return 'PRIVATE_KEY';
-  if (norm.includes('password') || norm.includes('passwd') || norm === 'pwd' || norm.includes('passphrase')) {
+  if (
+    norm.includes('password') || norm.includes('passwd') || norm === 'pwd' || norm.includes('passphrase') ||
+    norm === 'pwhash' || norm.endsWith('pw') || norm.endsWith('pass') || norm.includes('authtok')
+  ) {
     return 'PASSWORD';
   }
-  if (norm.includes('apikey') || norm.includes('accesskey') || norm.includes('xapikey')) {
+  if (
+    norm.includes('apikey') || norm.includes('accesskey') || norm.includes('xapikey') ||
+    norm === 'ocpapimsubscriptionkey' || norm === 'appkey' || norm === 'applicationkey' ||
+    norm === 'ddappkey' || norm === 'ddapplicationkey'
+  ) {
     return 'API_KEY';
   }
+  if (norm.includes('signature')) return 'SIGNATURE';
   if (norm.includes('cookie')) return 'COOKIE';
-  if (norm.includes('session')) return 'SESSION';
-  if (norm.includes('token') || norm === 'jwt') return 'TOKEN';
+  if (norm.includes('session') || norm === 'sid') return 'SESSION';
+  if (norm.includes('token') || norm === 'jwt' || norm === 'xsupabaseauth' || norm === 'codeverifier' || norm === 'devicecode') return 'TOKEN';
   if (norm.includes('ssn') || norm.includes('socialsecurity')) return 'SSN';
+  if (norm === 'sin' || norm === 'sin2' || norm.includes('socialinsurance')) return 'SIN';
+  if (norm === 'nino' || norm === 'ninumber' || norm.includes('nationalinsurance')) return 'NINO';
   if (norm.includes('creditcard') || norm.includes('cardnumber') || norm.includes('ccnumber')) return 'CARD';
-  if (norm === 'cvv' || norm === 'cvc') return 'CVV';
-  if (norm === 'pin') return 'PIN';
-  if (norm.includes('authorization') || norm.includes('credential') || norm === 'bearer') return 'CREDENTIAL';
+  if (
+    norm === 'cvv' || norm === 'cvv2' || norm === 'cvc' || norm === 'cvc2' ||
+    norm === 'cid' || norm === 'seccode' || norm === 'securitycode' ||
+    norm === 'cardcvv2' || norm === 'cardcvc2'
+  ) {
+    return 'CVV';
+  }
+  if (
+    norm === 'mfacode' || norm === 'otp' || norm === 'otpcode' || norm === 'totp' ||
+    norm === 'totpcode' || norm === 'verificationcode' || norm === 'recoverycode' ||
+    norm === 'recoverycodes' || norm === 'backupcode' || norm === 'backupcodes'
+  ) {
+    return 'OTP';
+  }
+  if (norm === 'pin' || norm === 'passcode') return 'PIN';
+  if (norm.includes('authorization') || norm.includes('credential') || norm === 'bearer' || norm === 'rediscliauth' || norm === 'clientassertion') return 'CREDENTIAL';
   return 'SECRET';
 }
 
@@ -511,8 +735,19 @@ export function getIdentifierKeyPrefix(key: string): string | undefined {
 }
 
 export function sensitiveAssignmentKey(rawKey: string, normalized: string): string | undefined {
+  const dotless = normalized.includes('.') ? normalized.replace(/\./g, '') : normalized;
+  if (SENSITIVE_KEY_EXCLUSIONS.has(normalized) || SENSITIVE_KEY_EXCLUSIONS.has(dotless)) return undefined;
   if (KV_SENSITIVE_KEYS.has(normalized)) return normalized;
+  if (dotless !== normalized && KV_SENSITIVE_KEYS.has(dotless)) return dotless;
   if (PASS_KEY_RE.test(rawKey) || WEAK_PASS_KEY_RE.test(rawKey)) return 'password';
+
+  // Strip trailing version suffix like `ses_smtp_password_v4`
+  const unversioned = rawKey.replace(/[_-]v\d+$/i, '');
+  if (unversioned !== rawKey) {
+    const unvNorm = normalizeFieldKey(unversioned);
+    const hit = sensitiveAssignmentKey(unversioned, unvNorm);
+    if (hit) return hit;
+  }
 
   // Check boundaries before normalization removes them (e.g. SERVICE_API_KEY, spring.datasource.password, _password).
   for (let i = 0; i < rawKey.length; i++) {
@@ -520,7 +755,9 @@ export function sensitiveAssignmentKey(rawKey: string, normalized: string): stri
     if (ch !== '_' && ch !== '-' && ch !== '.') continue;
     const rawSuffix = rawKey.slice(i + 1);
     const suffix = normalizeFieldKey(rawSuffix);
+    const suffixDotless = suffix.includes('.') ? suffix.replace(/\./g, '') : suffix;
     if (KV_SENSITIVE_KEYS.has(suffix)) return suffix;
+    if (suffixDotless !== suffix && KV_SENSITIVE_KEYS.has(suffixDotless)) return suffixDotless;
     if (PASS_KEY_RE.test(rawSuffix)) return 'password';
   }
   // The same for camelCase: dbPassword, stripeApiKey. A bare Token is too common in code.

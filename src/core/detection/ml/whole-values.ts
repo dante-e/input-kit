@@ -4,10 +4,12 @@ import type { SearchRegion } from '../shared.ts';
 import { getKeyFlags, isEverydayWord, KEY_NAME, KEY_PERSONAL } from './features.ts';
 import { inferMlLabel, type MlLabel } from './label.ts';
 
-/** Fields that hold a name, address or postal code, which can have more than one word. */
-const MULTI_WORD_LABELS = new Set(['USER', 'NAME', 'CUSTOMER', 'MEMBER', 'PATIENT', 'POSTAL', 'CITY', 'ADDRESS']);
+/** Fields that hold a name, address, DOB, IBAN, phone, or postal code, which can have more than one word. */
+const MULTI_WORD_LABELS = new Set(['USER', 'NAME', 'CUSTOMER', 'MEMBER', 'PATIENT', 'POSTAL', 'CITY', 'ADDRESS', 'DOB', 'PHONE', 'IBAN']);
 const MAX_VALUE_LENGTH = 64;
-const NAME_TEXT_RE = /^[\p{L}\p{M}\d][\p{L}\p{M}\d .,'’·・()#&-]*$/u;
+const MAX_ADDRESS_LENGTH = 160;
+const NAME_TEXT_RE = /^[\p{L}\p{M}\d][\p{L}\p{M}\d .,'’·・()/#^&-]*$/u;
+const ADDRESS_TEXT_RE = /^[\p{L}\p{M}\d〒№][\p{L}\p{M}\d .,'’·・()/#&:〒№ºª-]*$/u;
 /** The field name in `user="`, `'LASTNAME' => '` and `\"name\": \"` */
 const KEY_BEFORE_QUOTE_RE = /([\w.-]{1,64})\\*["']?\]?\s*(?:=>|[:=])\s*\\*$/;
 const BYTES_BEFORE_RE = /(?<![0-9A-Za-z:])(?:[0-9A-Za-z]{2}:){2,}$/;
@@ -22,8 +24,11 @@ interface Span {
   decoded?: string;
 }
 
-function isNameText(value: string): boolean {
-  return value.length <= MAX_VALUE_LENGTH && value.split(' ').length <= 6 && NAME_TEXT_RE.test(value);
+function isNameText(value: string, isAddress = false): boolean {
+  const maxLen = isAddress ? MAX_ADDRESS_LENGTH : MAX_VALUE_LENGTH;
+  const maxWords = isAddress ? 18 : 6;
+  const re = isAddress ? ADDRESS_TEXT_RE : NAME_TEXT_RE;
+  return value.length <= maxLen && value.split(/\s+/).length <= maxWords && re.test(value);
 }
 
 function labelForKey(key: string | undefined): MlLabel | undefined {
@@ -36,49 +41,68 @@ function labelForKey(key: string | undefined): MlLabel | undefined {
 
 // Without quotes, only extend a match over name-like words up to a clear
 // boundary. In particular, leave "signed in" and the next key=value intact.
-const FIELD_LEFT = /(?:^|\s)([\w.-]{1,64})[ \t]*[:=][ \t]*([^:="'\r\n,;|]*)$/;
-const FIELD_END = /[,;|\r\n\t]| +[\w.-]{1,64} *[:=]/;
+const FIELD_LEFT = /(?:^|[\s(\[])([\w.-]{1,64})[ \t]*(?:=>|[:=])[ \t]*([^:="'\r\n;|]*)$/;
+const FIELD_END = /[,;|\r\n\t]| +[\w.-]{1,64} *(?:=>|[:=])/;
+const ADDRESS_FIELD_END = /[;|\r\n\t)\]}]| +[\w.-]{1,64} *(?:=>|[:=])/;
 const NAME_PART = /^[\p{Lu}\p{Lt}\p{Lo}][\p{L}\p{M}’'·・.-]*$/u;
 
 function unquotedValueAround(text: string, start: number, end: number): Span | undefined {
-  if (text[start - 1] !== ' ' && text[end] !== ' ' && text[end] !== '.') return undefined;
-  const field = FIELD_LEFT.exec(text.slice(Math.max(0, start - MAX_VALUE_LENGTH - 80), start));
+  if (text[start - 1] !== ' ' && text[end] !== ' ' && text[end] !== '.' && text[end] !== ',') return undefined;
+  const field = FIELD_LEFT.exec(text.slice(Math.max(0, start - MAX_ADDRESS_LENGTH - 80), start));
   if (!field) return undefined;
-  const from = start - field[2]!.length;
-  const tail = text.slice(from, from + MAX_VALUE_LENGTH + 80);
-  const value = tail.slice(0, FIELD_END.exec(tail)?.index).trimEnd();
-  if (!value.includes(' ') || value.length > MAX_VALUE_LENGTH || from + value.length < end) return undefined;
   const key = field[1]!;
   if (!(getKeyFlags(key) & KEY_NAME) && !/^(name|address)$/i.test(key)) return undefined;
   const label = labelForKey(key);
   if (!label || label.labelPrefix === 'POSTAL') return undefined;
+  const isAddress = label.labelPrefix === 'ADDRESS';
+  if (!isAddress && field[2]!.includes(',')) return undefined;
+  const from = start - field[2]!.length;
+  const maxLen = isAddress ? MAX_ADDRESS_LENGTH : MAX_VALUE_LENGTH;
+  const tail = text.slice(from, from + maxLen + 80);
+  const endRe = isAddress ? ADDRESS_FIELD_END : FIELD_END;
+  const value = tail.slice(0, endRe.exec(tail)?.index).trimEnd().replace(/,$/, '');
+  if (!value.includes(' ') || value.length > maxLen || from + value.length < end) return undefined;
+  if (isAddress) {
+    if (!isNameText(value, true)) return undefined;
+    return { start: from, end: from + value.length, label };
+  }
   const words = value.split(/ +/);
   if (words.length > 6) return undefined;
-  if (label.labelPrefix === 'ADDRESS' && /^\d+[a-z]?$/i.test(words[0]!)) words.shift();
   if (!words.every((word) => NAME_PART.test(word) && !isEverydayWord(word))) return undefined;
   return { start: from, end: from + value.length, label };
 }
 
 /** Labels of people. Only these can have a last name after them. */
 const PERSON_LABELS = new Set(['USER', 'NAME', 'CUSTOMER', 'MEMBER', 'PATIENT']);
-const CAPITALIZED_RE = /^\p{Lu}[\p{L}\p{M}'’-]*$/u;
+const CAPITALIZED_RE = /^[\p{Lu}\p{Lo}][\p{L}\p{M}'’-]*$/u;
+const LEADING_PARTICLE_RE = /^(?:van|von|de|del|da|di|du|bin|ibn|la|le)$/i;
 const ALL_CAPS_RE = /^\p{Lu}{2,}$/u;
-/** The next word of a name: Tremblay, D'Amours-Côté, O'Sullivan- Gagnon. Not Can't, Safari/18 or Retry=1. */
+/** Optional lowercase nobiliary particle before a surname: `de la Cruz`, `van der Berg`, `von Neumann`, `bin Said`. */
+const PARTICLE_RE = /^(?: (?:de la|de los|van der|van den|de|del|da|di|du|van|von|bin|ibn|la|le|al))+/;
+/** The next word of a name: Tremblay, D'Amours-Côté, O'Sullivan- Gagnon, or non-cased Arabic/CJK/Hangul names. */
 const NEXT_NAME_RE =
-  /^-? ((?:[dl]['’])?\p{Lu}[\p{L}\p{M}]*(?:['’]\p{Lu}[\p{L}\p{M}]*|-\p{L}[\p{L}\p{M}]*)*)(?!['’]?[\p{L}\p{M}\d_]|[=/\\(@{[]|-\S|\.\w|:\/)/u;
+  /^(?:-? |, )((?:[dl]['’])?[\p{Lu}\p{Lo}][\p{L}\p{M}]*(?:['’]\p{Lu}[\p{L}\p{M}]*|-\p{L}[\p{L}\p{M}]*)*)(?!['’]?[\p{L}\p{M}\d_]|[=/\\(@{[]|-\S|\.\w|:\/)/u;
+const NAME_SUFFIX_RE = /^ (?:Jr\.?|Sr\.?|II|III|IV)(?![\p{L}\p{M}\d_])/u;
 
-/** Where a name in running text ends: `for user Jean-François D'Amours-Côté logged in` */
+/** Where a name in running text ends: `for user Jean-François D'Amours-Côté logged in` or `O'Brien, Liam` */
 function endOfName(text: string, start: number, end: number): number {
   const first = text.slice(start, end);
-  if (!CAPITALIZED_RE.test(first)) return end;
-  for (let words = 0; words < 3; words++) {
-    const match = NEXT_NAME_RE.exec(text.slice(end, end + MAX_VALUE_LENGTH));
+  if (!CAPITALIZED_RE.test(first) && !LEADING_PARTICLE_RE.test(first)) return end;
+  for (let words = 0; words < 4; words++) {
+    const rest = text.slice(end, end + MAX_VALUE_LENGTH);
+    const particle = PARTICLE_RE.exec(rest);
+    const afterParticle = particle ? rest.slice(particle[0].length) : rest;
+    const match = NEXT_NAME_RE.exec(afterParticle);
     const next = match?.[1];
     if (!next || (ALL_CAPS_RE.test(next) && !ALL_CAPS_RE.test(first))) break;
     // Content-Type and OrderService are made of everyday words.
     if (next.split(/[-'’]|(?<=\p{Ll})(?=\p{Lu})/u).some(isEverydayWord)) break;
-    end += match[0].length;
+    end += (particle ? particle[0].length : 0) + match[0].length;
+    // After `, FirstName` in reversed `Last, First` format, stop after capturing first name.
+    if (match[0].startsWith(', ')) break;
   }
+  const suffix = NAME_SUFFIX_RE.exec(text.slice(end, end + 12));
+  if (suffix) end += suffix[0].length;
   return end;
 }
 
@@ -105,8 +129,8 @@ function queryValueAround(text: string, start: number, end: number): Span | unde
 }
 
 /** The closing quote. The apostrophe in 'Jean D'Amours' is not one. */
-function findClosingQuote(text: string, from: number, quote: string): number {
-  for (let i = from; i < text.length && i < from + MAX_VALUE_LENGTH; i++) {
+function findClosingQuote(text: string, from: number, quote: string, maxLen = MAX_VALUE_LENGTH): number {
+  for (let i = from; i < text.length && i < from + maxLen; i++) {
     if (text[i] !== quote) continue;
     if (quote === "'" && /^\p{L}'\p{L}/u.test(text.slice(i - 1, i + 2))) continue;
     return i;
@@ -114,26 +138,59 @@ function findClosingQuote(text: string, from: number, quote: string): number {
   return -1;
 }
 
-/** The whole quoted value around a word, when its field holds a name or an address. */
+/** The whole quoted or XML-tag value around a word, when its field holds a name or an address. */
 function namedValueAround(region: SearchRegion, start: number, end: number): Span | undefined {
   const { text, leaf } = region;
   if (leaf) {
     const label = leaf.type === 'string' ? labelForKey(leaf.keyName) : undefined;
-    if (label) return isNameText(text) ? { start: 0, end: text.length, label } : undefined;
+    if (label) {
+      return isNameText(text, label.labelPrefix === 'ADDRESS') ? { start: 0, end: text.length, label } : undefined;
+    }
     // A log line stored in JSON can have fields of its own.
     if (leaf.type !== 'string') return undefined;
   }
-  for (let open = start - 1; open >= 0 && open >= start - MAX_VALUE_LENGTH; open--) {
-    const quote = text[open]!;
-    if (quote === '\n') return undefined;
-    if (quote !== '"' && quote !== "'") continue;
+  for (let open = start - 1; open >= 0 && open >= start - MAX_ADDRESS_LENGTH; open--) {
+    const ch = text[open]!;
+    if (ch === '\n') return undefined;
+    // XML element body: `<ns:BillingAddress>118 Queen St W, Toronto, ON M5H 2N2</ns:BillingAddress>`
+    if (ch === '>') {
+      const tagMatch = /<([A-Za-z][\w:.-]{0,63})(?:[ \t][^<>\r\n]{0,120})?>$/.exec(
+        text.slice(Math.max(0, open - 120), open + 1),
+      );
+      if (tagMatch) {
+        const fullTag = tagMatch[1]!;
+        const localKey = fullTag.slice(fullTag.lastIndexOf(':') + 1);
+        const label = labelForKey(localKey);
+        if (label) {
+          const isAddress = label.labelPrefix === 'ADDRESS';
+          const maxLen = isAddress ? MAX_ADDRESS_LENGTH : MAX_VALUE_LENGTH;
+          const closeTag = `</${fullTag}>`;
+          const closeIdx = text.indexOf(closeTag, end);
+          if (closeIdx !== -1 && closeIdx - (open + 1) <= maxLen) {
+            const inner = text.slice(open + 1, closeIdx);
+            const trimmed = inner.trim();
+            if (trimmed.length > 0 && isNameText(trimmed, isAddress)) {
+              const lead = inner.length - inner.trimStart().length;
+              return { start: open + 1 + lead, end: open + 1 + lead + trimmed.length, label };
+            }
+          }
+        }
+      }
+      continue;
+    }
+    if (ch !== '"' && ch !== "'") continue;
     const key = KEY_BEFORE_QUOTE_RE.exec(text.slice(Math.max(0, open - 80), open))?.[1];
     if (!key) continue;
     const label = labelForKey(key);
-    let close = findClosingQuote(text, end, quote);
+    const isAddress = label?.labelPrefix === 'ADDRESS';
+    const maxLen = isAddress ? MAX_ADDRESS_LENGTH : MAX_VALUE_LENGTH;
+    if (start - open > maxLen) return undefined;
+    let close = findClosingQuote(text, end, ch, maxLen);
     if (!label || close === -1) return undefined;
     while (close > end && text[close - 1] === '\\') close--;
-    return isNameText(text.slice(open + 1, close)) ? { start: open + 1, end: close, label } : undefined;
+    return isNameText(text.slice(open + 1, close), isAddress)
+      ? { start: open + 1, end: close, label }
+      : undefined;
   }
   return undefined;
 }
@@ -171,7 +228,7 @@ export function widenToWholeValues(findings: RawFinding[], regions: SearchRegion
     const isLastName =
       !span.label && region === lastRegion && from === lastEnd + 1 && text[lastEnd] === ' ' &&
       previous !== undefined && MULTI_WORD_LABELS.has(previous.labelPrefix) &&
-      finding.labelPrefix === 'VALUE' && /^\p{Lu}\p{L}+$/u.test(finding.matchValue);
+      finding.labelPrefix === 'VALUE' && /^[\p{Lu}\p{Lo}][\p{L}\p{M}'’-]*$/u.test(finding.matchValue);
     let mergedNeedsReview = finding.needsReview;
     if (isLastName) {
       const start = previous.jsonInfo?.innerStart ?? previous.start;
