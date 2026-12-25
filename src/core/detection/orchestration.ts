@@ -57,7 +57,7 @@ import {
   type SearchRegion,
   type TextSpanMatch,
 } from './shared.ts';
-import { scanProse } from './prose.ts';
+import { isDirectoryGroup, scanProse } from './prose.ts';
 import {
   scanDatabaseSecrets,
   scanEmailDisplayNames,
@@ -290,7 +290,8 @@ export function detectAllFindings(
     options.experimentalMl === false
       ? []
       : widenToWholeValues(scanMlCandidates(regions, existing, encodedResult.benignSkips), regions)
-          .filter((f) => !NOT_A_VALUE_RE.test(f.matchValue) && !(f.labelPrefix === 'NAME' && /^[A-Za-z]+-\d+$/.test(f.matchValue)) && !isMeasurement(f, regionsByKey));
+          .filter((f) => !NOT_A_VALUE_RE.test(f.matchValue) && !(f.labelPrefix === 'NAME' && /^[A-Za-z]+-\d+$/.test(f.matchValue)) && !isMeasurement(f, regionsByKey) &&
+            !isDirectoryGroup(regionsByKey.get(findingRegionKey(f))?.text ?? '', spanOf(f).start));
   askAboutUnsureModelFindings(modelFindings, sources);
   let all = existing.concat(modelFindings, findModelValueCopies(modelFindings, regions));
   if (depth < MAX_VIEW_DEPTH) all = addViewFindings(regions, plainSources, all, rules, nested);
@@ -496,7 +497,7 @@ function scanEncodedPayloads(
       const { start, end } = token;
       // Look inside a token that is already masked too, to find plain copies of what it holds.
       const innerFindings = detectInBlob(token.decoded, 'payload.log', rules, options);
-      if ((known ??= new SpanIndex(existing)).contains(regionKeyOf(region), start, end)) continue;
+      if (token.jwt || (known ??= new SpanIndex(existing)).contains(regionKeyOf(region), start, end)) continue;
       const value = text.slice(start, end);
       const benign = innerFindings.length === 0;
       emit(
