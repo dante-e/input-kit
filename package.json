@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:composition": "tsx tests/composition/report.ts",
+    "test:logs": "tsx tests/composition/logs.ts",
     "test:e2e": "playwright test",
     "ml:trial": "tsx ml/trial.ts",
     "ml:train": "tsx ml/export.ts && uv run ml/train.py && tsx ml/evaluate.ts dev.txt challenge.txt --synthetic --stress",
