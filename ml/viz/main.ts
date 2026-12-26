@@ -1,6 +1,6 @@
 // Four questions about the model, each answered with one picture of the real thing.
 import { FEATURE_NAMES, extractFeatures } from '../../src/core/detection/ml/features.ts';
-import { ML_THRESHOLD } from '../../src/core/detection/ml/index.ts';
+import { mlCutoffs } from '../../src/core/detection/ml/index.ts';
 import { unpackTrees } from '../../src/core/detection/ml/infer.ts';
 import { MODEL } from '../../src/core/detection/ml/weights.ts';
 const MODEL_TREES = unpackTrees(MODEL);
@@ -263,11 +263,11 @@ function showScore(animate: boolean): void {
   const left = 56, right = w - 8, top = 12, bottom = 164;
   const x = (s: number) => left + ((s - low) / (high - low)) * (right - left);
   const y = (p: number) => bottom - p * (bottom - top);
-  for (const p of [0, ML_THRESHOLD, 1]) {
-    add(svg, 'path', { d: `M${left} ${y(p)}H${right}`, class: p === ML_THRESHOLD ? 'edge dashed' : 'grid' });
+  for (const p of [0, mlCutoffs.hide, 1]) {
+    add(svg, 'path', { d: `M${left} ${y(p)}H${right}`, class: p === mlCutoffs.hide ? 'edge dashed' : 'grid' });
     add(svg, 'text', { x: left - 6, y: y(p) + 4, 'text-anchor': 'end', class: 'faint' }, percent(p));
   }
-  add(svg, 'text', { x: left + 4, y: y(ML_THRESHOLD) - 6, class: 'faint' }, 'suggest above this line');
+  add(svg, 'text', { x: left + 4, y: y(mlCutoffs.hide) - 6, class: 'faint' }, 'suggest above this line');
   for (let px = left; px <= right; px += 6) {
     const s = low + ((px - left) / (right - left)) * (high - low);
     add(svg, 'rect', { x: snap(px) - 1, y: snap(y(sigmoid(s))) - 1, width: 3, height: 3, class: 'cold' });

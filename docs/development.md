@@ -41,6 +41,8 @@ Start with `npm run ml:eval`. It runs each snippet as a separate input with defa
 | `npm run ml:eval -- challenge.txt --details` | Locate problems by snippet, line and column without printing the marked values. |
 | `npm run ml:eval -- --synthetic` | Check the same 700 generated snippets the trainer holds back, drawn from the training templates. |
 | `npm run ml:eval -- --stress` | Check multilingual fields and ordinary messages, then compare identical names under different JSON parents. |
+| `npm run ml:checks` | Score every check file, with results by kind of value and by the stage that failed. `-- --save NAME` keeps the result, and `-- --against NAME` lists the values that are no longer hidden. |
+| `npm run ml:quick -- "POSW=5"` | Train a small model for each idea and compare it with the current settings, with three seeds and the same number of harmless parts hidden. |
 | `npm run ml:eval -- dev.txt --candidates` | Compare the heuristic and model thresholds on individual tokens before expansion and review. |
 | `npm run --silent ml:eval -- dev.txt challenge.txt --synthetic --stress --json` | Save or compare aggregate results for the same cases across revisions. |
 

@@ -1,24 +1,31 @@
-// Compare training ideas quickly: npm run ml:quick -- "COVERED=1" "POSW=2 EMB=16"
+// Compare training ideas: npm run ml:quick -- "COVERED=1" "POSW=2 EMB=16"
 // Each idea is a list of settings. The current settings always run too. Nothing in the project changes.
-import { execFile } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { execFile, execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { ACTIVE, readInputs, SOLVED, type Summary } from './checks.ts';
+import { TRAINING_LOGS } from './generate.ts';
 
 const run = promisify(execFile);
 const root = fileURLToPath(new URL('../', import.meta.url));
 const work = mkdtempSync(join(tmpdir(), 'input-kit-quick-'));
 const ideas = ['', ...process.argv.slice(2)];
-/** Two runs that differ only by luck. A gain smaller than the gap between them means nothing. */
-const seeds = [0, 1];
-const cutoffs = [0.35, 0.7, 0.9];
+/**
+ * Each idea runs with the same seeds as the current settings, and each pair is compared. A seed changes
+ * the network. The data, the trees and the first filter have no random part that matters, so they stay the same.
+ */
+const seeds = [0, 1, 2];
+/** Compare at the same number of harmless parts hidden in the active files. */
+const budgets = [80, 100, 120];
+/** A smaller average difference counts as none. */
+const smallest = 3;
 const atOnce = 3;
 const started = Date.now();
-const checks = ['logs-dev', 'gaps-dev', 'dev', 'challenge', 'complex', 'final-test', 'public-test', 'commerce-test', 'real-final', 'real-test']
-  .map((name) => `${name}.txt`)
-  .filter((file) => existsSync(join(root, 'ml/data', file)));
+const inputs = readInputs([...TRAINING_LOGS, ...ACTIVE, ...SOLVED]);
 
 const settings = (idea: string) => Object.fromEntries(idea.split(/\s+/).filter(Boolean).map((part) => {
   if (!/^[A-Z]\w*=[\d.]+$/.test(part)) throw new Error(`Write settings as NAME=number, not "${part}"`);
@@ -42,13 +49,30 @@ async function command(cwd: string, env: Record<string, string>, file: string, a
   return (await run(file, args, { cwd, env: { ...process.env, ...threads, ...env }, maxBuffer: 1 << 28 })).stdout;
 }
 
-function edit(path: string, pattern: RegExp, value: string) {
-  const text = readFileSync(path, 'utf8');
-  if (!pattern.test(text)) throw new Error(`${path} has no ${pattern}`);
-  writeFileSync(path, text.replace(pattern, value));
+type Point = Summary & { hide: number };
+interface Result { curve: Point[]; solved: Summary }
+
+/** Values hidden when `budget` harmless parts are hidden, read from the line between two cutoffs. */
+function hiddenAt(curve: Point[], budget: number, value = (p: Point) => p.hidden): number {
+  const points = [...curve].sort((a, b) => a.harmlessHidden - b.harmlessHidden || value(a) - value(b));
+  const above = points.findIndex((p) => p.harmlessHidden > budget);
+  if (above === 0) return value(points[0]!);
+  const low = points.at(above === -1 ? -1 : above - 1)!;
+  if (above === -1) return value(low);
+  const high = points[above]!;
+  return value(low) + (value(high) - value(low)) * (budget - low.harmlessHidden) / (high.harmlessHidden - low.harmlessHidden);
 }
 
-interface Score { name: string; marked: number; rules: { masked: number }; model: { masked: number; extraMasks: number } }
+const mean = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0) / numbers.length;
+const score = ({ curve }: Result) => mean(budgets.map((b) => hiddenAt(curve, b)));
+const signed = (n: number) => `${n > 0 ? '+' : ''}${n.toFixed(1)}`;
+
+function verdict(differences: number[]): string {
+  const average = mean(differences);
+  if (Math.abs(average) < smallest) return 'no difference';
+  if (average > 0) return Math.min(...differences) > -smallest ? 'BETTER' : 'unclear: one pair is worse';
+  return Math.max(...differences) < smallest ? 'worse' : 'unclear';
+}
 
 try {
   ideas.forEach(settings);
@@ -56,49 +80,83 @@ try {
     const dir = join(work, name);
     for (const path of ['src', 'tests/fixtures', 'tests/unit', 'vitest.config.ts', 'package.json', 'tsconfig.json']) cpSync(join(root, path), join(dir, path), { recursive: true });
     for (const file of readdirSync(join(root, 'ml'))) if (/\.(ts|py)$/.test(file)) cpSync(join(root, 'ml', file), join(dir, 'ml', file));
-    for (const path of ['ml/data', 'ml/viz']) cpSync(join(root, path), join(dir, path), { recursive: true });
+    for (const path of ['ml/data']) cpSync(join(root, path), join(dir, path), { recursive: true });
     symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'), 'junction');
     return dir;
   };
 
-  // Make each idea's training data once and share it between the seeds.
-  const exported = await inBatches(ideas.map((idea, i) => async () => {
+  // A run with the same code, data and settings gives the same result, so keep it.
+  const code = createHash('sha256');
+  const add = (path: string) => {
+    for (const entry of readdirSync(join(root, path), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      if (entry.isDirectory()) add(join(path, entry.name));
+      else code.update(join(path, entry.name)).update(readFileSync(join(root, path, entry.name)));
+    }
+  };
+  for (const path of ['src/core', 'ml/data']) add(path);
+  for (const file of readdirSync(join(root, 'ml')).sort()) if (/\.(ts|py)$/.test(file) && file !== 'quick.ts') code.update(readFileSync(join(root, 'ml', file)));
+  const version = code.digest('hex');
+  const cache = join(root, 'ml/out/quick');
+  mkdirSync(cache, { recursive: true });
+  const cachePath = (idea: string) =>
+    join(cache, `${createHash('sha256').update(JSON.stringify([version, Object.entries(settings(idea)).sort(), seeds])).digest('hex').slice(0, 20)}.json`);
+
+  // One process per idea reads the data once and trains a network for each seed.
+  const trained = await inBatches(ideas.map((idea, i) => async () => {
+    if (existsSync(cachePath(idea))) return null;
     const dir = makeCopy(`${i}-0`);
+    const weights = join(dir, 'src/core/detection/ml/nn-weights.ts');
+    const before = readFileSync(weights, 'utf8');
     await command(dir, settings(idea), process.execPath, ['--import', 'tsx', 'ml/export.ts']);
+    await command(dir, { ...settings(idea), QUICK: '1', SEEDS: seeds.join() }, 'uv', ['run', 'ml/train.py']);
+    if (readFileSync(weights, 'utf8') === before) throw new Error('Training did not change the weights');
     return dir;
   }));
 
-  const jobs = ideas.flatMap((idea, i) => seeds.map((seed) => async () => {
-    const dir = seed === 0 ? exported[i]! : makeCopy(`${i}-${seed}`);
-    if (seed !== 0) cpSync(join(exported[i]!, 'ml/out'), join(dir, 'ml/out'), { recursive: true });
-    const weights = join(dir, 'src/core/detection/ml/nn-weights.ts');
-    const before = readFileSync(weights, 'utf8');
-    await command(dir, { ...settings(idea), QUICK: '1', SEED: String(seed) }, 'uv', ['run', 'ml/train.py']);
-    if (readFileSync(weights, 'utf8') === before) throw new Error('Training did not change the weights');
+  const jobs = ideas.flatMap((idea, i) => seeds.map((seed, j) => async (): Promise<Result> => {
+    const first = trained[i];
+    if (!first) return JSON.parse(readFileSync(cachePath(idea), 'utf8'))[j];
+    const dir = j === 0 ? first : makeCopy(`${i}-${seed}`);
+    if (j > 0) {
+      const made = join(first, `ml/out/seed-${seed}`);
+      cpSync(join(first, 'src/core/detection/ml/weights.ts'), join(dir, 'src/core/detection/ml/weights.ts'));
+      cpSync(join(made, 'nn-weights.ts'), join(dir, 'src/core/detection/ml/nn-weights.ts'));
+      cpSync(join(made, 'ml-parity.json'), join(dir, 'tests/fixtures/ml-parity.json'));
+    }
     // The app must get the same scores as the trainer.
     await command(dir, {}, process.execPath, ['node_modules/vitest/vitest.mjs', 'run', 'tests/unit/ml-detector.test.ts', '-t', 'quantized Python']);
-    const rows: string[] = [];
-    for (const cutoff of cutoffs) {
-      const index = join(dir, 'src/core/detection/ml/index.ts');
-      edit(index, /ML_THRESHOLD = [\d.]+/, `ML_THRESHOLD = ${cutoff}`);
-      edit(index, /ML_REVIEW_THRESHOLD = [\d.]+/, 'ML_REVIEW_THRESHOLD = 0.2');
-      const scores: Score[] = JSON.parse(await command(dir, {}, process.execPath, ['--import', 'tsx', 'ml/evaluate.ts', ...checks, '--json']));
-      const sum = (value: (score: Score) => number) => scores.reduce((total, score) => total + value(score), 0);
-      const byRules = sum((s) => s.rules.masked);
-      rows.push([
-        (idea || 'current settings').padEnd(28), seed, cutoff.toFixed(2),
-        `${sum((s) => s.model.masked) - byRules} of ${sum((s) => s.marked) - byRules}`.padStart(11),
-        String(sum((s) => s.model.extraMasks)).padStart(5),
-        scores.map((s) => `${s.model.masked - s.rules.masked}/${s.marked - s.rules.masked}·${s.model.extraMasks}`).join('  '),
-      ].join('  '));
-    }
-    return rows;
+    const result: Result = JSON.parse(await command(dir, {}, process.execPath, ['--import', 'tsx', 'ml/checks.ts', '--curve']));
+    return result;
   }));
 
-  const tables = await inBatches(jobs);
-  console.log(`Values the rules missed that the model hides, and harmless parts it hides (·).\n${'idea'.padEnd(28)}  seed  cut  hidden  harmless  ${checks.map((c) => c.replace('.txt', '')).join('  ')}`);
-  for (const rows of tables) console.log(rows.join('\n'));
-  console.log(`${Math.round((Date.now() - started) / 1000)} seconds in total`);
+  const flat = await inBatches(jobs);
+  const results = ideas.map((idea, i) => ({ idea: idea || 'current settings', runs: seeds.map((_, j) => flat[i * seeds.length + j]!) }));
+  ideas.forEach((idea, i) => writeFileSync(cachePath(idea), JSON.stringify(results[i]!.runs)));
+  const [current] = results;
+  const { marked, hiddenByRules } = current!.runs[0]!.curve[0]!;
+  console.log(`Active files: the rules hide ${hiddenByRules} of ${marked}. Each number is what the model hides on top, with ${budgets.join(', ')} harmless parts hidden.\n`);
+  for (const { idea, runs } of results) {
+    const differences = runs.map((r, j) => score(r) - score(current!.runs[j]!));
+    const at = (value: (p: Point) => number) => mean(runs.map((r) => hiddenAt(r.curve, 100, value))).toFixed(0);
+    console.log(idea);
+    console.log(`  hidden        ${budgets.map((b) => mean(runs.map((r) => hiddenAt(r.curve, b))) - hiddenByRules).map((n) => n.toFixed(1)).join(', ')}`);
+    if (idea !== 'current settings') {
+      console.log(`  each pair     ${differences.map(signed).join(', ')}   average ${signed(mean(differences))}   ${verdict(differences)}`);
+    }
+    console.log(`  not hidden at 100: usernames ${at((p) => p.kinds.username!.silent)}, passwords and keys ${at((p) => p.kinds['password or key']!.silent)}, stopped by the first filter ${at((p) => p.stages.gate!)}`);
+    const solved = runs.map((r) => r.solved);
+    console.log(`  solved files  ${mean(solved.map((s) => s.hidden)).toFixed(1)} of ${solved[0]!.marked} hidden, ${mean(solved.map((s) => s.harmlessHidden)).toFixed(1)} harmless hidden`);
+  }
+
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+  const folder = join(root, 'ml/out/results');
+  mkdirSync(folder, { recursive: true });
+  const file = join(folder, `${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
+  writeFileSync(file, JSON.stringify({
+    commit: git('rev-parse', '--short', 'HEAD'), changed: git('status', '--porcelain').split('\n').filter(Boolean),
+    inputs: Object.fromEntries(inputs.map(({ name, hash }) => [name, hash])), seeds, budgets, results,
+  }) + '\n');
+  console.log(`\n${Math.round((Date.now() - started) / 1000)} seconds. Saved in ${file.slice(root.length)}`);
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

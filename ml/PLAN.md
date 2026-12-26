@@ -56,14 +56,14 @@ These need no new data. They come first because they affect every later measurem
 
 ## Step 1: Make the measurements trustworthy
 
-- [ ] Report for each run: values hidden, values hidden or suggested, silent misses, snippets fully protected, harmless parts hidden, harmless suggestions, partial masks, and masks that cover too much.
-- [ ] Report suggestions as groups to click, the number of snippets with a needless one, and the worst snippet.
-- [ ] Split results by kind of value (username, person name, email, address, password, key or token, other ID), by file, and by the stage that failed.
-- [ ] Show the solved files and the active files separately.
-- [ ] Check that a suggestion covers the whole value. The evaluator now accepts any overlap.
-- [ ] In `ml:quick`: paired seeds, cutoffs passed as settings and not edited into the code, and comparison at the same number of harmless parts hidden.
-- [ ] Stop with an error when a file is missing. Save each result with the commit and a hash of its inputs.
-- [ ] Make `SEED` change every random part of training, or write down which parts it leaves fixed.
+- [x] Report for each run: values hidden, values hidden or suggested, silent misses, snippets fully protected, harmless parts hidden, harmless suggestions, partial masks, and masks that cover too much.
+- [x] Report suggestions as groups to click, the number of snippets with a needless one, and the worst snippet.
+- [x] Split results by kind of value (username, person name, email, address, password, key or token, other ID), by file, and by the stage that failed.
+- [x] Show the solved files and the active files separately.
+- [x] Check that a suggestion covers the whole value. The evaluator now accepts any overlap.
+- [x] In `ml:quick`: paired seeds, cutoffs passed as settings and not edited into the code, and comparison at the same number of harmless parts hidden.
+- [x] Stop with an error when a file is missing. Save each result with the commit and a hash of its inputs.
+- [x] Make `SEED` change every random part of training, or write down which parts it leaves fixed.
 
 **Finish line:** comparing the current settings with themselves reports no difference, and one command prints everything needed to decide.
 
@@ -172,5 +172,10 @@ Targets on the check files at the end of the project:
 | 2026-12-26 | 0 | Fix skipped and dropped values. Add rules for quoted accounts, SAP imports and records, and proxy addresses | 90 to 72 silent misses, 1,214 to 1,233 hidden, 133 harmless parts as before | Used |
 | 2026-12-26 | 0 | Train only on values that every rule misses, as the audit suggests | 5 to 10 fewer values hidden with both seeds | Not used. Only the miss counts use it |
 | 2026-12-26 | 0 | Run every paste in the worker | Page script from 229 to 32 KB, all scripts from 436 to 239 KB. A first small paste takes about 56 ms | Used |
+| 2026-12-26 | 1 | Current settings against themselves | 0.0 for each of three pairs | The comparison works |
+| 2026-12-26 | 1 | `POSW=5` | -3.1, 0.0 and +4.1 | No difference |
+| 2026-12-26 | 1 | Train all seeds in one process, and keep finished runs | Two ideas take 201 seconds, not 391. Repeats take none | Used |
+
+Silent misses by kind, in the active files: 52 usernames, 6 other IDs, 5 passwords or keys, 4 IP addresses or hosts, 2 emails, and 1 each of person name, phone and address.
 
 Hard harmless values found on the way, for step 4: the product `Garden Hose` is taken for a person.

@@ -36,8 +36,10 @@ PARITY = HERE.parent / "tests/fixtures/ml-parity.json"
 NUM_BUCKETS = int(os.environ.get("BUCKETS", 8192))
 BUCKET_MASK = NUM_BUCKETS - 1
 EMB_DIM = int(os.environ.get("EMB", 8))
-# Changes only the final network, to measure how much results vary by luck
-SEED = int(os.environ.get("SEED", 0))
+# Each seed trains the networks again, to measure how much results vary by luck. The first seed is written to the
+# app, and the others to ml/out/seed-N. Only the final network differs between seeds of one run.
+SEEDS = [int(n) for n in os.environ.get("SEEDS", "0").split(",")]
+SEED = SEEDS[0]
 H1 = int(os.environ.get("H1", 48))
 H2 = int(os.environ.get("H2", 24))
 
@@ -648,17 +650,18 @@ SRC_all = np.array([r.get("p") or r["src"] for r in rows])
 num_features = F_all.shape[1]
 
 # Viz curve on synthetic CSV (unchanged contract for ml/viz)
-names, X_csv, y_csv, snippet_csv = load_csv("train.csv")
-held_out_csv = snippet_csv % 5 == 0
-_, dev_X, dev_y, _ = load_csv("dev.csv")
-longer = GradientBoostingClassifier(n_estimators=60, max_depth=3, learning_rate=0.15, min_samples_leaf=15, random_state=0).fit(
-    X_csv[~held_out_csv], y_csv[~held_out_csv]
-)
-curve = {
-    name: [round(float(np.mean(p != labels)) * 100, 2) for p in longer.staged_predict(inputs)]
-    for name, inputs, labels in [("synthetic", X_csv[held_out_csv], y_csv[held_out_csv]), ("dev", dev_X, dev_y)]
-}
-(HERE / "viz/curve.json").write_text(json.dumps(curve) + "\n")
+if os.environ.get("QUICK") != "1":
+    names, X_csv, y_csv, snippet_csv = load_csv("train.csv")
+    held_out_csv = snippet_csv % 5 == 0
+    _, dev_X, dev_y, _ = load_csv("dev.csv")
+    longer = GradientBoostingClassifier(n_estimators=60, max_depth=3, learning_rate=0.15, min_samples_leaf=15, random_state=0).fit(
+        X_csv[~held_out_csv], y_csv[~held_out_csv]
+    )
+    curve = {
+        name: [round(float(np.mean(p != labels)) * 100, 2) for p in longer.staged_predict(inputs)]
+        for name, inputs, labels in [("synthetic", X_csv[held_out_csv], y_csv[held_out_csv]), ("dev", dev_X, dev_y)]
+    }
+    (HERE / "viz/curve.json").write_text(json.dumps(curve) + "\n")
 
 # By source, not by weight: W_LOGS=1 must not turn a real log into a made-up one
 is_real = np.array([r["g"] not in ("syn", "bnd", "tpl") for r in rows])
@@ -737,7 +740,7 @@ else:
             emb_dim=WIDE_EMB,
             h1=WIDE_H1,
             h2=WIDE_H2,
-            seed=100 + k,
+            seed=100 + k + 1000 * SEED,
             epochs=9,
             base_lr=5e-3,
             wd=2e-3,
@@ -778,13 +781,13 @@ else:
         [L_wide[i] for i in tr_idxs], [V_wide[i] for i in tr_idxs], [R_wide[i] for i in tr_idxs],
         Fn_all[tr_idxs], Y_tr, W_tr,
         n_buckets=WIDE_BUCKETS, emb_dim=WIDE_EMB, h1=WIDE_H1, h2=WIDE_H2,
-        seed=201, epochs=10, base_lr=5e-3, wd=2e-3, dropout=0.25, emb_drop=0.15,
+        seed=201 + 1000 * SEED, epochs=10, base_lr=5e-3, wd=2e-3, dropout=0.25, emb_drop=0.15,
     )
     full_t_wide_b = train_context_net(
         [L_wide[i] for i in tr_idxs], [V_wide[i] for i in tr_idxs], [R_wide[i] for i in tr_idxs],
         Fn_all[tr_idxs], Y_tr, W_tr,
         n_buckets=WIDE_BUCKETS, emb_dim=WIDE_EMB, h1=WIDE_H1, h2=WIDE_H2,
-        seed=202, epochs=10, base_lr=5e-3, wd=2e-3, dropout=0.25, emb_drop=0.15,
+        seed=202 + 1000 * SEED, epochs=10, base_lr=5e-3, wd=2e-3, dropout=0.25, emb_drop=0.15,
     )
 
     # ==============================================================================
@@ -852,7 +855,7 @@ else:
             Fn_all[f_tr],
             q_g2,
             W_all[f_tr],
-            seed=300 + k,
+            seed=300 + k + 1000 * SEED,
             epochs=11,
         )
         z_gen2_oof[f_va] = eval_context_net_fp(p_g2, L_all, V_all, R_all, Fn_all, f_va)
@@ -877,7 +880,7 @@ else:
     q_full_g2 = (0.55 * Y_tr + 0.45 * p_teacher_oof[tr_idxs]).astype(np.float32)
     full_t_g2 = train_context_net(
         [L_all[i] for i in tr_idxs], [V_all[i] for i in tr_idxs], [R_all[i] for i in tr_idxs],
-        Fn_all[tr_idxs], q_full_g2, W_tr, seed=310, epochs=12,
+        Fn_all[tr_idxs], q_full_g2, W_tr, seed=310 + 1000 * SEED, epochs=12,
     )
     z_t1_xf = teacher_stacker.decision_function(np.column_stack([z_lr_xf, z_hgb_xf, z_wide_xf]))
     z_g2_xf = eval_context_net_fp(full_t_g2, L_xf, V_xf, R_xf, Fn_xf, xf_all_idx, NUM_BUCKETS)
@@ -1001,7 +1004,7 @@ for k in range(K_FOLDS):
         Fn_all[f_tr],
         q_fold,
         w_f,
-        seed=k,
+        seed=k + 1000 * SEED,
         epochs=11,
     )
     z_nn_oof[f_va] = eval_context_net_fp(p_fold, L_all, V_all, R_all, Fn_all, f_va)
@@ -1057,93 +1060,99 @@ q_nn_labeled = (LAMBDA_NN * Y_tr + (1.0 - LAMBDA_NN) * p_teacher_oof[tr_idxs]).a
 Y_nn_tr = np.concatenate([q_nn_labeled, q_xf])
 W_nn_tr = np.concatenate([W_tr_bal, np.full(N_XFER, 0.65, dtype=np.float32)])
 
-params = train_context_net(L_nn_tr, V_nn_tr, R_nn_tr, Fn_nn_tr, Y_nn_tr, W_nn_tr, seed=SEED, epochs=15)
+for seed in SEEDS:
+    nn_weights_path, parity_path = NN_WEIGHTS, PARITY
+    if seed != SEED:
+        seed_dir = HERE / f"out/seed-{seed}"
+        seed_dir.mkdir(exist_ok=True)
+        nn_weights_path, parity_path = seed_dir / "nn-weights.ts", seed_dir / "ml-parity.json"
+    params = train_context_net(L_nn_tr, V_nn_tr, R_nn_tr, Fn_nn_tr, Y_nn_tr, W_nn_tr, seed=seed, epochs=15)
 
-qE, e_scale = quant_i8(params["E"])
-qW1, w1_scale = quant_i8(params["W1"])
-qW2, w2_scale = quant_i8(params["W2"])
-qW3, w3_scale = quant_i8(params["W3"].ravel())
+    qE, e_scale = quant_i8(params["E"])
+    qW1, w1_scale = quant_i8(params["W1"])
+    qW2, w2_scale = quant_i8(params["W2"])
+    qW3, w3_scale = quant_i8(params["W3"].ravel())
 
-raw_nn = qGateW.tobytes() + qE.tobytes() + qW1.tobytes() + qW2.tobytes() + qW3.tobytes()
-b64_nn = base64.b64encode(raw_nn).decode("ascii")
+    raw_nn = qGateW.tobytes() + qE.tobytes() + qW1.tobytes() + qW2.tobytes() + qW3.tobytes()
+    b64_nn = base64.b64encode(raw_nn).decode("ascii")
 
-NN_WEIGHTS.write_text(
-    "// Generated by ml/train.py. Do not edit; run `npm run ml:train` instead.\n"
-    "import { unpackContextNet } from './context-net.ts';\n\n"
-    "export const CONTEXT_NET = unpackContextNet({\n"
-    f"  numBuckets: {NUM_BUCKETS},\n"
-    f"  embDim: {EMB_DIM},\n"
-    f"  fDim: {num_features},\n"
-    f"  h1: {H1},\n"
-    f"  h2: {H2},\n"
-    f"  gateScale: {gate_scale!r},\n"
-    f"  gateF: {json.dumps([round(float(x), 6) for x in gate_f_raw])},\n"
-    f"  gateBias: {round(gate_bias_raw, 6)!r},\n"
-    f"  gateLogitThreshold: {round(GATE_LOGIT_THRESHOLD, 6)!r},\n"
-    f"  eScale: {e_scale!r},\n"
-    f"  w1Scale: {w1_scale!r},\n"
-    f"  w2Scale: {w2_scale!r},\n"
-    f"  w3Scale: {w3_scale!r},\n"
-    f"  b1: {json.dumps([round(float(x), 6) for x in params['b1']])},\n"
-    f"  b2: {json.dumps([round(float(x), 6) for x in params['b2']])},\n"
-    f"  b3: {round(float(params['b3'][0]), 6)!r},\n"
-    f"  fMean: {json.dumps([round(float(x), 6) for x in f_mean])},\n"
-    f"  fStd: {json.dumps([round(float(x), 6) for x in f_std])},\n"
-    f"  nnLogitWeight: {nn_logit_weight!r},\n"
-    f"  gbdtLogitWeight: {gbdt_logit_weight!r},\n"
-    f"  blendBias: {blend_bias!r},\n"
-    f"  data: {json.dumps(b64_nn)},\n"
-    "});\n"
-)
-
-
-def predict_nn_quantized_logit(idxs):
-    dE = qE.astype(np.float32) * np.float32(e_scale)
-    dW1 = qW1.astype(np.float32) * np.float32(w1_scale)
-    dW2 = qW2.astype(np.float32) * np.float32(w2_scale)
-    dW3 = qW3.astype(np.float32) * np.float32(w3_scale)
-    b1 = np.array([round(float(x), 6) for x in params["b1"]], dtype=np.float32)
-    b2 = np.array([round(float(x), 6) for x in params["b2"]], dtype=np.float32)
-    b3 = np.float32(round(float(params["b3"][0]), 6))
-    fm = np.array([round(float(x), 6) for x in f_mean], dtype=np.float32)
-    fs = np.array([round(float(x), 6) for x in f_std], dtype=np.float32)
-
-    ML = batch_bags(bags_to_csr([L_all[i] for i in idxs], NUM_BUCKETS), slice(None))
-    MV = batch_bags(bags_to_csr([V_all[i] for i in idxs], NUM_BUCKETS), slice(None))
-    MR = batch_bags(bags_to_csr([R_all[i] for i in idxs], NUM_BUCKETS), slice(None))
-    Fn = (F_all[idxs] - fm) / fs
-    X_in = np.concatenate([ML @ dE, MV @ dE, MR @ dE, Fn], axis=1)
-    a1 = np.maximum(0.0, X_in @ dW1 + b1)
-    a2 = np.maximum(0.0, a1 @ dW2 + b2)
-    return (a2 @ dW3 + b3).astype(np.float64)
-
-
-# Parity fixture (matches predict, predictContextNet, predictHybridProb in TS)
-sample_idxs = val_idxs[:200]
-s_gb_logit = predict_leafwise_quantized_logit(packed_gb, F_all[sample_idxs])
-s_nn_logit = predict_nn_quantized_logit(sample_idxs)
-s_gb_prob = sigmoid(s_gb_logit)
-s_nn_prob = sigmoid(s_nn_logit)
-s_hyb_prob = sigmoid(nn_logit_weight * s_nn_logit + gbdt_logit_weight * s_gb_logit + blend_bias)
-
-PARITY.write_text(
-    json.dumps(
-        [
-            {
-                "features": [float(x) for x in F_all[i]],
-                "leftCtx": rows[i]["l"],
-                "value": rows[i]["v"],
-                "rightCtx": rows[i]["r"],
-                "probability": float(gp),
-                "nnProbability": float(np_),
-                "hybridProbability": float(hp),
-            }
-            for i, gp, np_, hp in zip(sample_idxs, s_gb_prob, s_nn_prob, s_hyb_prob)
-        ]
+    nn_weights_path.write_text(
+        "// Generated by ml/train.py. Do not edit; run `npm run ml:train` instead.\n"
+        "import { unpackContextNet } from './context-net.ts';\n\n"
+        "export const CONTEXT_NET = unpackContextNet({\n"
+        f"  numBuckets: {NUM_BUCKETS},\n"
+        f"  embDim: {EMB_DIM},\n"
+        f"  fDim: {num_features},\n"
+        f"  h1: {H1},\n"
+        f"  h2: {H2},\n"
+        f"  gateScale: {gate_scale!r},\n"
+        f"  gateF: {json.dumps([round(float(x), 6) for x in gate_f_raw])},\n"
+        f"  gateBias: {round(gate_bias_raw, 6)!r},\n"
+        f"  gateLogitThreshold: {round(GATE_LOGIT_THRESHOLD, 6)!r},\n"
+        f"  eScale: {e_scale!r},\n"
+        f"  w1Scale: {w1_scale!r},\n"
+        f"  w2Scale: {w2_scale!r},\n"
+        f"  w3Scale: {w3_scale!r},\n"
+        f"  b1: {json.dumps([round(float(x), 6) for x in params['b1']])},\n"
+        f"  b2: {json.dumps([round(float(x), 6) for x in params['b2']])},\n"
+        f"  b3: {round(float(params['b3'][0]), 6)!r},\n"
+        f"  fMean: {json.dumps([round(float(x), 6) for x in f_mean])},\n"
+        f"  fStd: {json.dumps([round(float(x), 6) for x in f_std])},\n"
+        f"  nnLogitWeight: {nn_logit_weight!r},\n"
+        f"  gbdtLogitWeight: {gbdt_logit_weight!r},\n"
+        f"  blendBias: {blend_bias!r},\n"
+        f"  data: {json.dumps(b64_nn)},\n"
+        "});\n"
     )
-    + "\n"
-)
-print(
-    f"Wrote {WEIGHTS.name} ({len(packed_gb['raw'])}B raw, {len(b64_gb)} b64) + "
-    f"{NN_WEIGHTS.name} ({len(raw_nn)}B raw, {len(b64_nn)} b64)"
-)
+
+
+    def predict_nn_quantized_logit(idxs):
+        dE = qE.astype(np.float32) * np.float32(e_scale)
+        dW1 = qW1.astype(np.float32) * np.float32(w1_scale)
+        dW2 = qW2.astype(np.float32) * np.float32(w2_scale)
+        dW3 = qW3.astype(np.float32) * np.float32(w3_scale)
+        b1 = np.array([round(float(x), 6) for x in params["b1"]], dtype=np.float32)
+        b2 = np.array([round(float(x), 6) for x in params["b2"]], dtype=np.float32)
+        b3 = np.float32(round(float(params["b3"][0]), 6))
+        fm = np.array([round(float(x), 6) for x in f_mean], dtype=np.float32)
+        fs = np.array([round(float(x), 6) for x in f_std], dtype=np.float32)
+
+        ML = batch_bags(bags_to_csr([L_all[i] for i in idxs], NUM_BUCKETS), slice(None))
+        MV = batch_bags(bags_to_csr([V_all[i] for i in idxs], NUM_BUCKETS), slice(None))
+        MR = batch_bags(bags_to_csr([R_all[i] for i in idxs], NUM_BUCKETS), slice(None))
+        Fn = (F_all[idxs] - fm) / fs
+        X_in = np.concatenate([ML @ dE, MV @ dE, MR @ dE, Fn], axis=1)
+        a1 = np.maximum(0.0, X_in @ dW1 + b1)
+        a2 = np.maximum(0.0, a1 @ dW2 + b2)
+        return (a2 @ dW3 + b3).astype(np.float64)
+
+
+    # Parity fixture (matches predict, predictContextNet, predictHybridProb in TS)
+    sample_idxs = val_idxs[:200]
+    s_gb_logit = predict_leafwise_quantized_logit(packed_gb, F_all[sample_idxs])
+    s_nn_logit = predict_nn_quantized_logit(sample_idxs)
+    s_gb_prob = sigmoid(s_gb_logit)
+    s_nn_prob = sigmoid(s_nn_logit)
+    s_hyb_prob = sigmoid(nn_logit_weight * s_nn_logit + gbdt_logit_weight * s_gb_logit + blend_bias)
+
+    parity_path.write_text(
+        json.dumps(
+            [
+                {
+                    "features": [float(x) for x in F_all[i]],
+                    "leftCtx": rows[i]["l"],
+                    "value": rows[i]["v"],
+                    "rightCtx": rows[i]["r"],
+                    "probability": float(gp),
+                    "nnProbability": float(np_),
+                    "hybridProbability": float(hp),
+                }
+                for i, gp, np_, hp in zip(sample_idxs, s_gb_prob, s_nn_prob, s_hyb_prob)
+            ]
+        )
+        + "\n"
+    )
+    print(
+        f"Wrote {WEIGHTS.name} ({len(packed_gb['raw'])}B raw, {len(b64_gb)} b64) + "
+        f"{NN_WEIGHTS.name} ({len(raw_nn)}B raw, {len(b64_nn)} b64)"
+    )

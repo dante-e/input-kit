@@ -16,9 +16,12 @@ import { CONTEXT_NET } from './nn-weights.ts';
 import { MODEL } from './weights.ts';
 
 /** Operating thresholds for the two-stage ContextNet + GBDT hybrid ensemble. */
-export const ML_THRESHOLD = 0.35;
-/** Uncertain gray-area band: flagged as `needsReview` (visible until user clicks) when below ML_THRESHOLD. */
-export const ML_REVIEW_THRESHOLD = 0.2;
+export const mlCutoffs = {
+  /** Mask a value with this score or more. */
+  hide: 0.35,
+  /** Between this score and `hide`, flag as `needsReview`: visible until the user clicks. */
+  suggest: 0.2,
+};
 export const ML_REASON = 'Looks sensitive (experimental model)';
 
 /** Fallback probability weights when calibrated logit blend weights are absent. */
@@ -138,8 +141,8 @@ export function scanMlCandidates(
         (keyFlags & (KEY_NAME | KEY_OBJECT_PARENT)) === 0;
 
       let needsReview = false;
-      if (prob < ML_THRESHOLD) {
-        if (prob < ML_REVIEW_THRESHOLD || !isUnknownNameParent) return;
+      if (prob < mlCutoffs.hide) {
+        if (prob < mlCutoffs.suggest || !isUnknownNameParent) return;
         needsReview = true;
       } else if (isUnknownNameParent) {
         needsReview = true;
