@@ -53,8 +53,12 @@ const LOG_WEIGHT: Record<string, number> = { 'logs-train.txt': Number(process.en
 const TEMPLATE_WEIGHT = Number(process.env.W_TPL ?? 1.25);
 const LAYOUT_WEIGHT = Number(process.env.W_LAYOUT ?? 1.25);
 
-const synSnippets = syntheticCorpus();
-const bndSnippets = boundaryCorpus();
+/** MADE_UP is the share of the older made-up examples to use, spread evenly. */
+const madeUp = Number(process.env.MADE_UP ?? 1);
+const share = <T>(items: T[]) => items.filter((_, i) => Math.floor((i + 1) * madeUp) > Math.floor(i * madeUp));
+
+const synSnippets = share(syntheticCorpus());
+const bndSnippets = share(boundaryCorpus());
 const devSnippets = parseSnippets(readFileSync(new URL('./data/dev.txt', import.meta.url), 'utf8'));
 
 mkdirSync(new URL('./out/', import.meta.url), { recursive: true });
@@ -70,7 +74,7 @@ const bndRows = toJsonlRows(bndSnippets, nextSid, 1.25, 'bnd');
 for (const row of bndRows) jsonl.push(row);
 nextSid += bndSnippets.length;
 
-const tplSnippets = templateCorpus();
+const tplSnippets = share(templateCorpus());
 const tplRows = toJsonlRows(tplSnippets, nextSid, TEMPLATE_WEIGHT, 'tpl');
 for (const row of tplRows) jsonl.push(row);
 nextSid += tplSnippets.length;

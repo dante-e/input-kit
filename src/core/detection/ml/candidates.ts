@@ -33,8 +33,8 @@ const MIN_LENGTH = 2;
 const MAX_LENGTH = 128;
 const MAX_KEY_LENGTH = 64;
 const QUOTED_AFTER_WORD_RE = /\p{L} ["']$/u;
-const LEFT_CTX_LEN = 36;
-const RIGHT_CTX_LEN = 28;
+const LEFT_CTX_LEN = 72;
+const RIGHT_CTX_LEN = 56;
 
 /** Ultra-common stopwords & log boilerplate that are never sensitive on their own (no digits). */
 const STOP_WORDS = new Set([

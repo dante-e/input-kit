@@ -245,7 +245,7 @@ export function collectRuleFindings(
 }
 
 /** `UPDATE users SET` looks like a field `users` with a value, `Mr` like the start of a name, and `server: envoy` like a host. */
-const NOT_A_VALUE_RE = /^(?:b?['"])?(?:GET|POST|PUT|PATCH|HEAD|overlay2?|Array|His|Her|Their|(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|Mrs?|Ms|Dr|pg|mysql2?|sqlite3?|psycopg2?|envoy|nginx|apache|cloudflare|gunicorn|uvicorn|caddy|haproxy|SET|WHERE|FROM|VALUES|INTO|SELECT|UPDATE|INSERT|DELETE|JOIN|ORDER|GROUP|LIMIT|RETURNING)$/;
+const NOT_A_VALUE_RE = /^(?:b?['"])?(?:GET|POST|PUT|PATCH|HEAD|overlay2?|Array|His|Her|Their|(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|Mrs?|Ms|Dr|pg|mysql2?|sqlite3?|psycopg2?|generic|W3SVC\d*|docker-registry|envoy|nginx|apache|cloudflare|gunicorn|uvicorn|caddy|haproxy|SET|WHERE|FROM|VALUES|INTO|SELECT|UPDATE|INSERT|DELETE|JOIN|ORDER|GROUP|LIMIT|RETURNING|asc|desc)$/;
 
 interface DetectOptions {
   experimentalMl?: boolean;
@@ -797,6 +797,8 @@ function addViewFindings(
 /** Words such as `Refund` that the model took for a name or a value, without a field beside them */
 function isOrdinaryWords(f: RawFinding, regions: Map<string, SearchRegion>): boolean {
   const { labelPrefix: label, matchValue: value } = f;
+  // A country or a language, such as `DK`
+  if (label === 'VALUE' && /^[A-Z]{2}$/.test(value)) return true;
   if (/^\d{1,3}$/.test(value)) return !/^(?:CVV|PIN|OTP|CODE|SECRET|PASSWORD|POSTAL)$/.test(label);
   if (label === 'ADDRESS') return /^0x[0-9a-f]+$/i.test(value);
   if (label === 'MEMBER') return /^(?:19|20)\d\d$/.test(value);
@@ -820,7 +822,8 @@ function isMeasurement(f: RawFinding, regions: Map<string, SearchRegion>): boole
   if (f.jsonInfo?.keyName && MEASURE_LEFT_RE.test(`${f.jsonInfo.keyName}:`)) return true;
   const { start } = spanOf(f);
   const text = regions.get(findingRegionKey(f))?.text ?? '';
-  return MEASURE_LEFT_RE.test(text.slice(Math.max(0, start - 40), start));
+  const before = text.slice(Math.max(0, start - 40), start);
+  return MEASURE_LEFT_RE.test(before) || /\b(?:batch|build|job|step) #?$/i.test(before);
 }
 
 /**
