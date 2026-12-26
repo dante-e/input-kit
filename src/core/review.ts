@@ -173,7 +173,7 @@ function binarySearchCoord(coords: number[], target: number): number {
   return lo;
 }
 
-function reviewDecision(finding: RawFinding, rules: ReviewRules) {
+export function reviewDecision(finding: RawFinding, rules: ReviewRules) {
   const decisionKey = makeDecisionKey(finding.category, finding.lookupKey);
   const valueDecision = rules.valueDecisions[decisionKey];
   const categoryDecision = rules.categoryDecisions[finding.category];

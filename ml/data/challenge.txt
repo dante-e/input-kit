@@ -40,7 +40,7 @@ INFO request street=«45 Walnut Rd» confirmed=true
 INFO login user=«hstone» agent=Safari/18.0
 WARN payment for customer «8942073» requires review
 ### orders.json
-{"orderId":"«ORD-6203»","orderTotal":19.00,"status":409,"message":"Duplicate order «ORD-6203»"}
+{"orderId":"ORD-6203","orderTotal":19.00,"status":409,"message":"Duplicate order ORD-6203"}
 ### search.log
 INFO query customer=«cust_3472aq» elapsed=30ms
 WARN no records for «cust_3472aq»

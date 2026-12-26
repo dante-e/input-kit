@@ -17,7 +17,7 @@ Use Node.js 20 (the CI version), 22, or 24 and later with npm.
 2. Run `npm run build` to build the production files in `dist`.
 3. Run `npx playwright install` to install the test browsers.
 4. Run `npm run test:e2e` to test the production files.
-5. Run `npm run bench` to run the pipeline benchmarks.
+5. Run `npm run bench` to run the pipeline benchmarks. The sample of mixed logs is the one that uses the model most.
 
 Playwright starts a local server on port 4179. Stop any other application on port 4179 before you run the tests.
 
@@ -41,6 +41,8 @@ Start with `npm run ml:eval`. It runs each snippet as a separate input with defa
 | `npm run ml:eval -- challenge.txt --details` | Locate problems by snippet, line and column without printing the marked values. |
 | `npm run ml:eval -- --synthetic` | Check the same 700 generated snippets the trainer holds back, drawn from the training templates. |
 | `npm run ml:eval -- --stress` | Check multilingual fields and ordinary messages, then compare identical names under different JSON parents. |
+| `npm run ml:checks` | Score every check file, with results by kind of value and by the stage that failed. `-- --save NAME` keeps the result, and `-- --against NAME` lists the values that are no longer hidden. |
+| `npm run ml:quick -- "POSW=5"` | Train a small model for each idea and compare it with the current settings, with three seeds and the same number of harmless parts hidden. |
 | `npm run ml:eval -- dev.txt --candidates` | Compare the heuristic and model thresholds on individual tokens before expansion and review. |
 | `npm run --silent ml:eval -- dev.txt challenge.txt --synthetic --stress --json` | Save or compare aggregate results for the same cases across revisions. |
 
@@ -60,6 +62,31 @@ Start each snippet with `###` and a filename. Surround every occurrence that sho
 ### catalog.json
 {"product":{"name":"Rose"}}
 ```
+
+Surround a value with `⟦` and `⟧` when masking it and leaving it are both acceptable, such as a server name or a trace ID. The evaluator then counts neither result as a mistake.
+
+[public-test.txt](../ml/data/public-test.txt) and [commerce-test.txt](../ml/data/commerce-test.txt) are locked test sets. The first adapts log layouts from openly licensed projects, with the source and license named in each snippet. The second is written by hand in the formats that SAP Commerce, Tomcat, Solr and Kubernetes print. Every person, address, account and secret in them is invented. **Never train on these files, and never write a rule to fix one of their lines.** Write a similar case for `dev.txt` instead.
+
+Order and cart IDs are not marked, because they stay readable.
+
+[final-test.txt](../ml/data/final-test.txt) is a third locked set. Its layouts come from products that are not in the training or tuning files.
+
+[locked-test.txt](../ml/data/locked-test.txt) has 178 products that no other file has. It was scored once, to choose the current version:
+
+| Result, of 689 values | Previous release | Current version |
+|---|---:|---:|
+| Hidden | 605 | 622 |
+| Missed without a suggestion | 76 | 47 |
+| Harmless parts hidden | 251 | 145 |
+| Needless suggestions to click | 10 | 63 |
+
+The current version hides 28 values that the previous release left visible. It leaves 11 visible that the previous release hid, none of them a password or key. [PLAN.md](../ml/PLAN.md) has every experiment behind this version.
+
+All of these sets have now been used to choose a model, so the next final choice needs a new one. A unit test checks that the locked file has not changed. Mark new examples with the rules in [MARKING.md](../ml/MARKING.md).
+
+[layouts.ts](../ml/layouts.ts) has the line layouts of about 110 kinds of software and logs, filled with invented values. One product in five is only for checking.
+
+Three more files hold training and tuning data. [logs-train.txt](../ml/data/logs-train.txt) has real log lines from openly licensed projects, with invented values. [log-templates.ts](../ml/log-templates.ts) writes everyday logs from templates. [logs-dev.txt](../ml/data/logs-dev.txt) has lines from other files of the same projects: compare versions on it, and never train on it. [gaps-dev.txt](../ml/data/gaps-dev.txt) has invented examples of values that earlier models missed. Use it in the same way.
 
 Use the public cases to catch regressions. They have been used to guide changes, and the stress tests repeat templates. For a release check, set aside whole sources from unfamiliar applications before tuning. Keep repeated lines and variations of one template on the same side of the split. Include both sensitive and ordinary inputs in the scripts and formats you expect to encounter. Report each group separately.
 

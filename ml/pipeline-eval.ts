@@ -1,13 +1,23 @@
 import { scoreContextGateSlice } from '../src/core/detection/ml/context-net.ts';
 import { extractFeatures } from '../src/core/detection/ml/features.ts';
-import { ML_THRESHOLD, predictHybridProb } from '../src/core/detection/ml/index.ts';
+import { mlCutoffs, predictHybridProb } from '../src/core/detection/ml/index.ts';
 import { CONTEXT_NET } from '../src/core/detection/ml/nn-weights.ts';
 import { createDefaultCleanupOptions, runPipeline } from '../src/core/pipeline.ts';
 import { createEmptyReplacementMap, createEmptyReviewRules } from '../src/core/review.ts';
 import type { SourceItem } from '../src/core/types.ts';
+import { kindOf, type Kind } from './kinds.ts';
 import { findingSpan, labelSnippet, overlaps, readAnnotations, type Snippet, type Span } from './snippets.ts';
 
 type Outcome = 'masked' | 'partial' | 'review' | 'missed';
+
+/** What happened to one marked value */
+export interface ValueResult {
+  at: string;
+  kind: Kind;
+  rules: Outcome;
+  model: Outcome;
+  stage?: 'noCandidate' | 'gate' | 'score' | 'other';
+}
 
 /** Multiple masks can cover one annotation. Spaces between labels do not expose any words. */
 function covered(text: string, target: Span, spans: Span[]): boolean {
@@ -23,8 +33,9 @@ function covered(text: string, target: Span, spans: Span[]): boolean {
 function outcome(text: string, value: Span, masks: Span[], reviews: Span[]): Outcome {
   if (covered(text, value, masks)) return 'masked';
   if (masks.some((m) => overlaps(m, value))) return 'partial';
-  if (reviews.some((r) => overlaps(r, value))) return 'review';
-  return 'missed';
+  // A click must cover the whole value. A part of it is not enough.
+  if (covered(text, value, reviews)) return 'review';
+  return reviews.some((r) => overlaps(r, value)) ? 'partial' : 'missed';
 }
 
 /** Run one fresh workspace per snippet, exactly as if the user pasted and copied it. */
@@ -60,6 +71,8 @@ function counts() {
   return {
     masked: 0, partial: 0, review: 0, missed: 0, complete: 0,
     extraMasks: 0, extraReviews: 0, overreach: 0, controlsMasked: 0,
+    /** Needless suggestions: rows to click, snippets that have one, and the most rows in one snippet */
+    reviewRows: 0, reviewSnippets: 0, reviewWorst: 0,
   };
 }
 
@@ -75,7 +88,7 @@ function missReason(snippet: ReturnType<typeof labelSnippet>, span: Span) {
     const features = Float32Array.from(extractFeatures(candidate));
     const gate = scoreContextGateSlice(CONTEXT_NET, left, 0, left.length, value, right, 0, right.length, features);
     if (gate < CONTEXT_NET.gateLogitThreshold) continue;
-    if (predictHybridProb(left, value, right, features) >= ML_THRESHOLD) return 'other';
+    if (predictHybridProb(left, value, right, features) >= mlCutoffs.hide) return 'other';
     stage = 'score';
   }
   return stage;
@@ -87,9 +100,11 @@ export function evaluatePipeline(snippets: Snippet[]) {
     rules: counts(), model: counts(),
     misses: { noCandidate: 0, gate: 0, score: 0, other: 0 },
     details: [] as string[],
+    values: [] as ValueResult[],
   };
   for (const snippet of snippets) {
-    const { source, spans } = readAnnotations(snippet);
+    const { source, spans, optional } = readAnnotations(snippet);
+    const allowed = [...spans, ...optional].sort((a, b) => a.start - b.start);
     const { content, name } = source;
     const location = ({ start }: Span) => {
       const lines = content.slice(0, start).split('\n');
@@ -102,7 +117,7 @@ export function evaluatePipeline(snippets: Snippet[]) {
     for (const mode of ['rules', 'model'] as const) {
       const totals = report[mode];
       const { masks, reviews } = run(source, mode === 'model');
-      if (!spans.length && masks.length) totals.controlsMasked++;
+      if (!spans.length && masks.some((m) => !covered(content, m, allowed))) totals.controlsMasked++;
       const before = totals.masked;
       for (const [i, span] of spans.entries()) {
         const state = outcome(content, span, masks, reviews);
@@ -111,11 +126,14 @@ export function evaluatePipeline(snippets: Snippet[]) {
           baseline.push(state);
           continue;
         }
+        const result: ValueResult = { at: location(span), kind: kindOf(content, span), rules: baseline[i]!, model: state };
+        report.values.push(result);
         if (state === 'masked' && baseline[i] !== 'masked') report.gained++;
         if (state !== 'masked' && baseline[i] === 'masked') report.lost++;
         if (state === 'missed') {
           const why = missReason(labeled ??= labelSnippet(snippet), span);
           report.misses[why]++;
+          result.stage = why;
           report.details.push(`${location(span)} missed (${why === 'noCandidate' ? 'no candidate' : why})`);
         } else if (state !== 'masked') {
           report.details.push(`${location(span)} ${state}`);
@@ -123,16 +141,21 @@ export function evaluatePipeline(snippets: Snippet[]) {
       }
       if (spans.length && totals.masked - before === spans.length) totals.complete++;
       for (const mask of masks) {
-        if (covered(content, mask, spans)) continue;
+        if (covered(content, mask, allowed)) continue;
         const issue = spans.some((s) => overlaps(s, mask)) ? 'overreach' : 'extraMasks';
         totals[issue]++;
         if (mode === 'model') report.details.push(`${location(mask)} ${issue === 'extraMasks' ? 'unmarked mask' : 'overreach'}`);
       }
+      const rows = new Set<string>();
       for (const review of reviews) {
-        if (spans.some((s) => overlaps(s, review))) continue;
+        if (allowed.some((s) => overlaps(s, review))) continue;
         totals.extraReviews++;
+        rows.add(content.slice(review.start, review.end));
         if (mode === 'model') report.details.push(`${location(review)} unmarked suggestion`);
       }
+      totals.reviewRows += rows.size;
+      totals.reviewSnippets += Number(rows.size > 0);
+      totals.reviewWorst = Math.max(totals.reviewWorst, rows.size);
     }
   }
   return report;

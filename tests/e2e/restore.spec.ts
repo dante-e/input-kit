@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const REPLY = 'Order `ORDER_1` timed out. Email EMAIL_1.';
+const REPLY = 'Customer `CUSTOMER_1` timed out. Email EMAIL_1.';
 
 async function openExample(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -36,13 +36,13 @@ test('a pasted reply opens with the real values @smoke', async ({ page }) => {
 
   await pasteOutsideFields(page, REPLY);
   const result = page.getByTestId('reply-result');
-  await expect(result).toHaveText('Order `ORD-8841` timed out. Email maya@example.com.');
+  await expect(result).toHaveText('Customer `CUST-8841` timed out. Email maya@example.com.');
   await expect(result.locator('mark')).toHaveCount(2);
   await expect(page.getByTestId('reply-status')).toContainText('2 values restored');
 
   await page.getByTestId('reply-copy').click();
   await expect(page.getByTestId('reply-copy')).toHaveText('Copied');
-  expect(await clipboard(page)).toBe('Order `ORD-8841` timed out. Email maya@example.com.');
+  expect(await clipboard(page)).toBe('Customer `CUST-8841` timed out. Email maya@example.com.');
 
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('reply-modal')).toBeHidden();
@@ -58,12 +58,12 @@ test('Paste reply reads the clipboard or opens an empty field', async ({ page })
   await page.getByTestId('paste-reply-btn').click();
   await expect(page.getByTestId('reply-input')).toBeFocused();
   await page.getByTestId('reply-input').fill(REPLY);
-  await expect(page.getByTestId('reply-result')).toContainText('ORD-8841');
+  await expect(page.getByTestId('reply-result')).toContainText('CUST-8841');
   await page.getByTestId('reply-close').click();
 
   await page.evaluate((text) => navigator.clipboard.writeText(text), REPLY);
   await page.getByTestId('paste-reply-btn').click();
-  await expect(page.getByTestId('reply-result')).toContainText('ORD-8841');
+  await expect(page.getByTestId('reply-result')).toContainText('CUST-8841');
   await page.getByTestId('reply-another').click();
   await expect(page.getByTestId('reply-input')).toHaveValue('');
 });
@@ -75,7 +75,7 @@ test('text without labels, and a second log, are still inputs', async ({ page })
   await expect(page.locator('.source-tab')).toHaveCount(3);
 
   await expect(page.getByTestId('copy-output')).toBeEnabled();
-  await pasteOutsideFields(page, 'WARN already masked ORDER_1');
+  await pasteOutsideFields(page, 'WARN already masked CUSTOMER_1');
   await expect(page.getByTestId('reply-modal')).toBeVisible();
   await page.getByTestId('reply-add-input').click();
   await expect(page.getByTestId('reply-modal')).toBeHidden();

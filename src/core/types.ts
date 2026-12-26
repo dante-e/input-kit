@@ -205,6 +205,8 @@ export interface PipelineSummary {
   totalRepeatedLinesCollapsed: number;
   totalJsonTypeChanges: number;
   unresolvedCount: number;
+  /** How many different values wait for a decision. A repeated value counts once. */
+  unreviewedValues: number;
   keptCount: number;
   totalFindings: number;
   inputBytes: number;

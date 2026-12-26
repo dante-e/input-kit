@@ -262,7 +262,7 @@ writeable written wrong wrote wyoming xcode xiaomi xml yaml yarn year yellow yes
 zipkin zombie zone zoom zurich`.split(/\s+/));
 
 /** First names that are rarely anything else. Mark, Grace and Austin are not here. */
-const GIVEN_NAMES = new Set(`
+export const GIVEN_NAMES = new Set(`
 bram daan sanne femke joost lotte maarten marijke sjoerd wouter ruben thijs jeroen gerrit arjan esra emre cem burak gökhan elif deniz murat selin
 aino eero juha mika pekka timo sanna minna hanne ingeborg knut leif oddvar ragnhild sverre torbjørn torbjörn gunnar göran håkan åsa linnea ebba tuva
 wanjiru njoroge wambui kiprono achieng otieno abimbola adeola ayodele babatunde chinwe chukwuemeka folake ngozi obinna olumide temitope yetunde zanele sipho nomvula lerato

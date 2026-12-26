@@ -37,16 +37,16 @@ test.describe('Input Kit core workflows', () => {
     await page.getByTestId('try-example').click();
     await waitForCopyReady(page);
 
-    // Show ORD-8841 again, then mask it again
+    // Show CUST-8841 again, then mask it again
     await page.getByTestId('summary-btn').click();
     const panel = page.getByTestId('review-panel');
     await expect(panel).toBeVisible();
 
-    const ordRow = panel.locator('.fpop-finding-row').filter({ hasText: 'ORD-8841' });
-    await expect(ordRow).toBeVisible();
-    await ordRow.getByTestId('decision-keep').click();
-    await expect(page.getByTestId('output-preview')).toContainText('order=ORD-8841');
-    await ordRow.getByTestId('decision-mask').click();
+    const custRow = panel.locator('.fpop-finding-row').filter({ hasText: 'CUST-8841' });
+    await expect(custRow).toBeVisible();
+    await custRow.getByTestId('decision-keep').click();
+    await expect(page.getByTestId('output-preview')).toContainText('customer=CUST-8841');
+    await custRow.getByTestId('decision-mask').click();
     await waitForCopyReady(page);
 
     // Close inspector and enable Collapse repeats
@@ -59,26 +59,26 @@ test.describe('Input Kit core workflows', () => {
     const expectedOutput = [
       '## Service log',
       '```text',
-      'INFO retry order=ORDER_1 email=EMAIL_1  [2 occurrences]',
-      'ERROR order=ORDER_1 payment timeout',
+      'INFO retry customer=CUSTOMER_1 email=EMAIL_1  [2 occurrences]',
+      'ERROR customer=CUSTOMER_1 payment timeout',
       '```',
       '',
       '## API response',
       '```json',
-      '{"orderId":"ORDER_1","email":"EMAIL_1","payment":{"result":"timeout"}}',
+      '{"customerId":"CUSTOMER_1","email":"EMAIL_1","payment":{"result":"timeout"}}',
       '```',
     ].join('\n');
 
     const previewText = await page.getByTestId('output-preview').textContent();
     expect(previewText).toBe(expectedOutput);
-    expect(previewText).not.toContain('ORD-8841');
+    expect(previewText).not.toContain('CUST-8841');
     expect(previewText).not.toContain('maya@example.com');
 
     // Copy matches preview verbatim
     await page.getByTestId('copy-output').click();
     expect(await getCopiedText(page)).toBe(expectedOutput);
 
-    // Reorder sources via drag-and-drop: API response first, Service log second -> labels stay ORDER_1 and EMAIL_1
+    // Reorder sources via drag-and-drop: API response first, Service log second -> labels stay CUSTOMER_1 and EMAIL_1
     const firstTab = page.getByTestId('source-item-0');
     const secondTab = page.getByTestId('source-item-1');
     const firstBox = await firstTab.boundingBox();
@@ -92,18 +92,18 @@ test.describe('Input Kit core workflows', () => {
     const expectedReordered = [
       '## API response',
       '```json',
-      '{"orderId":"ORDER_1","email":"EMAIL_1","payment":{"result":"timeout"}}',
+      '{"customerId":"CUSTOMER_1","email":"EMAIL_1","payment":{"result":"timeout"}}',
       '```',
       '',
       '## Service log',
       '```text',
-      'INFO retry order=ORDER_1 email=EMAIL_1  [2 occurrences]',
-      'ERROR order=ORDER_1 payment timeout',
+      'INFO retry customer=CUSTOMER_1 email=EMAIL_1  [2 occurrences]',
+      'ERROR customer=CUSTOMER_1 payment timeout',
       '```',
     ].join('\n');
 
     expect(reorderedText).toBe(expectedReordered);
-    expect(reorderedText).not.toContain('ORD-8841');
+    expect(reorderedText).not.toContain('CUST-8841');
     expect(reorderedText).not.toContain('maya@example.com');
   });
 
@@ -267,24 +267,24 @@ test.describe('Input Kit core workflows', () => {
     await apiTab.getByTestId('source-toggle-exclude').click();
     await waitForCopyReady(page);
     const excludedOut = await page.getByTestId('output-preview').textContent();
-    expect(excludedOut).not.toContain('orderId');
+    expect(excludedOut).not.toContain('customerId');
 
     // Undo restores inclusion
     await page.getByTestId('undo-btn').click();
     await waitForCopyReady(page);
-    expect(await page.getByTestId('output-preview').textContent()).toContain('orderId');
+    expect(await page.getByTestId('output-preview').textContent()).toContain('customerId');
 
     // Remove API response -> Restore brings it back
     await page.getByTestId('source-item-1').hover();
     await page.getByTestId('source-item-1').getByTestId('source-remove').click();
     await waitForCopyReady(page);
-    expect(await page.getByTestId('output-preview').textContent()).not.toContain('orderId');
+    expect(await page.getByTestId('output-preview').textContent()).not.toContain('customerId');
 
     const restoreBtn = page.getByTestId('restore-source-btn');
     await expect(restoreBtn).toBeVisible();
     await restoreBtn.click();
     await waitForCopyReady(page);
-    expect(await page.getByTestId('output-preview').textContent()).toContain('orderId');
+    expect(await page.getByTestId('output-preview').textContent()).toContain('customerId');
   });
 
   test('file upload masks sensitive filename, warns on .env, and skips binary file', async ({ page }) => {

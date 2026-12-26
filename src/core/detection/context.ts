@@ -1,9 +1,10 @@
 /** Finds that depend on other finds: copies of decoded values, parts of names, and values beside a card or bank code. */
 
-import { makeDecisionKey } from '../review.ts';
+import { makeDecisionKey, reviewDecision } from '../review.ts';
 import type { FindingCategory, RawFinding, ReviewRules } from '../types.ts';
 import { makeRawFindingFromJsonLeaf } from './json.ts';
 import { isEverydayWord } from './ml/features.ts';
+import { ML_REASON } from './ml/index.ts';
 import { scanFullNames, scanJoinedNames } from './names.ts';
 import { isDirectoryGroup } from './prose.ts';
 import {
@@ -107,6 +108,74 @@ export function addFullNames(all: RawFinding[], regions: SearchRegion[]): RawFin
   }).concat(names);
 }
 
+const isSuggestion = (f: RawFinding): boolean => f.needsReview === true && f.reason === ML_REASON;
+
+/**
+ * The model can label two copies of one value differently. Give them one identity, so that the
+ * user sees one row and decides once. An earlier decision comes first, then a hidden copy.
+ */
+export function alignSuggestions(all: RawFinding[], rules: ReviewRules): RawFinding[] {
+  const values = new Set(all.filter(isSuggestion).map((f) => f.matchValue));
+  if (values.size === 0) return all;
+  const rank = (f: RawFinding): number => {
+    if (rules.valueDecisions[makeDecisionKey(f.category, f.lookupKey)] !== undefined) return 0;
+    return f.needsReview ? 2 : 1;
+  };
+  const best = new Map<string, { finding: RawFinding; rank: number }>();
+  for (const finding of all) {
+    if (!values.has(finding.matchValue) || (finding.needsReview && !isSuggestion(finding))) continue;
+    const current = best.get(finding.matchValue);
+    const next = rank(finding);
+    if (!current || next < current.rank) best.set(finding.matchValue, { finding, rank: next });
+  }
+  return all.map((f) => {
+    if (!isSuggestion(f)) return f;
+    const { category, lookupKey, labelPrefix } = best.get(f.matchValue)!.finding;
+    return { ...f, category, lookupKey, labelPrefix };
+  });
+}
+
+const WORD_RE = /[\p{L}\p{N}_]+/gu;
+const WORD_CHAR_RE = /^[\p{L}\p{N}_]/u;
+const LAST_WORD_CHAR_RE = /[\p{L}\p{N}_]$/u;
+
+/** Copies of suggested values that the user chose to hide, also where the model noticed nothing. */
+export function findChosenCopies(all: RawFinding[], regions: SearchRegion[], rules: ReviewRules): RawFinding[] {
+  const chosen = new Map<string, RawFinding>();
+  for (const f of all) {
+    if (isSuggestion(f) && !chosen.has(f.matchValue) && reviewDecision(f, rules).action === 'mask') chosen.set(f.matchValue, f);
+  }
+  if (chosen.size === 0) return [];
+
+  const byFirst = new Map<string, string[]>();
+  const others: string[] = [];
+  // Longest first, because one place gets one mask.
+  for (const value of [...chosen.keys()].sort((a, b) => b.length - a.length)) {
+    if (!WORD_CHAR_RE.test(value)) others.push(value);
+    else byFirst.set(value[0]!, [...(byFirst.get(value[0]!) ?? []), value]);
+  }
+  const copies: RawFinding[] = [];
+  const emit = createEmitter('chosen', new SpanIndex(all.filter((f) => !f.needsReview || chosen.has(f.matchValue))), copies);
+  for (const region of regions) {
+    const { text } = region;
+    const add = (value: string, start: number): void => {
+      const end = start + value.length;
+      if (LAST_WORD_CHAR_RE.test(value) && WORD_CHAR_RE.test(text.slice(end, end + 2))) return;
+      const { category, lookupKey, labelPrefix, reason } = chosen.get(value)!;
+      emit(region, { start, end, category, lookupKey, labelPrefix, reason, severity: 'suggest', needsReview: true, matchValue: value, userDefined: false });
+    };
+    for (const word of text.matchAll(WORD_RE)) {
+      for (const value of byFirst.get(text[word.index]!) ?? []) {
+        if (text.startsWith(value, word.index)) add(value, word.index);
+      }
+    }
+    for (const value of others) {
+      for (let at = text.indexOf(value); at >= 0; at = text.indexOf(value, at + value.length)) add(value, at);
+    }
+  }
+  return copies;
+}
+
 const SECRET_CATEGORIES = new Set<FindingCategory>(['credential', 'json_secret', 'api_key', 'private_key', 'email']);
 const PERSON_LABELS = new Set(['NAME', 'CUSTOMER', 'PATIENT', 'MEMBER', 'USER']);
 const MAX_SEEDS = 128;
@@ -166,7 +235,7 @@ export function findRelatedCopies(
     .map((v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, ENCODED_SPACE));
   const copies = new RegExp(`(?:(?<![\\p{L}\\p{N}_./-])|(?<=%20|=20|_(?=\\p{Lu}\\p{Ll}*(?:%20|=20|_))))(?:${alternatives.join('|')})(?![\\p{L}\\p{N}/-]|_(?!\\p{L}))`, 'gu');
   const out: RawFinding[] = [];
-  const emit = createEmitter('related', new SpanIndex(all), out);
+  const emit = createEmitter('related', new SpanIndex(all.filter((f) => !f.needsReview)), out);
   for (const region of regions) {
     if (region.text.length < 4) continue;
     for (const m of region.text.matchAll(copies)) {
@@ -207,7 +276,7 @@ export function findCompanions(findings: RawFinding[], regions: SearchRegion[]):
   if (anchors.length === 0) return [];
   const byKey = new Map(regions.map((r) => [regionKeyOf(r), r]));
   const out: RawFinding[] = [];
-  const emit = createEmitter('companion', new SpanIndex(findings), out);
+  const emit = createEmitter('companion', new SpanIndex(findings.filter((f) => !f.needsReview)), out);
   for (const f of anchors) {
     const region = byKey.get(findingRegionKey(f));
     if (!region) continue;

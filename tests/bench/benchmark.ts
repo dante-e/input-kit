@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createSource } from '../../src/core/input.ts';
 import { createEmptyReplacementMap, createEmptyReviewRules } from '../../src/core/review.ts';
 import { createDefaultCleanupOptions, runPipeline } from '../../src/core/pipeline.ts';
@@ -37,6 +38,15 @@ function generateLogPayload(targetBytes: number): string {
     i++;
   }
   return chunks.join('');
+}
+
+/** Real layouts from many products. The rules explain little of this text, so the model reads much of it. */
+function mixedLogs(targetBytes: number): string {
+  const text = ['logs-dev.txt', 'logs-train.txt']
+    .map((name) => readFileSync(new URL(`../../ml/data/${name}`, import.meta.url), 'utf8'))
+    .join('\n')
+    .replace(/^#.*\n|[«»⟦⟧]/gm, '');
+  return text.repeat(Math.ceil(targetBytes / textEncoder.encode(text).byteLength)).slice(0, targetBytes);
 }
 
 function generateLongSingleLine(targetBytes: number): string {
@@ -98,6 +108,12 @@ const CASES: BenchmarkCase[] = [
       createSource({ name: '50m.log', content: generateLogPayload(50 * 1024 * 1024), origin: 'paste' }),
     ],
     collapseRepeats: false,
+  },
+  {
+    name: '1 MiB of mixed logs',
+    buildSources: () => [
+      createSource({ name: 'mixed.log', content: mixedLogs(1024 * 1024), origin: 'paste' }),
+    ],
   },
   {
     name: '1 MiB single line',

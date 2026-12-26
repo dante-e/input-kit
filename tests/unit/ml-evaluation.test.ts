@@ -43,15 +43,26 @@ describe('end-to-end masking evaluation', () => {
       text: String.raw`{"note":"line\n«tom\u0040example.com» and «anna@example.com»","customerName":"«\u5f20\u4f1f»","id":«783151»}`,
     };
     const log = { name: 'b.log', text: 'INFO email=«sa\x1b[31mm\x1b[0m@example.com»' };
+    // A rule finds the name by its field, so only the number is left for the model
     expect(labelSnippet(json).candidates.filter((c) => c.hit >= 0).map((c) => c.candidate.value))
-      .toEqual(['张伟', '783151']);
+      .toEqual(['783151']);
     const report = evaluatePipeline([json, log]);
-    expect(report.model).toMatchObject({ masked: 5, partial: 0, complete: 2, extraMasks: 0, overreach: 0 });
-    expect(report.details).toEqual([]);
+    expect(report.model).toMatchObject({ masked: 4, review: 1, partial: 0, missed: 0, complete: 1, extraMasks: 0, overreach: 0 });
+    // A bare id beside a customer name is often an order ID, so it is only suggested
+    expect(report.details).toEqual(['a.json:1:94 review']);
+  });
+
+  it('accepts either result for a value marked as a judgment call', () => {
+    const report = evaluatePipeline([
+      { name: 'a.log', text: 'email=⟦one@example.net⟧ status=⟦200⟧' },
+      { name: 'b.log', text: 'email=«ops»⟦@example.net⟧' },
+    ]);
+    expect(report).toMatchObject({ positives: 1, marked: 1, details: [] });
+    expect(report.model).toMatchObject({ masked: 1, extraMasks: 0, overreach: 0, controlsMasked: 0 });
   });
 
   it('rejects ambiguous or empty training labels', () => {
-    for (const text of ['«oops', 'oops»', '«»', '«  »', '«a«b»c»']) {
+    for (const text of ['«oops', 'oops»', '«»', '«  »', '«a«b»c»', '⟦oops', '⟦⟧', '«a⟦b⟧c»']) {
       expect(() => readAnnotations({ name: 'x.log', text })).toThrow(/annotation/);
     }
     expect(() => parseSnippets('### broken.log')).toThrow(/filename/);

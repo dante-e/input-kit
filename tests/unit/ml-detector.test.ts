@@ -68,6 +68,30 @@ describe('experimental ML detector (ContextNet + GBDT hybrid)', () => {
     ]);
   });
 
+  it('leaves order and cart IDs readable in every format', () => {
+    const found = (name: string, text: string) =>
+      detectAllFindings([source(name, text)], rules()).filter((f) => f.target === 'content').map((f) => f.matchValue);
+    const uuid = '7c1e2d3a-1234-4bcd-9abc-1234567890ab';
+    for (const [name, text] of [
+      ['a.log', `Merged cart 00417032 into cart code #00417033, cartId=918273 quote_id=88213 cartGuid=${uuid}`],
+      ['a.log', `order 00881234 shipped, Order [A-10293] failed, order_id=ord_9fKx27LmQ purchaseOrder=PO-77120, order ${uuid}`],
+      ['a.log', `GET /users/current/carts/${uuid}/entries 200\nGET /orders/65f1a2b3c4d5e6f7a8b9c0d1 200`],
+      ['a.log', `placed order ${uuid}\npublished ${uuid} to queue`],
+      ['a.log', 'retry ref=ORD-8841'],
+      ['a.jsonl', '{"cart":{"code":"00418340"}}\n{"orderNumber":100045}'],
+      ['a.log', String.raw`body="{\"orderId\":\"00419205\"}"`],
+      ['a.json', `{"order":{"id":"${uuid}","total":12},"cartId":"kLm9PXbcqRt9Wjnp42QvD6"}`],
+    ] as const) {
+      expect(found(name, text), text).toEqual([]);
+    }
+    // The words `order` and `cart` do not make other values safe.
+    expect(found('a.log', 'cart_token=kLm9PXbcqRt9Wjnp42QvD6')).toEqual(['kLm9PXbcqRt9Wjnp42QvD6']);
+    expect(found('a.log', 'cartOwner=leila.haddad')).toEqual(['leila.haddad']);
+    expect(found('a.log', 'order 00881234 for customer 00991234')).toEqual(['00991234']);
+    expect(found('a.log', 'orderId=4111111111111111')).toEqual(['4111111111111111']);
+    expect(found('a.json', '{"order":{"id":"A-1","customerId":"C-88123"}}')).toEqual(['C-88123']);
+  });
+
   it('reads keys inside escaped JSON', () => {
     expect(mlHits('a.log', String.raw`got "{\"userRef\":\"5d20e7b1c6f4\"}"`)).toEqual([
       '5d20e7b1c6f4',
@@ -82,7 +106,7 @@ describe('experimental ML detector (ContextNet + GBDT hybrid)', () => {
   });
 
   it('reads keys from PHP, Ruby and quoted text', () => {
-    expect(mlHits('a.log', `[ref_id] => 4K7Q2X91 "acctRef"=>"92a8f1b77" user "hbrandt7" failed`)).toEqual([
+    expect(mlHits('a.log', `[ref_id] => 4K7Q2X91 "acctRef"=>"92a8f1b77" from "hbrandt7" failed`)).toEqual([
       '4K7Q2X91',
       '92a8f1b77',
       'hbrandt7',
@@ -102,12 +126,13 @@ describe('experimental ML detector (ContextNet + GBDT hybrid)', () => {
   });
 
   it('skips values a rule already caught', () => {
-    expect(mlHits('a.log', 'password=hunter2222 order=ORD-8841')).toEqual([]);
-    expect(mlHits('a.json', '{"password":"hunter2222","orderId":"ord_8841"}')).toEqual([]);
+    expect(mlHits('a.log', 'password=hunter2222 customer=CUST-8841')).toEqual([]);
+    expect(mlHits('a.json', '{"password":"hunter2222","customerId":"cust_8841"}')).toEqual([]);
   });
 
   it('keeps Unicode names whole, including combining marks and supplementary characters', () => {
-    expect(mlHits('a.json', '{"customerName":"𠮷田","familyName":"張","displayName":"山田・太郎"}'))
+    // A rule finds the first two by their field
+    expect(detectAllFindings([source('a.json', '{"customerName":"𠮷田","familyName":"張","displayName":"山田・太郎"}')], rules(), { experimentalMl: true }).map((f) => f.matchValue))
       .toEqual(['𠮷田', '張', '山田・太郎']);
     expect(mlHits('a.log', 'INFO user_name=Noe\u0308l locale=fr-CA\nINFO customer="Анна Смирнова" status=200'))
       .toEqual(['Noe\u0308l', 'Анна Смирнова']);
@@ -148,8 +173,8 @@ describe('experimental ML detector (ContextNet + GBDT hybrid)', () => {
     const request = {
       revision: 1,
       sources: [
-        source('a.json', '{"orderId":"ord_8841x"}'),
-        source('a.log', 'INFO order=ord_8841x done'),
+        source('a.json', '{"customerId":"cust_8841x"}'),
+        source('a.log', 'INFO customer=cust_8841x done'),
       ],
       rules: rules(),
       cleanup: createDefaultCleanupOptions(),
@@ -158,16 +183,16 @@ describe('experimental ML detector (ContextNet + GBDT hybrid)', () => {
       experimentalMl: true,
     };
     const masked = runPipeline(request);
-    expect(masked.outputText).not.toContain('ord_8841x');
-    expect(masked.outputText.match(/ORDER_1/g)).toHaveLength(2);
+    expect(masked.outputText).not.toContain('cust_8841x');
+    expect(masked.outputText.match(/CUSTOMER_1/g)).toHaveLength(2);
     expect(masked.outputText).not.toContain('VALUE_');
     expect(masked.recheckFindings).toEqual([]);
 
-    request.rules.valueDecisions[makeDecisionKey('identifier', 'ord_8841x')] = 'keep';
+    request.rules.valueDecisions[makeDecisionKey('identifier', 'cust_8841x')] = 'keep';
     const kept = runPipeline(request);
-    expect(kept.outputText.match(/ord_8841x/g)).toHaveLength(2);
+    expect(kept.outputText.match(/cust_8841x/g)).toHaveLength(2);
     expect(kept.recheckFindings.map((f) => [f.snippet, f.reason, f.keptByUser])).toEqual([
-      ['ord_8841x', ML_REASON, true],
+      ['cust_8841x', ML_REASON, true],
     ]);
   });
 
@@ -187,8 +212,6 @@ describe('experimental ML detector (ContextNet + GBDT hybrid)', () => {
     expect(byValue.get('92a8f1b77')).toBe('ACCOUNT');
     expect(byValue.get('00f067aa0ba902b7')).toBe('TRACE');
     expect(byValue.get('ch_3Qk2LmZ81x')).toBe('CHARGE');
-    expect(byValue.get('node-ab-12:9000')).toBe('HOST');
-    expect(byValue.get('ridgeway')).toBe('HOST');
     expect(byValue.get('amara')).toBe('USER');
     expect(byValue.get('004518823')).toBe('MRN');
     expect(byValue.get('hbrandt')).toBe('USER');

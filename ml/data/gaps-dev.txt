@@ -1,0 +1,67 @@
+Tuning set: invented logs with the kinds of value that earlier models missed. Used to choose settings, never for training.
+
+### gate-access.log
+[02.03.2025 08:14:55] door 4 opened by badge of «henrike», previous «jvandam»
+[02.03.2025 08:15:20] door 4 opened by motion sensor, previous timeout
+[02.03.2025 08:16:02] visitor «Marit Solberg» waiting, call «Hendrik» at «0171 555 3021»
+
+### tinyproxy-style.log
+CONNECT   Mar 02 09:11:20 [«sofie.k»]: tunnel to ⟦cdn.fernhill.example⟧:443 from «10.9.0.31»
+CONNECT   Mar 02 09:11:24 [worker]: tunnel to ⟦cdn.fernhill.example⟧:443 from «10.9.0.31»
+INFO      Mar 02 09:12:00 [reload]: configuration read, 14 filters
+
+### wrapper-shell.log
++ backup-tool --repo s3 --as «ops_lena» --pw «Granite-88-lake» --compress zstd
++ backup-tool --repo s3 --keep 14 --compress zstd --tag nightly
++ nc -z db-reader 5432
+argv: ["importer", "-w", "«Lantern42!oak»", "--dry-run"]
+argv: ["importer", "-w", "25", "--dry-run"]
+
+### shop-links.log
+GET /outlet/checkout/multi;jsessionid=«C0FFA1E27B3D44E9A6120B7F».app2 200 118ms
+GET /outlet/_ui/addons/smartedit;v=2211.14 200 9ms
+POST /outlet/login?site=outlet&SESSION=«ZmY0YzE5YTItNWQ3Ny00» 302 44ms
+
+### carrier-export.csv
+rec;ref;surname;given;street;zip;town;tel
+D;90871;«Hoekstra»;«Willemijn»;«Lindenlaan 14»;«3571 KV»;«Utrecht»;«+31 30 555 0143»
+D;90872;«Abate»;«Tesfaye»;«Rue des Tilleuls 9»;«1050»;«Ixelles»;«+32 2 555 01 88»
+T;2;CLOSED;OK
+
+### pager.log
+[1736412000] host web-b;PING;CRITICAL;hard;«r.okonjo»;disk replaced, «Funmi» will confirm
+[1736412060] host web-b;PING;OK;hard;monitoring;Packet loss = 0%
+handover: «Ulrike» covers tonight, reach on «+49 151 5550 7742»
+
+### office-chat.txt
+09:02 ops-bot: Deploy finished, Rollout Status is Healthy
+09:04 «Marek»: did «Aylin» approve the voucher import?
+09:05 «Aylin Demir»: yes, card ending tells it is mine, ring me on «0151 5550 1199»
+09:06 ops-bot: Import Job queued
+
+### devd-syslog.log
+Mar  2 10:00:01 ⟦quarry⟧ powermand[411]: outlet 7 switched to standby
+Mar  2 10:00:04 ⟦quarry⟧ keyserverd[92]: rejected «t.lindholm» from «192.0.2.61», wrong pin
+Mar  2 10:00:09 ⟦quarry⟧ tapelibd[1203]: slot 14 Loaded, Drive Ready
+Mar  2 10:00:11 ⟦quarry⟧ relayctl[77]: session 4294967295 closed
+
+### appliance.cef
+CEF:0|Palisade Systems|Edge Guard|4.2|1102|Policy Match|5|src=«10.9.4.4» suser=«c.moreau» request=/catalog act=Blocked
+CEF:0|Palisade Systems|Edge Guard|4.2|1103|Signature Update|2|act=Installed cnt=18
+
+### directory-audit.json
+{"evt":"Group.MemberAdded","by":{"kind":"Person","label":"«Ayodele Bamgbose»"},"to":{"kind":"Group","label":"Warehouse Leads"},"verdict":"Permitted"}
+{"evt":"Device.Compliance","platform":"Windows","verdict":"NonCompliant","policy":"Disk Encryption","trend":"RISING"}
+{"evt":"Token.Issued","for":"«j.szabo»","via":"Partner Portal","grant":"refresh"}
+
+### db-client.log
+-- login «aniela»[«aniela»] from ⟦app3⟧ [«10.2.2.9»], 14 rows
+-- schema customers[14] from replica [ready]
+UPDATE leads SET surname = '«Szabo»', village = '«Eger»', stage = 'Qualified' WHERE id = 77
+SELECT stage, kind FROM leads WHERE stage = 'Qualified' LIMIT 20
+
+### wholesale-order.log
+2025-03-02 11:20:00,118 INFO  [main] OrderPlacement - order 00418822 for cart 00977120 placed in site outlet
+2025-03-02 11:20:00,140 INFO  [main] OrderPlacement - ship to «Willemijn Hoekstra», «Lindenlaan 14», «Utrecht»
+2025-03-02 11:20:00,151 WARN  [main] LoyaltyAdapter - loyalty card «6034551188»: balance unavailable
+2025-03-02 11:20:00,160 INFO  [main] StockAdapter - Classic Raincoat reserved, warehouse North

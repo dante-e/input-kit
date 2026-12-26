@@ -410,9 +410,9 @@ export function createPaymentExampleSources(): SourceItem[] {
   const serviceLog = createSource({
     name: 'Service log',
     content: [
-      'INFO retry order=ORD-8841 email=maya@example.com',
-      'INFO retry order=ORD-8841 email=maya@example.com',
-      'ERROR order=ORD-8841 payment timeout',
+      'INFO retry customer=CUST-8841 email=maya@example.com',
+      'INFO retry customer=CUST-8841 email=maya@example.com',
+      'ERROR customer=CUST-8841 payment timeout',
     ].join('\n'),
     origin: 'example',
     existingCount: 0,
@@ -420,7 +420,7 @@ export function createPaymentExampleSources(): SourceItem[] {
 
   const apiResponse = createSource({
     name: 'API response',
-    content: '{"orderId":"ORD-8841","email":"maya@example.com","payment":{"result":"timeout"}}',
+    content: '{"customerId":"CUST-8841","email":"maya@example.com","payment":{"result":"timeout"}}',
     origin: 'example',
     existingCount: 1,
   });
