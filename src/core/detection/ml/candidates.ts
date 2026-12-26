@@ -32,6 +32,7 @@ export interface Candidate {
 const MIN_LENGTH = 2;
 const MAX_LENGTH = 128;
 const MAX_KEY_LENGTH = 64;
+const QUOTED_AFTER_WORD_RE = /\p{L} ["']$/u;
 const LEFT_CTX_LEN = 36;
 const RIGHT_CTX_LEN = 28;
 
@@ -448,7 +449,8 @@ function emitSpan(
         }
       }
       if (nextCh === 61 && (end + 1 >= len || text.charCodeAt(end + 1) !== 61)) return;
-      if ((nextCh === 34 || nextCh === 39) && end + 1 < len && text.charCodeAt(end + 1) === 58) return;
+      // A word right before the quotes means that they hold a value: `user "mval": password mismatch`
+      if ((nextCh === 34 || nextCh === 39) && end + 1 < len && text.charCodeAt(end + 1) === 58 && !QUOTED_AFTER_WORD_RE.test(text.slice(Math.max(lineStart, start - 4), start))) return;
       if (
         nextCh === 93 &&
         end + 3 < len &&

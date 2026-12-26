@@ -6,6 +6,16 @@ import type {
   SourceItem,
 } from './types.ts';
 
+export function createDefaultCleanupOptions(): CleanupOptions {
+  return {
+    stripAnsi: true,
+    collapseRepeats: false,
+    filterDebugLines: false,
+    stripTimestamps: false,
+    compactJson: false,
+  };
+}
+
 export interface TranslatedSpan {
   finding: ResolvedFinding;
   start: number;

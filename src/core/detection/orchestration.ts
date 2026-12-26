@@ -249,6 +249,8 @@ const NOT_A_VALUE_RE = /^(?:b?['"])?(?:GET|POST|PUT|PATCH|HEAD|overlay2?|Array|H
 
 interface DetectOptions {
   experimentalMl?: boolean;
+  /** Gets what the model would read, so that training sees the same text and rule finds as the app */
+  _onModelInput?: (regions: SearchRegion[], existing: RawFinding[]) => void;
   /** Layers of encoding around this text */
   _decodeDepth?: number;
   /** Collects what was found inside encoded parts, at every depth */
@@ -286,12 +288,13 @@ export function detectAllFindings(
   });
 
   const { findings, regions } = collectRuleFindings(plainSources, rules);
-  const nested: DetectOptions = { ...options, _decodeDepth: depth + 1, _decoded: decoded, _blobs: options._blobs ?? new Map() };
+  const nested: DetectOptions = { ...options, _onModelInput: undefined, _decodeDepth: depth + 1, _decoded: decoded, _blobs: options._blobs ?? new Map() };
   const encodedResult =
     depth < MAX_VIEW_DEPTH
       ? scanEncodedPayloads(regions, findings, rules, nested)
       : { findings: [], benignSkips: [] };
   const existing = encodedResult.findings.length > 0 ? findings.concat(encodedResult.findings) : findings;
+  options._onModelInput?.(regions, existing.concat(encodedResult.benignSkips));
   const regionsByKey = new Map(regions.map((r) => [regionKeyOf(r), r]));
   const modelFindings =
     options.experimentalMl === false
@@ -788,7 +791,7 @@ function addViewFindings(
 /** Words such as `Refund` that the model took for a name or a value, without a field beside them */
 function isOrdinaryWords(f: RawFinding, regions: Map<string, SearchRegion>): boolean {
   const { labelPrefix: label, matchValue: value } = f;
-  if (/^\d{1,3}$/.test(value)) return !/^(?:CVV|PIN|OTP|CODE|SECRET|PASSWORD)$/.test(label);
+  if (/^\d{1,3}$/.test(value)) return !/^(?:CVV|PIN|OTP|CODE|SECRET|PASSWORD|POSTAL)$/.test(label);
   if (label === 'ADDRESS') return /^0x[0-9a-f]+$/i.test(value);
   if (label === 'MEMBER') return /^(?:19|20)\d\d$/.test(value);
   if (!/^(?:VALUE|NAME|USER|ACCOUNT|POLICY|CUSTOMER|CLIENT|PATIENT)$/.test(label) || !/^\p{L}+(?:[ -]\p{L}+)*$/u.test(value)) return false;
@@ -799,7 +802,7 @@ function isOrdinaryWords(f: RawFinding, regions: Map<string, SearchRegion>): boo
   const { start } = spanOf(f);
   const before = (regions.get(findingRegionKey(f))?.text ?? '').slice(Math.max(0, start - 40), start);
   // `user whatever not found` names an account, but `user root` is on every machine.
-  if (/\buser(?:name)? $/i.test(before)) return /^(?:root|admin|administrator|postgres|guest|nobody|system|daemon|mysql|oracle|anonymous|default)$/i.test(value);
+  if (/\buser(?:name)? \\*["'<]?$/i.test(before)) return /^(?:root|admin|administrator|postgres|guest|nobody|system|daemon|mysql|oracle|anonymous|default)$/i.test(value);
   return !/[:=>"'][ \t]*$/.test(before);
 }
 

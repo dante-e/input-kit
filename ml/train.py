@@ -642,7 +642,8 @@ F_all = np.array([r["f"] for r in rows], dtype=np.float32)
 Y_all = np.array([r["y"] for r in rows], dtype=np.float32)
 S_all = np.array([r["s"] for r in rows], dtype=np.int32)
 W_all = np.array([r["w"] for r in rows], dtype=np.float32)
-SRC_all = np.array([r.get("src", str(r["s"])) for r in rows])
+# Real logs are split by product, so that no product is on both sides
+SRC_all = np.array([r.get("p") or r["src"] for r in rows])
 
 num_features = F_all.shape[1]
 
@@ -659,7 +660,8 @@ curve = {
 }
 (HERE / "viz/curve.json").write_text(json.dumps(curve) + "\n")
 
-is_real = W_all > 1.5
+# By source, not by weight: W_LOGS=1 must not turn a real log into a made-up one
+is_real = np.array([r["g"] not in ("syn", "bnd", "tpl") for r in rows])
 train_mask = is_real | ((S_all % 5) != 0)
 val_mask = (~is_real) & ((S_all % 5) == 0)
 tr_idxs = np.flatnonzero(train_mask)
@@ -960,10 +962,24 @@ qGateW, gate_scale = quant_i8(gate_w_raw)
 dGateW = qGateW.astype(np.float32) * np.float32(gate_scale)
 gate_f_r = np.array([round(float(x), 6) for x in gate_f_raw], dtype=np.float32)
 gate_b_r = np.float32(round(gate_bias_raw, 6))
-val_gate_logits = (X_gate_sp[val_idxs] @ dGateW + Fn_all[val_idxs] @ gate_f_r + gate_b_r)
-gate_rec = float((val_gate_logits[Y_all[val_idxs] == 1] >= GATE_LOGIT_THRESHOLD).mean())
-gate_rej = float((val_gate_logits[Y_all[val_idxs] == 0] < GATE_LOGIT_THRESHOLD).mean())
-print(f"Stage-1 gate (int8, 4KB): held-out recall {gate_rec:.2%}, harmless rejected {gate_rej:.1%}")
+
+
+def gate_report(name, logits, labels):
+    recall = float((logits[labels == 1] >= GATE_LOGIT_THRESHOLD).mean())
+    rejected = float((logits[labels == 0] < GATE_LOGIT_THRESHOLD).mean())
+    print(f"Stage-1 gate, {name}: recall {recall:.2%} of {int(labels.sum())}, harmless rejected {rejected:.1%}")
+
+
+gate_report("held-out made-up logs", X_gate_sp[val_idxs] @ dGateW + Fn_all[val_idxs] @ gate_f_r + gate_b_r, Y_all[val_idxs])
+
+# The released gate learns from every real log. Fit another without some products, to see how it does on unfamiliar ones.
+if is_real.any():
+    products = sorted(set(SRC_all[is_real]))
+    held_out = is_real & np.isin(SRC_all, products[::5])
+    fit = np.flatnonzero(train_mask & ~held_out)
+    check = LogisticRegression(C=1.0, max_iter=300, class_weight={0: 1.0, 1: 4.5}, random_state=0)
+    check.fit(X_gate_all[fit], Y_all[fit].astype(int), sample_weight=W_all[fit])
+    gate_report(f"{len(products[::5])} unfamiliar real products", check.decision_function(X_gate_all[held_out]), Y_all[held_out])
 
 # ==============================================================================
 # Step 5: Source-Grouped OOF Evaluation & Calibration of Distilled Students

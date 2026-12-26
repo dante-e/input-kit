@@ -15,6 +15,8 @@ const KEY_BEFORE_QUOTE_RE = /([\w.-]{1,64})\\*["']?\]?\s*(?:=>|[:=])\s*\\*$/;
 const BYTES_BEFORE_RE = /(?<![0-9A-Za-z:])(?:[0-9A-Za-z]{2}:){2,}$/;
 /** Second half of a Canadian or UK postal code */
 const POSTAL_END_RE = /^ ?\d[A-Z](?:\d|[A-Z])(?![0-9A-Za-z])/i;
+/** Second half of a Swedish, Czech, Slovak or Greek postal code: `903 26` */
+const POSTAL_DIGITS_END_RE = /^ \d{2}(?![\p{L}\d.:%/-])/u;
 
 interface Span {
   start: number;
@@ -242,7 +244,8 @@ export function widenToWholeValues(findings: RawFinding[], regions: SearchRegion
     } else if (!span.label && PERSON_LABELS.has(finding.labelPrefix)) {
       span.end = endOfName(text, from, to);
     } else if (!span.label && finding.labelPrefix === 'POSTAL') {
-      span.end += POSTAL_END_RE.exec(text.slice(to, to + 8))?.[0].length ?? 0;
+      const endRe = /^\d{3}$/.test(text.slice(from, to)) ? POSTAL_DIGITS_END_RE : POSTAL_END_RE;
+      span.end += endRe.exec(text.slice(to, to + 8))?.[0].length ?? 0;
     } else if (!span.label) {
       const bytes = BYTES_BEFORE_RE.exec(text.slice(Math.max(0, from - MAX_VALUE_LENGTH), from))?.[0];
       // 15:21: is the start of a time.

@@ -146,3 +146,45 @@ describe('commands and links', () => {
     expect(mask(text)).toBe(text);
   });
 });
+
+describe('accounts in quotes, SAP files and postal codes', () => {
+  it.each([
+    `*3 user "mvandal": password mismatch`,
+    '550 User <mvandal> unknown',
+    `failed for user 'mvandal': not found`,
+    String.raw`{"error":"login \"mvandal\" rejected"}`,
+  ])('hides the account in %j', (text) => {
+    expect(mask(text)).not.toContain('mvandal');
+  });
+
+  it.each(['user "root": password mismatch', 'usage: login <name>', 'Chrome/143.0.0.0 Safari/537.36', '{"user":{"id":1}}'])(
+    'keeps %j', (text) => expect(mask(text)).toBe(text),
+  );
+
+  it('hides the address that a proxy connected to', () => {
+    expect(mask('TCP_TUNNEL/200 HIER_DIRECT/203.0.113.61 -')).toBe('TCP_TUNNEL/200 HIER_DIRECT/IP_1 -');
+  });
+
+  it('reads the columns of an SAP Commerce import file', () => {
+    const out = mask(
+      'INSERT_UPDATE Address;&addrId;owner(Customer.uid)[unique=true];streetname[unique=true];streetnumber;postalcode;town;country(isocode)\n' +
+      ';addr1;x@corp.example;Tulpanvej;14;4600;Køge;DK',
+    );
+    expect(out).toMatch(/;EMAIL_1;ADDRESS_1;ADDRESS_2;POSTAL_1;CITY_1;DK$/);
+    const products = 'INSERT_UPDATE Product;code[unique=true];name[lang=en];unit(code)\n;88121;Blue Shirt;pieces';
+    expect(mask(products)).toBe(products);
+  });
+
+  it('hides the address in an SAP record, and nothing after it', () => {
+    expect(mask('STRAS=Calle Mayor 8 PSTLZ=28013 ORT01=Madrid LAND1=ES')).toBe('STRAS=ADDRESS_1 PSTLZ=ADDRESS_2 ORT01=ADDRESS_3 LAND1=ES');
+  });
+
+  it('hides a postal code with a space', () => {
+    expect(mask('postal_code=114 55 amount=59.00')).toBe('postal_code=POSTAL_1 amount=59.00');
+  });
+
+  it('keeps a table of cities without people', () => {
+    const table = 'city,population,area\nMadrid,3300000,604\nLahti,120000,517';
+    expect(mask(table)).toBe(table);
+  });
+});

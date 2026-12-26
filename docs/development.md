@@ -17,7 +17,7 @@ Use Node.js 20 (the CI version), 22, or 24 and later with npm.
 2. Run `npm run build` to build the production files in `dist`.
 3. Run `npx playwright install` to install the test browsers.
 4. Run `npm run test:e2e` to test the production files.
-5. Run `npm run bench` to run the pipeline benchmarks.
+5. Run `npm run bench` to run the pipeline benchmarks. The sample of mixed logs is the one that uses the model most.
 
 Playwright starts a local server on port 4179. Stop any other application on port 4179 before you run the tests.
 

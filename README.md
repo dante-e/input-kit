@@ -26,7 +26,7 @@ The model runs in your browser. It is about 90 KB and is part of the page, so it
 
 ## Data privacy
 
-Your browser processes the inputs locally. For large inputs, the browser can load a worker script from the Input Kit site. Input Kit does not send your inputs to a server.
+Your browser processes the inputs locally. The page loads a worker script from the Input Kit site when it opens, and can load it again after you clear a large input. Input Kit does not send your inputs to a server.
 
 Check the output before you share it. **Clear** removes the inputs from the workspace. It does not erase the clipboard. Some data can remain in memory.
 

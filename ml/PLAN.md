@@ -30,9 +30,11 @@ Where the 90 silent misses happen:
 
 `dev.txt`, `challenge.txt` and `complex.txt` are already solved. They only guard against regressions, and are reported separately from the seven active files. `logs-dev.txt` shares projects with `logs-train.txt`, so it does not show how the model handles unfamiliar products.
 
+**After step 0**, with the same model: 1,233 values hidden, 72 missed silently (1 never looked at, 27 stopped by the quick filter, 44 scored too low), 133 harmless parts hidden, and 284 snippets fully protected. The rules alone miss 270. This is the baseline for every later step. The fixes were made while looking at these files, so expect a smaller gain on new logs.
+
 ## Rules for every step
 
-1. **Hidden stays hidden.** At least 1,214 values stay fully hidden on the check files. No password or key that is hidden today becomes visible, whatever the total says.
+1. **Hidden stays hidden.** At least 1,233 values stay fully hidden on the check files. No password or key that is hidden today becomes visible, whatever the total says.
 2. **Count hidden and suggested values separately.** A suggestion stays visible until someone clicks it, and copying never waits for that.
 3. **Change one thing at a time**, and judge it with `npm run ml:quick`.
 4. **Compare runs in pairs.** Use the same three seeds for the old and new settings. Report each difference, the average and the worst. Keep an idea if the average improves and no pair gets clearly worse, at the same number of harmless parts hidden. Use more seeds only for close finalists.
@@ -43,12 +45,12 @@ Where the 90 silent misses happen:
 
 These need no new data. They come first because they affect every later measurement.
 
-- [ ] **Two values are found and then thrown away.** A Swedish postal code (`903 26`) and a city in a SAP field (`ORT01=Madrid`) score high, and `isOrdinaryWords` drops them. Fix the general cause, and keep ordinary words readable.
-- [ ] **The model never looks at 12 values.** Find why `forEachCandidate` skips each one, and fix the ones with a general cause.
-- [ ] **The trainer and the app disagree about what the rules find.** `labelSnippet` runs only part of the rules, so it counts 411 values missed where the app misses 313. Make it use the same steps as the app without the model.
-- [ ] **Validation contains no real logs.** `train.py` calls a row real when its weight is above 1.5, and keeps every real row in training. Use the group name instead, and hold out some real products.
-- [ ] **The speed test hardly uses the model.** Add a log with many formats to `tests/bench/benchmark.ts`.
-- [ ] **The model is downloaded twice**, for the page and for the worker. Load it once, and unpack it on the first scan. The masking must still work offline and must send nothing.
+- [x] **Two values are found and then thrown away.** A Swedish postal code (`903 26`) and a city in a SAP field (`ORT01=Madrid`) score high, and `isOrdinaryWords` drops them. Fix the general cause, and keep ordinary words readable.
+- [x] **The model never looks at 12 values.** Find why `forEachCandidate` skips each one, and fix the ones with a general cause.
+- [x] **The trainer and the app disagree about what the rules find.** `labelSnippet` runs only part of the rules, so it counts 411 values missed where the app misses 313. Make it use the same steps as the app without the model.
+- [x] **Validation contains no real logs.** `train.py` calls a row real when its weight is above 1.5, and keeps every real row in training. Use the group name instead, and hold out some real products.
+- [x] **The speed test hardly uses the model.** Add a log with many formats to `tests/bench/benchmark.ts`.
+- [x] **The model is downloaded twice**, for the page and for the worker. Load it once, and unpack it on the first scan. The masking must still work offline and must send nothing.
 
 **Finish line:** `labelSnippet` and the app agree on the missed values, or each remaining difference is explained. All tests pass. At least 1,214 values stay hidden, and no more than 133 harmless parts are hidden. Record a new baseline.
 
@@ -82,7 +84,7 @@ Then turn them on:
 
 A hide cutoff of 0.5 looked better at first, because it hid 94 harmless parts and not 133. It also left 16 more sensitive values visible until someone reviews them, so it is not used.
 
-**Finish line:** 80 or fewer silent misses, at least 1,214 values still hidden, 100 or fewer harmless suggestions, and no password or key newly visible.
+**Finish line:** 62 or fewer silent misses, at least 1,233 values still hidden, 100 or fewer harmless suggestions, and no password or key newly visible.
 
 ## Step 3: Build a new locked test
 
@@ -129,7 +131,7 @@ Test everything on this list, even if several fail in a row. Add an idea only by
 
 The parity test must pass before any result from ideas 4, 5 and 8 counts.
 
-**Limits:** 200 KB compressed for the model, downloaded once, and at most 10% slower on both speed tests.
+**Limits:** 200 KB compressed for the model, downloaded once, and at most 10% slower on both speed tests: 10 MB of simple logs (4.1 seconds) and 1 MB of mixed logs (2.8 seconds).
 
 ## Step 6: Finish once
 
@@ -151,13 +153,13 @@ Targets on the check files at the end of the project:
 
 | Result | Now | Target |
 |---|---:|---:|
-| Silent misses | 90 | 67 or fewer |
-| Fully hidden | 1,214 | 1,214 or more |
-| Partly hidden | 5 | 5 or fewer |
+| Silent misses | 72 | 54 or fewer |
+| Fully hidden | 1,233 | 1,233 or more |
+| Partly hidden | 4 | 4 or fewer |
 | Harmless parts hidden | 133 | 100 or fewer |
 | Harmless suggestions | 3 | 100 or fewer |
 | Masks that cover too much | 23 | 23 or fewer |
-| Snippets with every value hidden | 276 | 276 or more |
+| Snippets with every value hidden | 284 | 284 or more |
 
 ## Log
 
@@ -167,3 +169,8 @@ Targets on the check files at the end of the project:
 | 2026-12-26 | Before | `W_TPL=0.4`, `W_LOGS=6` | Within luck | Not used |
 | 2026-12-26 | Before | `BUCKETS=32768 EMB=16`, with and without wider layers | 5 to 10 more values hidden | Try a smaller increase in step 5 |
 | 2026-12-26 | Before | Hide cutoff 0.5, suggest cutoff 0.2 | 90 to 80 silent misses, but 16 fewer values hidden | Not used |
+| 2026-12-26 | 0 | Fix skipped and dropped values. Add rules for quoted accounts, SAP imports and records, and proxy addresses | 90 to 72 silent misses, 1,214 to 1,233 hidden, 133 harmless parts as before | Used |
+| 2026-12-26 | 0 | Train only on values that every rule misses, as the audit suggests | 5 to 10 fewer values hidden with both seeds | Not used. Only the miss counts use it |
+| 2026-12-26 | 0 | Run every paste in the worker | Page script from 229 to 32 KB, all scripts from 436 to 239 KB. A first small paste takes about 56 ms | Used |
+
+Hard harmless values found on the way, for step 4: the product `Garden Hose` is taken for a person.
