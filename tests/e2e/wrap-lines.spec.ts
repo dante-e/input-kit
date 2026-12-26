@@ -91,6 +91,7 @@ test('wrapping can be turned off, and Clear keeps the choice', async ({ page }) 
   await page.goto('/?ml=0');
   const item = page.getByTestId('menu-wrap-lines');
   await page.getByTestId('input-editor').fill(LONG);
+  await expect(page.getByTestId('copy-output')).toBeEnabled();
   await page.getByTestId('more-options-btn').click();
   await expect(item).toHaveAttribute('aria-checked', 'true');
   await item.click();

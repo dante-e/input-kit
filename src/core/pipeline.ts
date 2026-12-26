@@ -3,13 +3,14 @@ import { assembleOutput, recheckFinalOutput } from './output.ts';
 import { assignReplacementLabels, resolveOverlaps } from './review.ts';
 import { transformSource } from './transformation.ts';
 import type {
-  CleanupOptions,
   FindingCategory,
   PipelineRequest,
   PipelineResult,
   PipelineSummary,
   ResolvedFinding,
 } from './types.ts';
+
+export { createDefaultCleanupOptions } from './cleanup.ts';
 
 export type PipelinePhase = 'detecting' | 'transforming' | 'verifying';
 
@@ -30,16 +31,6 @@ const ALL_CATEGORIES: readonly FindingCategory[] = [
   'custom_literal',
   'custom_field',
 ];
-
-export function createDefaultCleanupOptions(): CleanupOptions {
-  return {
-    stripAnsi: true,
-    collapseRepeats: false,
-    filterDebugLines: false,
-    stripTimestamps: false,
-    compactJson: false,
-  };
-}
 
 /**
  * Computes exact UTF-8 byte length of a JS UTF-16 string in O(n) with zero heap allocation.

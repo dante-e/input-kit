@@ -7,7 +7,7 @@ import { labelSnippet, parseSnippets, type Snippet } from './snippets.ts';
 
 function toCsv(snippets: Snippet[]): string {
   const rows = [[...FEATURE_NAMES, 'label', 'snippet'].join(',')];
-  snippets.map((s) => labelSnippet(s)).forEach((snippet, i) => {
+  snippets.map((s) => labelSnippet(s, 'early')).forEach((snippet, i) => {
     for (const { candidate, hit } of snippet.candidates) {
       rows.push([...extractFeatures(candidate), hit >= 0 ? 1 : 0, i].join(','));
     }
@@ -20,10 +20,11 @@ function toJsonlRows(
   startSnippetId: number,
   weight: number,
   group: string,
-  includeCovered = false,
+  mark: Parameters<typeof labelSnippet>[1] = 'early',
+  products: string[] = [],
 ): string[] {
   const lines: string[] = [];
-  snippets.map((s) => labelSnippet(s, includeCovered)).forEach((snippet, idx) => {
+  snippets.map((s) => labelSnippet(s, mark)).forEach((snippet, idx) => {
     const sid = startSnippetId + idx;
     const src = `${group}:${snippet.name}`;
     for (const { candidate, hit } of snippet.candidates) {
@@ -38,6 +39,7 @@ function toJsonlRows(
           w: weight,
           g: group,
           src,
+          p: products[idx],
         }),
       );
     }
@@ -75,9 +77,11 @@ let realCount = 0;
 for (const realFile of TRAINING_LOGS) {
   const url = new URL(`./data/${realFile}`, import.meta.url);
   if (!existsSync(url)) continue;
-  const raw = readFileSync(url, 'utf8').replace(/^# from: .*\n/gm, '');
-  const snips = parseSnippets(raw);
-  const rows = toJsonlRows(snips, nextSid, LOG_WEIGHT[realFile] ?? 4, realFile, process.env.COVERED === '1');
+  const marked = parseSnippets(readFileSync(url, 'utf8'));
+  // Logs of one product stay on one side of every split: the source, and the first word of the file name.
+  const products = marked.map((s) => `${/^# from: (\S+)/m.exec(s.text)?.[1] ?? realFile} ${/^[a-z]+/i.exec(s.name)?.[0] ?? s.name}`);
+  const snips = marked.map((s) => ({ ...s, text: s.text.replace(/^# from: .*\n/gm, '') }));
+  const rows = toJsonlRows(snips, nextSid, LOG_WEIGHT[realFile] ?? 4, realFile, process.env.COVERED === '1' ? 'all' : 'early', products);
   for (const row of rows) jsonl.push(row);
   nextSid += snips.length;
   realCount += rows.length;

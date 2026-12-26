@@ -20,7 +20,7 @@ import {
   createEmptyReviewRules,
   makeDecisionKey,
 } from '../core/review.ts';
-import { createDefaultCleanupOptions } from '../core/pipeline.ts';
+import { createDefaultCleanupOptions } from '../core/cleanup.ts';
 import { hasLabels } from '../core/restore.ts';
 import {
   PipelineWorkerClient,

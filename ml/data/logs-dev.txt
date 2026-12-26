@@ -598,7 +598,7 @@ Nov  3 09:21:02 veridian sudo:      ⟦xet⟧ : a reason without a command ; TTY
 # from: https://github.com/panther-labs/panther-analysis/tree/main/rules/gravitational_teleport_rules (license: Apache-2.0)
 {
   "code": "T3007W",
-  "error": "ssh: principal \"jack\" not in the set of valid principals for given certificate: [\"ec2-user\"]",
+  "error": "ssh: principal \"⟦jack⟧\" not in the set of valid principals for given certificate: [\"ec2-user\"]",
   "event": "auth",
   "success": false,
   "time": "2020-08-13T18:39:42Z",

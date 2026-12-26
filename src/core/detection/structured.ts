@@ -101,10 +101,17 @@ function resolveColumnSecret(
 const PERSON_COLUMN_RE = /^(?:email|emailaddress|phone|phonenumber|dob|birthdate|dateofbirth|ssn|sin|password|passwordhash|postal|postalcode|surname)$/;
 
 /** Like resolveColumnSecret, and `name` is a person when the table also has an email, a birth date or a password. */
+/** Parts of an address, private only in a table that also describes a person or a postal code */
+const ADDRESS_COLUMN_RE = /^(?:street|streetname|streetnumber|streetno|housenumber|houseno|addressline\d?|town|city)$/;
+const POSTAL_COLUMN_RE = /^(?:postalcode|postcode|zip|zipcode)$/;
+
 function resolveTableColumn(columns: string[], index: number, customFieldMap: Map<string, CustomFieldRule>) {
   const resolved = resolveColumnSecret(columns[index]!, customFieldMap, true);
   if (resolved) return resolved;
   const names = columns.map((c) => normalizeFieldKey(c.replace(/[`"'[\]]/g, '').trim()));
+  if (ADDRESS_COLUMN_RE.test(names[index]!) && names.some((n) => PERSON_COLUMN_RE.test(n) || POSTAL_COLUMN_RE.test(n))) {
+    return { labelPrefix: /^(?:town|city)$/.test(names[index]!) ? 'CITY' : 'ADDRESS', category: 'identifier' as FindingCategory, customRule: undefined };
+  }
   if (names[index] !== 'name' || !names.some((n) => PERSON_COLUMN_RE.test(n))) return null;
   return { labelPrefix: 'NAME', category: 'identifier' as FindingCategory, customRule: undefined };
 }
@@ -838,6 +845,13 @@ const COLUMN_NAME_RE = /^[A-Za-z_][A-Za-z0-9_ .-]{0,80}$/;
 /** Text before the first column when a table follows on the same line: `payload=id,name,sin` or `<pre>id,name,sin` */
 const BEFORE_HEADER_RE = /^.*[=:>"'(\[\s](?=[A-Za-z_][\w.-]{0,80}$)/s;
 
+/** The header of an SAP Commerce import file: `INSERT_UPDATE Address;&id;owner(uid)[unique=true];streetname` */
+const IMPEX_HEADER_RE = /^[ \t]*(?:INSERT|UPDATE|INSERT_UPDATE|REMOVE)[ \t]+\w+(?:\[[^\]\r\n]*\])?[ \t]*;/;
+
+/** Column names without the modifiers: `streetname` for `streetname[unique=true]` */
+const impexColumns = (cells: Cell[]): Cell[] =>
+  cells.map((cell, i) => ({ ...cell, text: i === 0 ? '' : cell.text.replace(/[[(].*$/, '').replace(/^[ \t]*[&@]/, '').trim() }));
+
 /** The column names of a header row, without the text before them. */
 function headerColumns(cells: Cell[]): Cell[] | undefined {
   if (cells.length < 2 || cells.length > 60) return undefined;
@@ -943,7 +957,10 @@ export function scanTabularSecrets(
     }
 
     // 2. CSV, TSV, or `;`-delimited header row
-    const delim: ',' | '\t' | ';' | null = rawHeader.includes('\t')
+    const isImpex = IMPEX_HEADER_RE.test(rawHeader);
+    const delim: ',' | '\t' | ';' | null = isImpex
+      ? ';'
+      : rawHeader.includes('\t')
       ? '\t'
       : rawHeader.includes(',')
         ? ','
@@ -955,7 +972,7 @@ export function scanTabularSecrets(
       continue;
     }
     const headerRec = readDelimitedRecord(text, pos, delim);
-    const headerCells = headerColumns(headerRec.cells);
+    const headerCells = isImpex ? impexColumns(headerRec.cells) : headerColumns(headerRec.cells);
     if (!headerCells) {
       pos = nextLinePos;
       continue;

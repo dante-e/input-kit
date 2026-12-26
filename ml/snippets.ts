@@ -1,7 +1,8 @@
 import { createSource } from '../src/core/input.ts';
 import { stripAnsiForScan } from '../src/core/cleanup.ts';
-import { collectRuleFindings } from '../src/core/detection/orchestration.ts';
+import { detectAllFindings } from '../src/core/detection/orchestration.ts';
 import { extractCandidates, type Candidate } from '../src/core/detection/ml/candidates.ts';
+import type { SearchRegion } from '../src/core/detection/shared.ts';
 import { createEmptyReviewRules } from '../src/core/review.ts';
 import type { JsonSpanInfo, RawFinding } from '../src/core/types.ts';
 
@@ -91,27 +92,38 @@ export function findingSpan(content: string, finding: RawFinding): Span {
 
 /**
  * Training labels are token overlaps. Use the pipeline evaluator for whole-value masking.
- * With `includeCovered`, values that a rule already finds are kept as examples too.
+ * `hit` marks the values that the app misses without the model. For training, `early` also marks the
+ * values that a rule finds only after the model has run, and `all` marks every sensitive value.
  */
-export function labelSnippet(snippet: Snippet, includeCovered = false): LabeledSnippet {
+export function labelSnippet(snippet: Snippet, mark: 'missed' | 'early' | 'all' = 'missed'): LabeledSnippet {
   const { source, spans, optional } = readAnnotations(snippet);
   const { content, name } = source;
   const plain = source.jsonValid ? null : stripAnsiForScan(content);
-  const input = plain ? { ...source, content: plain.text } : source;
-  const { findings, regions } = collectRuleFindings([input], createEmptyReviewRules());
+  // Everything the app finds without the model, and the text and finds that the model gets.
+  let regions: SearchRegion[] = [];
+  let existing: RawFinding[] = [];
+  const findings = detectAllFindings([source], createEmptyReviewRules(), {
+    experimentalMl: false,
+    _onModelInput: (...input) => [regions, existing] = input,
+  });
   const original = (s: Span) => plain ? plain.toOriginal(s.start, s.end) : s;
-  const covered = findings.filter((f) => f.target === 'content').map((f) => original(findingSpan(content, f)));
-  const missed = spans.filter((s) => !covered.some((f) => overlaps(s, f)));
+  const notFound = (found: RawFinding[], toSpan: (f: RawFinding) => Span) => {
+    const covered = found.filter((f) => f.target === 'content' && !f.needsReview).map(toSpan);
+    return spans.filter((s) => !covered.some((f) => overlaps(s, f)));
+  };
+  const missed = notFound(findings, (f) => findingSpan(content, f));
 
-  const wanted = includeCovered ? spans : missed;
-  const candidates = extractCandidates(regions, includeCovered ? [] : findings)
+  const wanted = mark === 'all' ? spans
+    : mark === 'early' ? notFound(existing, (f) => original(findingSpan(content, f)))
+    : missed;
+  const candidates = extractCandidates(regions, mark === 'all' ? [] : existing)
     .filter((c) => c.region.target === 'content')
     .flatMap((candidate) => {
       const { leaf } = candidate.region;
       const at = leaf ? jsonSpan(content, leaf, candidate) : original(candidate);
       const hit = wanted.findIndex((s) => overlaps(s, at));
-      // A judgment call teaches nothing either way.
-      return hit < 0 && optional.some((s) => overlaps(s, at)) ? [] : [{ candidate, hit }];
+      // Judgment calls, and sensitive values that a rule finds later, must not count as harmless.
+      return hit < 0 && [...optional, ...spans].some((s) => overlaps(s, at)) ? [] : [{ candidate, hit }];
     });
   return { name, lines: content.split('\n').length, missed, candidates };
 }

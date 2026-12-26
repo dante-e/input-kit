@@ -1,4 +1,4 @@
-import { runPipeline, type PipelinePhase } from '../core/pipeline.ts';
+import type { PipelinePhase } from '../core/pipeline.ts';
 import type { PipelineRequest, PipelineResult } from '../core/types.ts';
 import type { WorkerRequestMessage, WorkerResponseMessage } from './processor.worker.ts';
 
@@ -9,52 +9,36 @@ export interface PipelineProgress {
 }
 
 export interface PipelineWorkerClientOptions {
-  /** Inputs smaller than this byte estimate run synchronously for instant feedback (default 64 KiB) */
-  syncThresholdBytes?: number;
-  /** Always dispatch to the Web Worker when available (useful for testing) */
-  forceWorker?: boolean;
   onProgress?: (progress: PipelineProgress) => void;
-}
-
-export interface PipelineWorkerCallbacks {
-  onProgress?: (progress: PipelineProgress) => void;
-  onResult?: (result: PipelineResult) => void;
-  onError?: (revision: number, message: string) => void;
 }
 
 interface PendingEntry {
-  revision: number;
-  resolve?: (result: PipelineResult | null) => void;
-  reject?: (err: Error) => void;
-  callbacks?: PipelineWorkerCallbacks;
+  request: PipelineRequest;
+  resolve: (result: PipelineResult | null) => void;
+  reject: (err: Error) => void;
 }
 
-const DEFAULT_SYNC_THRESHOLD_BYTES = 64 * 1024;
+/** After an input of this many characters, Clear ends the worker to give its memory back. */
+const LARGE_INPUT_LENGTH = 64 * 1024;
 
-function estimateActiveInputBytes(request: PipelineRequest): number {
-  let total = 0;
-  for (let i = 0; i < request.sources.length; i++) {
-    const s = request.sources[i]!;
-    if (!s.excluded) {
-      total += s.content.length;
-    }
-  }
-  return total;
-}
-
+/**
+ * Runs the pipeline in a worker. Only the worker script holds the rules and the model, so the
+ * page downloads them once. It starts with the page, and small pastes then need no requests.
+ */
 export class PipelineWorkerClient {
-  private readonly syncThresholdBytes: number;
-  private readonly forceWorker: boolean;
   private readonly onProgress?: (progress: PipelineProgress) => void;
 
   private worker: Worker | null = null;
+  private hasAnswered = false;
+  /** The worker script cannot load here, so run the pipeline in the page. */
+  private runInPage = typeof Worker === 'undefined';
+  private hadLargeInput = false;
   private latestRevision = -1;
   private pending = new Map<number, PendingEntry>();
 
   constructor(options: PipelineWorkerClientOptions = {}) {
-    this.syncThresholdBytes = options.syncThresholdBytes ?? DEFAULT_SYNC_THRESHOLD_BYTES;
-    this.forceWorker = options.forceWorker ?? false;
     this.onProgress = options.onProgress;
+    if (!this.runInPage) this.ensureWorker();
   }
 
   private ensureWorker(): Worker {
@@ -63,154 +47,89 @@ export class PipelineWorkerClient {
     const worker = new Worker(new URL('./processor.worker.ts', import.meta.url), {
       type: 'module',
     });
+    this.hasAnswered = false;
 
     worker.addEventListener('message', (event: MessageEvent<WorkerResponseMessage>) => {
       const msg = event.data;
-      if (!msg) return;
+      if (!msg || worker !== this.worker) return;
+      this.hasAnswered = true;
 
       if (msg.type === 'progress') {
         if (msg.revision !== this.latestRevision) return;
-        const progress: PipelineProgress = {
-          revision: msg.revision,
-          phase: msg.phase,
-          percent: msg.percent,
-        };
-        const entry = this.pending.get(msg.revision);
-        this.onProgress?.(progress);
-        entry?.callbacks?.onProgress?.(progress);
+        this.onProgress?.({ revision: msg.revision, phase: msg.phase, percent: msg.percent });
         return;
       }
 
-      if (msg.type === 'result') {
-        const rev = msg.result.revision;
-        const entry = this.pending.get(rev);
-        this.pending.delete(rev);
-
-        if (rev !== this.latestRevision) {
-          entry?.resolve?.(null);
-          return;
-        }
-        entry?.callbacks?.onResult?.(msg.result);
-        entry?.resolve?.(msg.result);
-        return;
-      }
-
-      if (msg.type === 'error') {
-        const rev = msg.revision;
-        const entry = this.pending.get(rev);
-        this.pending.delete(rev);
-
-        if (rev !== this.latestRevision) {
-          entry?.resolve?.(null);
-          return;
-        }
-        entry?.callbacks?.onError?.(rev, msg.message);
-        entry?.reject?.(new Error(msg.message));
-      }
+      const revision = msg.type === 'result' ? msg.result.revision : msg.revision;
+      const entry = this.pending.get(revision);
+      this.pending.delete(revision);
+      if (revision !== this.latestRevision) entry?.resolve(null);
+      else if (msg.type === 'result') entry?.resolve(msg.result);
+      else entry?.reject(new Error(msg.message));
     });
 
     worker.addEventListener('error', (event: ErrorEvent) => {
-      const message = event.message || 'Worker encountered an unexpected error';
-      const activeRev = this.latestRevision;
-      const activeEntry = this.pending.get(activeRev);
-      this.pending.delete(activeRev);
-      this.resolveAllPendingAsStale(activeRev);
+      if (worker !== this.worker) return;
       this.terminateWorkerOnly();
-      activeEntry?.callbacks?.onError?.(activeRev, message);
-      activeEntry?.reject?.(new Error(message));
+      const entry = this.pending.get(this.latestRevision);
+      this.pending.delete(this.latestRevision);
+      this.resolveAllPendingAsStale();
+      if (!this.hasAnswered) {
+        this.runInPage = true;
+        if (entry) this.processInPage(entry.request).then(entry.resolve, entry.reject);
+        return;
+      }
+      entry?.reject(new Error(event.message || 'Worker encountered an unexpected error'));
     });
 
     this.worker = worker;
     return worker;
   }
 
-  private resolveAllPendingAsStale(exceptRevision?: number): void {
-    for (const [rev, entry] of this.pending) {
-      if (rev !== exceptRevision) {
-        entry.resolve?.(null);
-        this.pending.delete(rev);
-      }
-    }
+  private async processInPage(request: PipelineRequest): Promise<PipelineResult | null> {
+    const { runPipeline } = await import('../core/pipeline.ts');
+    return request.revision === this.latestRevision ? runPipeline(request) : null;
+  }
+
+  private resolveAllPendingAsStale(): void {
+    for (const entry of this.pending.values()) entry.resolve(null);
+    this.pending.clear();
   }
 
   private terminateWorkerOnly(): void {
-    if (this.worker) {
-      this.worker.terminate();
-      this.worker = null;
-    }
+    this.worker?.terminate();
+    this.worker = null;
   }
 
-  process(request: PipelineRequest): Promise<PipelineResult | null>;
-  process(request: PipelineRequest, callbacks: PipelineWorkerCallbacks): void;
-  process(
-    request: PipelineRequest,
-    callbacks?: PipelineWorkerCallbacks,
-  ): Promise<PipelineResult | null> | void {
+  /** Resolves with null when a newer request replaces this one. */
+  process(request: PipelineRequest): Promise<PipelineResult | null> {
     this.latestRevision = request.revision;
-    // Supersede any older in-flight worker requests immediately
-    this.resolveAllPendingAsStale(request.revision);
+    this.resolveAllPendingAsStale();
+    if (this.runInPage) return this.processInPage(request);
 
-    const canUseWorker = typeof Worker !== 'undefined';
-    const approxBytes = estimateActiveInputBytes(request);
-
-    if (!canUseWorker || (!this.forceWorker && approxBytes < this.syncThresholdBytes)) {
-      try {
-        const result = runPipeline(request);
-        if (request.revision !== this.latestRevision) {
-          return callbacks ? undefined : Promise.resolve(null);
-        }
-        if (callbacks) {
-          callbacks.onResult?.(result);
-          return;
-        }
-        return Promise.resolve(result);
-      } catch (err) {
-        const error = err instanceof Error ? err : new Error('Processing failed');
-        if (callbacks) {
-          callbacks.onError?.(request.revision, error.message);
-          return;
-        }
-        return Promise.reject(error);
-      }
-    }
+    let length = 0;
+    for (const source of request.sources) if (!source.excluded) length += source.content.length;
+    if (length >= LARGE_INPUT_LENGTH) this.hadLargeInput = true;
 
     const worker = this.ensureWorker();
-    const message: WorkerRequestMessage = {
-      type: 'process',
-      request,
-    };
-
-    if (callbacks) {
-      this.pending.set(request.revision, {
-        revision: request.revision,
-        callbacks,
-      });
-      worker.postMessage(message);
-      return;
-    }
-
-    return new Promise<PipelineResult | null>((resolve, reject) => {
-      this.pending.set(request.revision, {
-        revision: request.revision,
-        resolve,
-        reject,
-      });
+    return new Promise((resolve, reject) => {
+      this.pending.set(request.revision, { request, resolve, reject });
+      const message: WorkerRequestMessage = { type: 'process', request };
       worker.postMessage(message);
     });
   }
 
   /**
-   * Terminates the active worker and clears all pending references.
-   * Called when the user selects Clear to release memory immediately.
+   * Forgets all requests. Called when the user selects Clear. Ends a worker that is busy or
+   * that read a large input, to release memory immediately.
    */
   terminateAndReset(): void {
     this.latestRevision = -1;
+    const isBusy = this.pending.size > 0;
     this.resolveAllPendingAsStale();
-    this.pending.clear();
+    if (!isBusy && !this.hadLargeInput) return;
     this.terminateWorkerOnly();
-  }
-
-  dispose(): void {
-    this.terminateAndReset();
+    this.hadLargeInput = false;
+    if (!this.runInPage) this.ensureWorker();
   }
 }

@@ -106,7 +106,7 @@ describe('experimental ML detector (ContextNet + GBDT hybrid)', () => {
   });
 
   it('reads keys from PHP, Ruby and quoted text', () => {
-    expect(mlHits('a.log', `[ref_id] => 4K7Q2X91 "acctRef"=>"92a8f1b77" user "hbrandt7" failed`)).toEqual([
+    expect(mlHits('a.log', `[ref_id] => 4K7Q2X91 "acctRef"=>"92a8f1b77" from "hbrandt7" failed`)).toEqual([
       '4K7Q2X91',
       '92a8f1b77',
       'hbrandt7',
