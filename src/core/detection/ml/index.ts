@@ -20,7 +20,7 @@ export const mlCutoffs = {
   /** Mask a value with this score or more. */
   hide: 0.35,
   /** Between this score and `hide`, flag as `needsReview`: visible until the user clicks. */
-  suggest: 0.2,
+  suggest: 0.15,
 };
 export const ML_REASON = 'Looks sensitive (experimental model)';
 
@@ -105,6 +105,8 @@ export function scanMlCandidates(
   regions: SearchRegion[],
   existing: RawFinding[],
   benignSkips: RawFinding[] = [],
+  /** False where only confident finds are useful, such as code */
+  canSuggest: (sourceId: string) => boolean = () => true,
 ): RawFinding[] {
   const known = new Map<string, RawFinding>();
   for (let i = 0; i < existing.length; i++) {
@@ -142,7 +144,7 @@ export function scanMlCandidates(
 
       let needsReview = false;
       if (prob < mlCutoffs.hide) {
-        if (prob < mlCutoffs.suggest || !isUnknownNameParent) return;
+        if (prob < mlCutoffs.suggest || !(isUnknownNameParent || canSuggest(region.sourceId))) return;
         needsReview = true;
       } else if (isUnknownNameParent) {
         needsReview = true;

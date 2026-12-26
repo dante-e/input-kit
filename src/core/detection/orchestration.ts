@@ -37,7 +37,7 @@ import {
 } from './identifiers.ts';
 import { ML_REASON, scanMlCandidates } from './ml/index.ts';
 import { widenToWholeValues } from './ml/whole-values.ts';
-import { addFullNames, SpanIndex, findCompanions, findRelatedCopies, findingRegionKey, regionKeyOf, spanOf } from './context.ts';
+import { addFullNames, alignSuggestions, findChosenCopies, SpanIndex, findCompanions, findRelatedCopies, findingRegionKey, regionKeyOf, spanOf } from './context.ts';
 import { decodeBase64Utf8, decodeEscapedLiteralWithMap, mapSpan, type MappedDecode } from './decoding.ts';
 import { detectJsonFindings, makeRawFindingFromJsonLeaf, scanEmbeddedJsonFields } from './json.ts';
 import { scanEmails, scanEncodedEmails, scanHostnames, scanIps } from './network.ts';
@@ -296,18 +296,23 @@ export function detectAllFindings(
   const existing = encodedResult.findings.length > 0 ? findings.concat(encodedResult.findings) : findings;
   options._onModelInput?.(regions, existing.concat(encodedResult.benignSkips));
   const regionsByKey = new Map(regions.map((r) => [regionKeyOf(r), r]));
+  const notLogs = codeSources(sources);
   const modelFindings =
     options.experimentalMl === false
       ? []
-      : widenToWholeValues(scanMlCandidates(regions, existing, encodedResult.benignSkips), regions)
+      : widenToWholeValues(scanMlCandidates(regions, existing, encodedResult.benignSkips, (id) => !notLogs.has(id)), regions)
           .filter((f) => !NOT_A_VALUE_RE.test(f.matchValue) && !isOrdinaryWords(f, regionsByKey) && !(f.labelPrefix === 'HOST' && isServerName(f.matchValue)) && !(f.labelPrefix === 'NAME' && /^[A-Za-z]+-\d+$/.test(f.matchValue)) && !isMeasurement(f, regionsByKey) &&
             !isDirectoryGroup(regionsByKey.get(findingRegionKey(f))?.text ?? '', spanOf(f).start));
-  askAboutUnsureModelFindings(modelFindings, sources);
+  askAboutUnsureModelFindings(modelFindings, notLogs);
   const modelCopies = findModelValueCopies(modelFindings, regions);
   let all = addFullNames(existing.concat(withoutOrderIds(modelFindings.concat(modelCopies), regions)), regions);
   if (depth < MAX_VIEW_DEPTH) all = addViewFindings(regions, plainSources, all, rules, nested);
   all = all.concat(findCompanions(all, regions));
-  if (depth === 0) all = all.concat(findRelatedCopies(decoded, all, regions, rules));
+  if (depth === 0) {
+    all = all.concat(findRelatedCopies(decoded, all, regions, rules));
+    all = alignSuggestions(all, rules);
+    all = all.concat(findChosenCopies(all, regions, rules));
+  }
   if (plainTexts.size === 0) return all;
   return all.map((finding) => {
     const plain = finding.target === 'content' ? plainTexts.get(finding.sourceId) : undefined;
@@ -823,17 +828,19 @@ const PLAIN_WORD_RE = /^(?:async|await|function|new|return|typeof|yield|yes|no|o
 /** Config and structured data extensions that are NOT source code, so ML auto-masks them. */
 const DATA_CONFIG_EXT_RE = /\.(?:ya?ml|toml|xml|properties|ini|conf|cfg|env)$/i;
 
+const codeSources = (sources: SourceItem[]): Set<string> =>
+  new Set(
+    sources
+      .filter((s) => (s.format === 'code' || s.format === 'markdown') && !DATA_CONFIG_EXT_RE.test(s.name))
+      .map((s) => s.id),
+  );
+
 /**
  * The model learned from logs. In code and Markdown it often flags ordinary names, such as
  * `text.slice`, and a mask there would break the code. Ask first, unless the same value is
  * masked elsewhere. Structured data/config files (YAML, TOML, XML, properties) stay auto-masked.
  */
-function askAboutUnsureModelFindings(modelFindings: RawFinding[], sources: SourceItem[]): void {
-  const notLogs = new Set(
-    sources
-      .filter((s) => (s.format === 'code' || s.format === 'markdown') && !DATA_CONFIG_EXT_RE.test(s.name))
-      .map((s) => s.id),
-  );
+function askAboutUnsureModelFindings(modelFindings: RawFinding[], notLogs: Set<string>): void {
   const isUnsure = (f: RawFinding) =>
     (f.target === 'content' && notLogs.has(f.sourceId)) || PLAIN_WORD_RE.test(f.matchValue);
   const masked = new Set(modelFindings.filter((f) => !isUnsure(f) && !f.needsReview).map((f) => f.matchValue));
@@ -864,7 +871,7 @@ function findModelValueCopies(modelFindings: RawFinding[], regions: SearchRegion
   if (byPrefix.size === 0) return copies;
   const location = (f: RawFinding) =>
     JSON.stringify([f.sourceId, f.target, f.jsonInfo?.rawStart, f.jsonInfo?.innerStart ?? f.start]);
-  const found = new Set(modelFindings.map(location));
+  const found = new Set(modelFindings.filter((f) => !f.needsReview).map(location));
 
   for (const { sourceId, target, text, leaf } of regions) {
     for (const word of text.matchAll(/\w+/g)) {
