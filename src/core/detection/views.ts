@@ -229,6 +229,8 @@ export function findTextViews(text: string): TextView[] {
 
 export interface OpaqueToken extends Range {
   decoded: string;
+  /** The claims of a JWT. A rule masks the whole JWT. */
+  jwt?: boolean;
 }
 
 const BASE64_TOKEN_RE = /(?<![A-Za-z0-9+/_-])[A-Za-z0-9+/_-]{24,65536}(?:=|%3[Dd]){0,2}(?![A-Za-z0-9+/_-])/g;
@@ -262,6 +264,10 @@ export function findOpaqueTokens(text: string): OpaqueToken[] {
     if (inBlock && tokens.at(-1)?.end === wrappedEnd) continue;
     // The parts of a JWT belong together, and a word in lower case is a path or a slug.
     const isJwtPart = text[m.index - 1] === '.' || text[m.index + token.length] === '.';
+    if (isJwtPart && token.startsWith('eyJ') && text[m.index - 1] === '.') {
+      const claims = decodeBase64Utf8(token);
+      if (claims) tokens.push({ start: m.index, end: m.index + token.length, decoded: claims, jwt: true });
+    }
     if (isJwtPart || !/[A-Z]/.test(token) || !startsLikeText(token)) continue;
     let end = m.index + token.length;
     let decoded: string | null = null;

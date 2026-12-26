@@ -10,7 +10,7 @@ const PHONE_PATTERNS: ReadonlyArray<RegExp> = [
   /(?<![A-Za-z0-9+])\+[1-9]\d{0,2}[-.\s](?:\(\d{1,4}\)[-.\s]?)?\d{1,4}(?:[-.\s]\d{2,8}){1,4}(?:[ \t]*(?:ext\.?|x)[ \t]*\d{1,6})?(?![A-Za-z0-9])/gi,
   /(?<![A-Za-z0-9+])\+[1-9]\d{0,2}[ \t]\d{2,5}[ \t]\d{5,8}(?:[ \t]*(?:ext\.?|x)[ \t]*\d{1,6})?(?![A-Za-z0-9])/gi,
   /(?<![A-Za-z0-9+])\+[1-9]\d{9,14}(?:[ \t]*(?:ext\.?|x)[ \t]*\d{1,6})?(?![A-Za-z0-9])/gi,
-  /(?<![A-Za-z0-9+])00[1-9]\d{0,2}[ \t-](?:\(\d{1,4}\)[ \t-]?)?\d{2,5}(?:[ \t-]\d{2,6}){1,3}(?:[ \t]*(?:ext\.?|x)[ \t]*\d{1,6})?(?![A-Za-z0-9])/gi,
+  /(?<![A-Za-z0-9+]|\d[ .-])00[1-9]\d{0,2}[ \t-](?:\(\d{1,4}\)[ \t-]?)?\d{2,5}(?:[ \t-]\d{2,6}){1,3}(?:[ \t]*(?:ext\.?|x)[ \t]*\d{1,6})?(?![A-Za-z0-9])/gi,
   /(?<![A-Za-z0-9])\(\d{2,3}\)[-.\s]?\d{3,5}[-.\s]\d{4}(?:[ \t]*(?:ext\.?|x)[ \t]*\d{1,6})?(?![A-Za-z0-9])/gi,
   /(?<![A-Za-z0-9-])(?:1[-.])?\d{3}[-.]\d{3}[-.]\d{4}(?:[ \t]*(?:ext\.?|x)[ \t]*\d{1,6})?(?![A-Za-z0-9-])/gi,
 ];
@@ -227,7 +227,15 @@ function passesLuhn(digits: string): boolean {
   return sum % 10 === 0;
 }
 
-/** Card numbers & PCI magstripe Track 1/2: a known issuer, the right length, and a valid check digit. */
+const CARD_WORD_BEFORE_RE =
+  /(?<![A-Za-z])(?:card|pan|visa|mastercard|amex|discover)(?:[ _-]?(?:no|num|number|pan))?\.?["']?[ \t]*[:=#]?[ \t]*["']?$/i;
+
+/** A mistyped or made-up card fails the check digit. Dashes between groups of four, or the word `card`, still give it away. */
+function looksLikeCard(text: string, start: number, value: string): boolean {
+  return /^\d{4}(-\d{4}){3}$/.test(value) || CARD_WORD_BEFORE_RE.test(text.slice(Math.max(0, start - 32), start));
+}
+
+/** Card numbers & PCI magstripe Track 1/2: a known issuer, the right length, and a valid check digit or a clear context. */
 export function scanCardNumbers(text: string, out: TextSpanMatch[]): void {
   let foundCard = false;
 
@@ -277,7 +285,7 @@ export function scanCardNumbers(text: string, out: TextSpanMatch[]): void {
   while ((m = CARD_RE.exec(text)) !== null) {
     const value = m[0];
     const digits = value.replace(/%20|\D/gi, '');
-    if (!CARD_ISSUER_RE.test(digits) || !passesLuhn(digits)) continue;
+    if (!CARD_ISSUER_RE.test(digits) || !(passesLuhn(digits) || looksLikeCard(text, m.index, value))) continue;
     foundCard = true;
     out.push({
       start: m.index,

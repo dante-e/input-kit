@@ -51,7 +51,7 @@ describe('nested formats', () => {
   it.each([
     ['open JSON', '{"'], ['nested JSON', '{"a":{'], ['escapes', '"a\\n'], ['quotes', '\\"'], ['percent signs', '%2525'],
     ['soft breaks', '=3D\n'], ['base64 lines', 'QUJD'.repeat(19) + '\n'], ['encoded words', '=?UTF-8?B?SmVhbg==?= '],
-    ['address blocks', 'Ship to:\nLena Fischer\nx 1\n'], ['streets', '12 Kings '],
+    ['address blocks', 'Ship to:\nLena Fischer\nx 1\n'], ['streets', '12 Kings '], ['directory names', 'cn=a,ou='],
   ])('stays fast on repeated %s', (_name, unit) => {
     const start = performance.now();
     mask(unit.repeat(Math.ceil(50_000 / unit.length)));
@@ -68,12 +68,33 @@ describe('running text', () => {
     ['insert into `users` (`name`, `email`) values (Femi Adebayo, femi@example.ng)', 'Femi A'],
     ['Ship to:\nLena Fischer\nKastanienallee 12\n10115 Berlin\n\nThanks', 'Kastanienallee'],
     ['Tel. 030 5550 1234', '5550'],
+    ['Dec 25 18:28:11 laptop-ppatel-09 sshd[12]: ok', 'ppatel'],
+    ['Dec 25 18:28:11 ppatel-mbp kernel: ok', 'ppatel'],
+    ['hostname="laptop-ppatel-09.local"', 'ppatel'],
+    ['hostname="Priyas-MacBook-Pro"', 'Priyas'],
+    ['Card 4000-0012-3456-7890 declined', '4000'],
+    ['card number: 4000001234567890', '400000'],
+    ['cn=Priya Patel,ou=Finance,dc=example,dc=com', 'Patel'],
+    ['cn=Patel\\, Priya,ou=Finance,dc=example,dc=com', 'Patel'],
+    ['uid=ppatel,ou=People,dc=example,dc=com', 'ppatel'],
+    ['dc=example,ou=Staff,cn=Priya Patel', 'Patel'],
+    ['Rent 221B Baker St, Apt 2 - ref# 1', 'Baker'],
+    ['she lives at 48 Kings Road now', 'Kings'],
+    [`jwt=eyJhbGciOiJIUzI1NiJ9.${Buffer.from('{"name":"Takahiro Sato"}').toString('base64url')}.c2lnbmF0dXJlLWhlcmU\nlogin by Takahiro`, 'Takahiro'],
   ])('masks %j', (text, secret) => {
     expect(mask(text)).not.toContain(secret);
   });
 
   it.each([
     'Ready in 30 Fast Way, Batch 2024',
+    'Dec 25 18:28:11 k8s-ingress nginx[4412]: GET / 200',
+    'Dec 25 18:28:11 edge-auth-04 sshd[12]: ok',
+    'Dec 25 18:28:11 nginx-ingress-controller-7d9f8c6b5-x92kp nginx[1]: ok',
+    'host=k8s-ingress device=lobby-tablet-3',
+    'build_sha=4532015500008819 status=ok',
+    'cn=Domain Admins,ou=Groups,dc=example',
+    'cn=config,dc=example',
+    'moved 12 files to 3 New Places',
     'UPDATE users SET plan = 3 WHERE id = 7',
     "<Task pending name='Task-12' coro=<sync() running>>",
     'requested by Customer Success Team',
