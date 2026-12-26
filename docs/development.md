@@ -80,7 +80,7 @@ Order and cart IDs are not marked, because they stay readable.
 | Harmless parts hidden | 251 | 145 |
 | Needless suggestions to click | 10 | 63 |
 
-The current version hides 28 values that the previous release left visible. It leaves 11 visible that the previous release hid, none of them a password or key. [PLAN.md](../ml/PLAN.md) has every experiment behind this version.
+The current version hides 28 values that the previous release left visible. It leaves 11 visible that the previous release hid, none of them a password or key.
 
 All of these sets have now been used to choose a model, so the next final choice needs a new one. A unit test checks that the locked file has not changed. Mark new examples with the rules in [MARKING.md](../ml/MARKING.md).
 

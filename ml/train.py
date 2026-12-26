@@ -8,7 +8,7 @@
 2. A quick linear filter that rejects most harmless words (nn-weights.ts).
 3. A small network that reads the value and the words around it (nn-weights.ts).
 The app adds the scores of the trees and the network. An earlier version also learned from larger
-helper networks, but that hid fewer values. See the log in PLAN.md.
+helper networks, but that hid fewer values.
 """
 import base64
 import csv
