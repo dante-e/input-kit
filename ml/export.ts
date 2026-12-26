@@ -76,7 +76,11 @@ nextSid += tplSnippets.length;
 let realCount = 0;
 for (const realFile of TRAINING_LOGS) {
   const url = new URL(`./data/${realFile}`, import.meta.url);
-  if (!existsSync(url)) continue;
+  if (!existsSync(url)) {
+    if (!realFile.startsWith('real-')) throw new Error(`Missing data file: ml/data/${realFile}`);
+    console.warn(`Not used, because it is private and not on this computer: ${realFile}`);
+    continue;
+  }
   const marked = parseSnippets(readFileSync(url, 'utf8'));
   // Logs of one product stay on one side of every split: the source, and the first word of the file name.
   const products = marked.map((s) => `${/^# from: (\S+)/m.exec(s.text)?.[1] ?? realFile} ${/^[a-z]+/i.exec(s.name)?.[0] ?? s.name}`);
