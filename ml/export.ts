@@ -62,12 +62,12 @@ writeFileSync(new URL('./out/dev.csv', import.meta.url), devCsv);
 const jsonl = toJsonlRows(synSnippets, 0, 1.0, 'syn');
 let nextSid = synSnippets.length;
 const bndRows = toJsonlRows(bndSnippets, nextSid, 1.25, 'bnd');
-jsonl.push(...bndRows);
+for (const row of bndRows) jsonl.push(row);
 nextSid += bndSnippets.length;
 
 const tplSnippets = templateCorpus();
 const tplRows = toJsonlRows(tplSnippets, nextSid, TEMPLATE_WEIGHT, 'tpl');
-jsonl.push(...tplRows);
+for (const row of tplRows) jsonl.push(row);
 nextSid += tplSnippets.length;
 
 let realCount = 0;
@@ -77,7 +77,7 @@ for (const realFile of TRAINING_LOGS) {
   const raw = readFileSync(url, 'utf8').replace(/^# from: .*\n/gm, '');
   const snips = parseSnippets(raw);
   const rows = toJsonlRows(snips, nextSid, LOG_WEIGHT[realFile] ?? 4, realFile);
-  jsonl.push(...rows);
+  for (const row of rows) jsonl.push(row);
   nextSid += snips.length;
   realCount += rows.length;
 }

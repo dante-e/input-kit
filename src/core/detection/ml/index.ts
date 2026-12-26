@@ -16,9 +16,9 @@ import { CONTEXT_NET } from './nn-weights.ts';
 import { MODEL } from './weights.ts';
 
 /** Operating thresholds for the two-stage ContextNet + GBDT hybrid ensemble. */
-export const ML_THRESHOLD = 0.4;
+export const ML_THRESHOLD = 0.35;
 /** Uncertain gray-area band: flagged as `needsReview` (visible until user clicks) when below ML_THRESHOLD. */
-export const ML_REVIEW_THRESHOLD = 0.28;
+export const ML_REVIEW_THRESHOLD = 0.2;
 export const ML_REASON = 'Looks sensitive (experimental model)';
 
 /** Fallback probability weights when calibrated logit blend weights are absent. */

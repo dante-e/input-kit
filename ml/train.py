@@ -33,11 +33,11 @@ WEIGHTS = HERE.parent / "src/core/detection/ml/weights.ts"
 NN_WEIGHTS = HERE.parent / "src/core/detection/ml/nn-weights.ts"
 PARITY = HERE.parent / "tests/fixtures/ml-parity.json"
 
-NUM_BUCKETS = int(os.environ.get("BUCKETS", 4096))
+NUM_BUCKETS = int(os.environ.get("BUCKETS", 8192))
 BUCKET_MASK = NUM_BUCKETS - 1
-EMB_DIM = int(os.environ.get("EMB", 4))
-H1 = int(os.environ.get("H1", 32))
-H2 = int(os.environ.get("H2", 16))
+EMB_DIM = int(os.environ.get("EMB", 8))
+H1 = int(os.environ.get("H1", 48))
+H2 = int(os.environ.get("H2", 24))
 
 WIDE_BUCKETS = 16384
 WIDE_MASK = WIDE_BUCKETS - 1
@@ -876,7 +876,7 @@ print(f"Born-Again Gen-2 transfer rows: {N_XFER} (gray-area 0.1<q<0.9 share: {mi
 # Step 3: Distill Regularized Leaf-Wise HistGB Student (weights.ts)
 # ==============================================================================
 HGB_STUDENT_KW = dict(
-    max_iter=int(os.environ.get("TREES", 110)),
+    max_iter=int(os.environ.get("TREES", 160)),
     max_leaf_nodes=15,
     learning_rate=0.075,
     l2_regularization=4.0,
@@ -884,7 +884,7 @@ HGB_STUDENT_KW = dict(
     early_stopping=False,
 )
 LAMBDA_GBDT = 0.55
-POS_WEIGHT_LABELED = float(os.environ.get("POSW", 1.0))
+POS_WEIGHT_LABELED = float(os.environ.get("POSW", 3.0))
 W_tr_bal = W_tr * np.where(Y_tr > 0.5, POS_WEIGHT_LABELED, 1.0)
 q_tr_gb = (LAMBDA_GBDT * Y_tr + (1.0 - LAMBDA_GBDT) * p_teacher_oof[tr_idxs]).astype(np.float64)
 

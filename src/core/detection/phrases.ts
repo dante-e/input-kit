@@ -75,6 +75,13 @@ const PHRASE_RULES: Phrase[] = [
   { gate: /kimlik/i, re: /\bkimlik[ ]?(?:no|numarası|numarasi)?[ ]?[:=]?[ ]?(\d{11})(?!\d)/giu, label: 'NATIONAL_ID', reason: 'Turkish national ID detected' },
   { gate: /地址|住址|住所/, re: /(?:地址|住址|住所)[ ]?[:：=]?[ ]?([^\s，,。；;:："'<>{}]{2,40}[路街道巷号號楼樓室区區市県町丁目番地][^\s，,。；;:："'<>{}]{0,20})/gu, label: 'ADDRESS', reason: 'Address after its label detected' },
   { gate: /HOLDER/i, re: /\b(?:CARD[ _-]?)?HOLDER[ ]?[:=]?[ ]?([A-Z]{2,26}\/[A-Z]{2,26}(?:[ ][A-Z]\b)?)/g, label: 'NAME', reason: 'Cardholder name detected' },
+  // Passwords given to command-line tools by a short option
+  { gate: /\b(?:mongo|sqlcmd|bcp|zip|7z|keytool|jarsigner|sudo|mysql|maria)/i, re: /\b(?:mongo(?:sh|dump|restore|export|import)?\b[^\r\n|;]{0,200}?[ ]-p[ ]?|(?:sqlcmd|bcp|(?:un)?zip)\b[^\r\n|;]{0,200}?[ ]-P[ ]?|7z[ar]?\b[^\r\n|;]{0,200}?[ ]-p|(?:keytool|jarsigner)\b[^\r\n|;]{0,200}?[ ]-(?:store|key)pass[ ]|mysql(?:dump|admin)?\b[^\r\n|;]{0,200}?[ ]-p(?=['"]))["']?([^\s"'-][^\s"']{3,64})/g, label: 'PASSWORD', reason: 'Password in a command detected', category: 'credential' },
+  { gate: /sudo/, re: /\becho[ ](?:-n[ ])?["']?([^\s"'|$]{4,64})["']?[ ]?(?=\|[ ]?sudo[ ]-\w{0,3}S)/g, label: 'PASSWORD', reason: 'Password piped to sudo detected', category: 'credential' },
+  { gate: /sqlplus|smbclient|chpasswd/, re: /\b(?:sqlplus[ ](?:-\w+[ ])*[\w.$]{1,40}\/|smbclient\b[^\r\n|;]{0,160}?[ ]-U[ ]?["']?[\w.\\$-]{1,60}%|chpasswd[ ]?<<<[ ]?["']?[\w.-]{1,40}:)["']?([^\s"'@/][^\s"'@]{3,64})/g, label: 'PASSWORD', reason: 'Password in a command detected', category: 'credential' },
+  { gate: /sess/i, re: /[;?&](?:amp;)?(?:j|php|asp|cf)?_?-?sess(?:ion)?_?-?(?:id|key|token)?=([\w.~%+-]{8,256})/gi, label: 'SESSION_ID', reason: 'Session ID in a link detected', category: 'credential', accept: (v) => /\d/.test(v) },
+  { gate: /=\p{Lu}[^&\s]{0,40}(?:\+|%20)\p{Lu}/u, re: new RegExp(`[?&](?![\\w.-]*[nN]ame=)[\\w.-]{1,40}=(${CAP}(?:(?:\\+|%20)${CAP}){1,3})(?=$|[&#\\s"'])`, 'gmu'), label: 'NAME', reason: 'Name in a link detected', accept: (v) => isPersonName(v.replace(/\+|%20/g, ' ')) },
+  { gate: /PNR|record locator/i, re: /\b(?:PNR|[Rr]ecord [Ll]ocator)(?:[ ]?[:#=][ ]?|[ ])([A-Z0-9]{6})(?![\w-])/g, label: 'BOOKING', reason: 'Airline booking code detected', accept: (v) => /[A-Z]/.test(v) && /\d/.test(v) },
   // Calendars and contacts
   { gate: /;CN=/i, re: /(?<!&(?:quot|amp|lt|gt|apos|#\d\d));CN=(?:"([^"\r\n]{2,80})(?=")|([^";:,\r\n]{2,80})(?=[;:,]))/gi, label: 'NAME', reason: 'Name in a calendar event detected' },
   { whole: true, gate: /VCARD/i, re: /^(?:N|FN|NICKNAME)(?:;[^:\r\n]{1,60})?:([^\r\n]{2,120})/gim, label: 'NAME', reason: 'Name in a contact card detected' },

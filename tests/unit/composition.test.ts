@@ -106,3 +106,43 @@ describe('running text', () => {
     expect(mask(text)).toBe(text);
   });
 });
+
+describe('commands and links', () => {
+  it.each([
+    "mysqladmin -uroot -p'Tuna77river!' status",
+    'mongodump --db shop -u ines -p Tuna77river',
+    'sqlcmd -S db1 -U sa -P Tuna77river -Q "select 1"',
+    'sqlplus scott/Tuna77river@ORCL',
+    'smbclient //files/share -U ines%Tuna77river',
+    'keytool -list -storepass Tuna77river -keystore a.jks',
+    '7z x -pTuna77river a.7z',
+    'unzip -P Tuna77river a.zip',
+    "echo 'Tuna77river' | sudo -S ls",
+    "chpasswd <<< 'ines:Tuna77river'",
+    'GET /outlet/cart;jsessionid=Tuna77river1B853 HTTP/1.1',
+    'GET /cart?PHPSESSID=Tuna77river1B853&page=2 HTTP/1.1',
+  ])('hides the secret in %j', (text) => {
+    expect(mask(text)).not.toContain('Tuna77river');
+  });
+
+  it('hides booking codes and names without capitals', () => {
+    expect(mask('PNR: Q4ZT8L rebooked')).toBe('PNR: BOOKING_1 rebooked');
+    expect(mask('{"familyName":"渡辺","title":"設定"}')).toBe('{"familyName":"NAME_1","title":"設定"}');
+    expect(mask('PNR lookup failed')).toBe('PNR lookup failed');
+  });
+
+  it('hides a name in a link', () => {
+    expect(mask('GET /people?find=Odalys+Brancaforte&page=2')).toBe('GET /people?find=NAME_1&page=2');
+  });
+
+  it.each([
+    'ssh -p 2222 web1',
+    'mkdir -p build/output',
+    'mongo --port 27017 shop',
+    'unzip -o a.zip -d out',
+    'GET /reports?sort=session HTTP/1.1',
+    'GET /shop?q=Summer+Dresses&page=2 HTTP/1.1',
+  ])('keeps %j', (text) => {
+    expect(mask(text)).toBe(text);
+  });
+});

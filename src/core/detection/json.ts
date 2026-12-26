@@ -146,6 +146,8 @@ export function makeRawFindingFromJsonLeaf(
 
 const PHRASE_KEY_RE =
   /salary|wage|compensation|hetu|fiscale|^nif$|curp|bsn|cedula|personnummer|passport|^(?:dni|nie|nino|cpf|pesel)$|birth|^dob$|plate|licen[cs]e|policy|employee|member|insurance|loyalty|code|passcode|otp|mnemonic|seed|recovery/i;
+const PERSON_NAME_KEY_RE = /^(?:customer|client|patient|employee|contact|holder|recipient|full|first|last|given|family|user)name$|^surname$/;
+const CJK_NAME_RE = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}ー々]{1,8}(?:[ 　・][\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}ー々]{1,8})?$/u;
 const PERSONAL_KEY_RE = /^(?:email|emailaddress|phone|phonenumber|mobile|dob|birthdate|dateofbirth|ssn|sin|password|username|surname)$/;
 
 function hasPersonalSibling(leaves: JsonValueNode[], index: number): boolean {
@@ -240,6 +242,25 @@ export function detectJsonFindings(params: {
         matchValue: leaf.decodedValue,
         lookupKey: normalizeLookupKey('json_secret', leaf.decodedValue),
         labelPrefix: getSensitiveKeyPrefix(effectiveSensitiveKey),
+        userDefined: false,
+        jsonInfo: wholeJsonInfo,
+      });
+    }
+
+    // 2a. A name written without capitals, such as 张伟, in a field for a person
+    if (leaf.type === 'string' && PERSON_NAME_KEY_RE.test(normKey) && CJK_NAME_RE.test(leaf.decodedValue)) {
+      findings.push({
+        id: nextId(),
+        sourceId,
+        target,
+        start: leaf.rawStart,
+        end: leaf.rawEnd,
+        category: 'identifier',
+        severity: 'mask',
+        reason: 'Name field detected',
+        matchValue: leaf.decodedValue,
+        lookupKey: leaf.decodedValue,
+        labelPrefix: 'NAME',
         userDefined: false,
         jsonInfo: wholeJsonInfo,
       });

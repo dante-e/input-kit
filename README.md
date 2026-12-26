@@ -22,7 +22,7 @@ To find the path of a value in a JSON response, use [JSON Grid](https://github.c
 
 Input Kit uses rules and a small model. The rules find values with a clear shape or field name, such as an email address or `DB_PASSWORD=`. The model reads the text around each remaining value. It can find values that no rule describes, such as an unfamiliar customer ID or a last name.
 
-The model runs in your browser. It is about 20 KB and is part of the page, so it needs no account, API key, or separate download. It is experimental and makes mistakes. To see how it works or train it yourself, read [The model](docs/development.md#the-model).
+The model runs in your browser. It is about 90 KB and is part of the page, so it needs no account, API key, or separate download. It is experimental and makes mistakes. To see how it works or train it yourself, read [The model](docs/development.md#the-model).
 
 ## Data privacy
 
