@@ -90,14 +90,18 @@ A hide cutoff of 0.5 looked better at first, because it hid 94 harmless parts an
 
 All current test sets have been used to choose models. They are check files now.
 
-- [ ] Write a short marking guide first, with the unclear cases. Order and cart IDs stay readable. Server names are "either is fine".
-- [ ] Collect logs from products that appear in none of our files: web servers, databases, cloud services, security tools, mail, desktop and mobile apps, payments, Kubernetes and SAP Commerce.
-- [ ] Use only sources whose license allows it, and record both. Replace every person, address and secret with an invented one of a similar shape.
-- [ ] Mark each file twice: once by the main agent, and once by a sub-agent that sees only the guide. Settle the differences, and check a sample by hand, because two agents can make the same mistake.
-- [ ] Keep a list of the products in training, checking and the locked test, and test that they do not overlap.
-- [ ] Leave the locked file out of ordinary training, evaluation and experiment copies. Lock it with a checksum.
+- [x] Write a short marking guide first, with the unclear cases. Order and cart IDs stay readable. Server names are "either is fine".
+- [x] Collect logs from products that appear in none of our files: web servers, databases, cloud services, security tools, mail, desktop and mobile apps, payments, Kubernetes and SAP Commerce.
+- [x] Use only sources whose license allows it, and record both. Replace every person, address and secret with an invented one of a similar shape.
+- [x] Mark each file twice: once by the main agent, and once by a sub-agent that sees only the guide. Settle the differences, and check a sample by hand, because two agents can make the same mistake.
+- [x] Keep a list of the products in training, checking and the locked test, and test that they do not overlap.
+- [x] Leave the locked file out of ordinary training, evaluation and experiment copies. Lock it with a checksum.
 
 **Finish line:** 250 to 300 values that the rules miss at a fixed commit, 30 to 40 new products, 100 to 200 harmless snippets, and no product above 5% of the values.
+
+**Reached:** 174 values that the rules miss, in 425 snippets from 178 products, with 162 harmless snippets. No product has more than 5.2% of them. This is fewer values than planned, but about five times as many products. Values from one product tend to pass or fail together, so more products make a fairer test.
+
+364 snippets adapt real logs from Datadog (BSD-3) and Azure-Sentinel (MIT). 61 are written by hand in the format of other products, and are scored as a separate group. SAP Commerce and Kubernetes are not new to our files, so only related tools are here. The files are `locked-test.txt`, `locked-test.json` with the products and checksum, and [MARKING.md](MARKING.md).
 
 ## Step 4: Collect examples of what we miss
 
@@ -178,7 +182,10 @@ Targets on the check files at the end of the project:
 | 2026-12-26 | 2 | Suggest at 0.2, 0.15 or 0.1 | 63, 58 or 53 silent, with 62, 98 or 152 harmless suggestions | 0.15 used |
 | 2026-12-26 | 2 | First filter at 0.02, 0.01 or 0.003, not 0.03 | 0, 3 or 6 fewer silent at 0.15, with 4, 8 or 12 more harmless parts hidden | Not used |
 | 2026-12-26 | 2 | **Finish line** | 1,234 hidden, 58 silent, 98 harmless suggestions, nothing newly visible | Passed, just below the limit of 100 harmless suggestions |
+| 2026-12-26 | 3 | Second marking by sub-agents that saw only the guide | They agree on 688 of 693 values to hide, and found no missed one | Locked. If either marker says "either is fine", it is |
 
 Silent misses by kind, in the active files: 52 usernames, 6 other IDs, 5 passwords or keys, 4 IP addresses or hosts, 2 emails, and 1 each of person name, phone and address.
+
+Reason for most misses: about 45 of the 52 usernames have no field name beside them, and only their position tells what they are, as in `[sofie.k]: tunnel to`.
 
 Hard harmless values found on the way, for step 4: the product `Garden Hose` is taken for a person.
