@@ -297,11 +297,12 @@ export function detectAllFindings(
   options._onModelInput?.(regions, existing.concat(encodedResult.benignSkips));
   const regionsByKey = new Map(regions.map((r) => [regionKeyOf(r), r]));
   const notLogs = codeSources(sources);
+  const isPlace = placesInTables(regionsByKey);
   const modelFindings =
     options.experimentalMl === false
       ? []
       : widenToWholeValues(scanMlCandidates(regions, existing, encodedResult.benignSkips, (id) => !notLogs.has(id)), regions)
-          .filter((f) => !NOT_A_VALUE_RE.test(f.matchValue) && !isOrdinaryWords(f, regionsByKey) && !(f.labelPrefix === 'HOST' && isServerName(f.matchValue)) && !(f.labelPrefix === 'NAME' && /^[A-Za-z]+-\d+$/.test(f.matchValue)) && !isMeasurement(f, regionsByKey) &&
+          .filter((f) => !NOT_A_VALUE_RE.test(f.matchValue) && !isOrdinaryWords(f, regionsByKey) && !(f.labelPrefix === 'HOST' && isServerName(f.matchValue)) && !(f.labelPrefix === 'NAME' && /^[A-Za-z]+-\d+$/.test(f.matchValue)) && !isMeasurement(f, regionsByKey) && !isPlace(f) &&
             !isDirectoryGroup(regionsByKey.get(findingRegionKey(f))?.text ?? '', spanOf(f).start));
   askAboutUnsureModelFindings(modelFindings, notLogs);
   const modelCopies = findModelValueCopies(modelFindings, regions);
@@ -820,6 +821,39 @@ function isMeasurement(f: RawFinding, regions: Map<string, SearchRegion>): boole
   const { start } = spanOf(f);
   const text = regions.get(findingRegionKey(f))?.text ?? '';
   return MEASURE_LEFT_RE.test(text.slice(Math.max(0, start - 40), start));
+}
+
+/**
+ * A city in a table about places, such as `city,population,area`.
+ * In a table that also describes people, the rules have already hidden the column.
+ */
+function placesInTables(regions: Map<string, SearchRegion>) {
+  // The finds of one region come in order, so each line is read about once.
+  const last = new Map<string, { line: number; header: string[] }>();
+  const cellsOf = (line: string) => line.split(/[,;\t]/);
+  return (f: RawFinding): boolean => {
+    if (f.jsonInfo || !/^\p{L}/u.test(f.matchValue)) return false;
+    const key = findingRegionKey(f);
+    const text = regions.get(key)?.text ?? '';
+    const { start } = spanOf(f);
+    const line = text.lastIndexOf('\n', start - 1) + 1;
+    const column = cellsOf(text.slice(line, start)).length - 1;
+    const width = cellsOf(text.slice(line, (text.indexOf('\n', start) + 1 || text.length + 1) - 1)).length;
+    if (width < 2) return false;
+    let header: string[] = [];
+    const known = last.get(key);
+    for (let at = line; ; ) {
+      if (known?.line === at && known.header.length === width) { header = known.header; break; }
+      if (at === 0) break;
+      const previous = at === 1 ? 0 : text.lastIndexOf('\n', at - 2) + 1;
+      const cells = cellsOf(text.slice(previous, at - 1));
+      if (cells.length !== width) break;
+      header = cells;
+      at = previous;
+    }
+    if (header.length > 0) last.set(key, { line, header });
+    return /^["']?(?:city|town|country|region|province|state)["']?$/i.test(header[column]?.trim() ?? '');
+  };
 }
 
 /** Code and settings beside a sensitive name: `password = await prompt()`, `PASSWORD_ENABLED=yes` */

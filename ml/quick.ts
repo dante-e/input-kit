@@ -50,7 +50,7 @@ async function command(cwd: string, env: Record<string, string>, file: string, a
 }
 
 type Point = Summary & { hide: number };
-interface Result { curve: Point[]; solved: Summary }
+interface Result { curve: Point[]; solved: Summary; newProducts: Summary }
 
 /** Values hidden when `budget` harmless parts are hidden, read from the line between two cutoffs. */
 function hiddenAt(curve: Point[], budget: number, value = (p: Point) => p.hidden): number {
@@ -146,6 +146,8 @@ try {
     console.log(`  not hidden at 100: usernames ${at((p) => p.kinds.username!.silent)}, passwords and keys ${at((p) => p.kinds['password or key']!.silent)}, stopped by the first filter ${at((p) => p.stages.gate!)}`);
     const solved = runs.map((r) => r.solved);
     console.log(`  solved files  ${mean(solved.map((s) => s.hidden)).toFixed(1)} of ${solved[0]!.marked} hidden, ${mean(solved.map((s) => s.harmlessHidden)).toFixed(1)} harmless hidden`);
+    const unseen = runs.map((r) => r.newProducts);
+    console.log(`  new products  ${mean(unseen.map((s) => s.hidden)).toFixed(0)} of ${unseen[0]!.marked} hidden, ${mean(unseen.map((s) => s.harmlessHidden)).toFixed(0)} harmless hidden, at the current cutoff`);
   }
 
   const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();

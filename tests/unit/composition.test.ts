@@ -187,4 +187,11 @@ describe('accounts in quotes, SAP files and postal codes', () => {
     const table = 'city,population,area\nMadrid,3300000,604\nLahti,120000,517';
     expect(mask(table)).toBe(table);
   });
+
+  it('hides the user in a login message, and keeps ordinary words', () => {
+    expect(mask('pam_unix(passwd:chauthtok): password changed for jdoe')).toBe('pam_unix(passwd:chauthtok): password changed for USER_1');
+    expect(mask('password changed for security reasons')).toBe('password changed for security reasons');
+    const trace = 'traceparent=00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01';
+    expect(mask(trace)).toBe('traceparent=TRACE_1');
+  });
 });

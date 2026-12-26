@@ -2277,7 +2277,7 @@ Thread-1950::INFO::2011-12-07 12:14:15,018::dispatcher::94::Storage.Dispatcher.P
 
 ### aws_ec2_manual_security_group_changes.json
 # from: https://github.com/panther-labs/panther-analysis/tree/main/rules/aws_cloudtrail_rules (license: Apache-2.0)
-{"eventVersion": "1.05", "userIdentity": {"type": "AssumedRole", "principalId": "⟦LDXXPZFXQSZJ7HEQ50U91⟧:«lars41@maple.example»", "arn": "arn:aws:sts::⟦521632055465⟧:assumed-role/ContinousDeployment/«lars41@maple.example»", "accountId": "⟦521632055465⟧", "accessKeyId": "«RALGJNAATIW9XYO4VUVR»", "sessionContext": {"sessionIssuer": {"type": "Role", "principalId": "⟦LDXXPZFXQSZJ7HEQ50U91⟧", "arn": "arn:aws:iam::⟦521632055465⟧:role/Operator", "accountId": "⟦521632055465⟧", "userName": "Operator"}, "webIdFederationData": {}, "attributes": {"mfaAuthenticated": "false", "creationDate": "2020-04-30T23:50:12Z"}}}, "eventTime": "2020-04-30T23:51:08Z", "eventSource": "⟦ec2.amazonaws.com⟧", "eventName": "AuthorizeSecurityGroupEgress", "awsRegion": "us-east-1", "sourceIPAddress": "«192.0.2.35»", "userAgent": "aws-sdk-go/1.29.7 (go1.13.7; darwin; amd64) APN/1.0 HashiCorp/1.0 Terraform/0.12.24 (+https://www.terraform.io)", "requestParameters": {"groupId": "⟦jq-93ypv090c2ik06l04⟧", "ipPermissions": {"items": [{"ipProtocol": "-1", "groups": {}, "ipRanges": {"items": [{"cidrIp": "0.0.0.0/0", "description": "Allow egress to the internet. Required for now until we land ECS/ECR endpoints in the VPC"}]}, "ipv6Ranges": {}, "prefixListIds": {}}]}}, "responseElements": {"requestId": "⟦9e4a9060-29c8-62c9-f8e7-a006ca4476b8⟧", "_return": true}, "requestID": "⟦9e4a9060-29c8-62c9-f8e7-a006ca4476b8⟧", "eventID": "⟦9b120025-f986-28c2-8d88-6cb88e387404⟧", "eventType": "AwsApiCall", "recipientAccountId": "⟦521632055465⟧"}
+{"eventVersion": "1.05", "userIdentity": {"type": "AssumedRole", "principalId": "⟦LDXXPZFXQSZJ7HEQ50U91⟧:«lars41@maple.example»", "arn": "arn:aws:sts::⟦521632055465⟧:assumed-role/ContinousDeployment/«lars41@maple.example»", "accountId": "⟦521632055465⟧", "accessKeyId": "«RALGJNAATIW9XYO4VUVR»", "sessionContext": {"sessionIssuer": {"type": "Role", "principalId": "⟦LDXXPZFXQSZJ7HEQ50U91⟧", "arn": "arn:aws:iam::⟦521632055465⟧:role/Operator", "accountId": "⟦521632055465⟧", "userName": "⟦Operator⟧"}, "webIdFederationData": {}, "attributes": {"mfaAuthenticated": "false", "creationDate": "2020-04-30T23:50:12Z"}}}, "eventTime": "2020-04-30T23:51:08Z", "eventSource": "⟦ec2.amazonaws.com⟧", "eventName": "AuthorizeSecurityGroupEgress", "awsRegion": "us-east-1", "sourceIPAddress": "«192.0.2.35»", "userAgent": "aws-sdk-go/1.29.7 (go1.13.7; darwin; amd64) APN/1.0 HashiCorp/1.0 Terraform/0.12.24 (+https://www.terraform.io)", "requestParameters": {"groupId": "⟦jq-93ypv090c2ik06l04⟧", "ipPermissions": {"items": [{"ipProtocol": "-1", "groups": {}, "ipRanges": {"items": [{"cidrIp": "0.0.0.0/0", "description": "Allow egress to the internet. Required for now until we land ECS/ECR endpoints in the VPC"}]}, "ipv6Ranges": {}, "prefixListIds": {}}]}}, "responseElements": {"requestId": "⟦9e4a9060-29c8-62c9-f8e7-a006ca4476b8⟧", "_return": true}, "requestID": "⟦9e4a9060-29c8-62c9-f8e7-a006ca4476b8⟧", "eventID": "⟦9b120025-f986-28c2-8d88-6cb88e387404⟧", "eventType": "AwsApiCall", "recipientAccountId": "⟦521632055465⟧"}
 
 ### aws_rds_log_file_downloaded.json
 # from: https://github.com/panther-labs/panther-analysis/tree/main/rules/aws_cloudtrail_rules (license: Apache-2.0)
@@ -2344,7 +2344,7 @@ Thread-1950::INFO::2011-12-07 12:14:15,018::dispatcher::94::Storage.Dispatcher.P
 
 ### aws_iam_create_user.json
 # from: https://github.com/panther-labs/panther-analysis/tree/main/rules/aws_cloudtrail_rules (license: Apache-2.0)
-{"eventVersion": "1.05", "userIdentity": {"type": "AssumedRole", "principalId": "tester", "arn": "arn:aws:sts::⟦462264514580⟧:assumed-role/tester", "accountId": "⟦462264514580⟧", "accessKeyId": "1", "sessionContext": {"sessionIssuer": {"type": "Role", "principalId": "⟦3014⟧", "arn": "arn:aws:iam::⟦462264514580⟧:role/tester", "accountId": "⟦462264514580⟧", "userName": "Tester"}, "webIdFederationData": {}, "attributes": {"mfaAuthenticated": "true", "creationDate": "2019-01-01T00:00:00Z"}}}, "eventTime": "2019-01-01T00:00:00Z", "eventSource": "⟦iam.amazonaws.com⟧", "eventName": "CreateUser", "awsRegion": "us-west-2", "sourceIPAddress": "«203.0.113.58»", "userAgent": "⟦console.amazonaws.com⟧", "requestParameters": {"userName": "⟦new-user⟧"}, "responseElements": null, "requestID": "1", "eventID": "1", "readOnly": false, "eventType": "AwsApiCall", "recipientAccountId": "⟦462264514580⟧"}
+{"eventVersion": "1.05", "userIdentity": {"type": "AssumedRole", "principalId": "tester", "arn": "arn:aws:sts::⟦462264514580⟧:assumed-role/tester", "accountId": "⟦462264514580⟧", "accessKeyId": "1", "sessionContext": {"sessionIssuer": {"type": "Role", "principalId": "⟦3014⟧", "arn": "arn:aws:iam::⟦462264514580⟧:role/tester", "accountId": "⟦462264514580⟧", "userName": "⟦Tester⟧"}, "webIdFederationData": {}, "attributes": {"mfaAuthenticated": "true", "creationDate": "2019-01-01T00:00:00Z"}}}, "eventTime": "2019-01-01T00:00:00Z", "eventSource": "⟦iam.amazonaws.com⟧", "eventName": "CreateUser", "awsRegion": "us-west-2", "sourceIPAddress": "«203.0.113.58»", "userAgent": "⟦console.amazonaws.com⟧", "requestParameters": {"userName": "⟦new-user⟧"}, "responseElements": null, "requestID": "1", "eventID": "1", "readOnly": false, "eventType": "AwsApiCall", "recipientAccountId": "⟦462264514580⟧"}
 
 ### aws_console_getsignintoken.json
 # from: https://github.com/panther-labs/panther-analysis/tree/main/rules/aws_cloudtrail_rules (license: Apache-2.0)
@@ -2455,7 +2455,7 @@ Thread-1950::INFO::2011-12-07 12:14:15,018::dispatcher::94::Storage.Dispatcher.P
 
 ### aws_iam_attach_admin_user_policy.json
 # from: https://github.com/panther-labs/panther-analysis/tree/main/rules/aws_cloudtrail_rules (license: Apache-2.0)
-{"eventVersion": "1.05", "userIdentity": {"type": "AssumedRole", "principalId": "tester", "arn": "arn:aws:sts::⟦589481132179⟧:assumed-role/tester", "accountId": "⟦589481132179⟧", "accessKeyId": "1", "sessionContext": {"sessionIssuer": {"type": "Role", "principalId": "⟦8119⟧", "arn": "arn:aws:iam::⟦589481132179⟧:role/tester", "accountId": "⟦589481132179⟧", "userName": "Tester"}, "webIdFederationData": {}, "attributes": {"mfaAuthenticated": "true", "creationDate": "2019-01-01T00:00:00Z"}}}, "eventTime": "2019-01-01T00:00:00Z", "eventSource": "⟦iam.amazonaws.com⟧", "eventName": "AttachUserPolicy", "awsRegion": "us-west-2", "sourceIPAddress": "«198.51.100.67»", "userAgent": "⟦console.amazonaws.com⟧", "requestParameters": {"policyArn": "arn:aws:iam::aws:policy/AdministratorAccess", "userName": "⟦new-user⟧"}, "responseElements": null, "requestID": "1", "eventID": "1", "readOnly": false, "eventType": "AwsApiCall", "recipientAccountId": "⟦589481132179⟧"}
+{"eventVersion": "1.05", "userIdentity": {"type": "AssumedRole", "principalId": "tester", "arn": "arn:aws:sts::⟦589481132179⟧:assumed-role/tester", "accountId": "⟦589481132179⟧", "accessKeyId": "1", "sessionContext": {"sessionIssuer": {"type": "Role", "principalId": "⟦8119⟧", "arn": "arn:aws:iam::⟦589481132179⟧:role/tester", "accountId": "⟦589481132179⟧", "userName": "⟦Tester⟧"}, "webIdFederationData": {}, "attributes": {"mfaAuthenticated": "true", "creationDate": "2019-01-01T00:00:00Z"}}}, "eventTime": "2019-01-01T00:00:00Z", "eventSource": "⟦iam.amazonaws.com⟧", "eventName": "AttachUserPolicy", "awsRegion": "us-west-2", "sourceIPAddress": "«198.51.100.67»", "userAgent": "⟦console.amazonaws.com⟧", "requestParameters": {"policyArn": "arn:aws:iam::aws:policy/AdministratorAccess", "userName": "⟦new-user⟧"}, "responseElements": null, "requestID": "1", "eventID": "1", "readOnly": false, "eventType": "AwsApiCall", "recipientAccountId": "⟦589481132179⟧"}
 
 ### aws_console_getsignintoken.json
 # from: https://github.com/panther-labs/panther-analysis/tree/main/rules/aws_cloudtrail_rules (license: Apache-2.0)
@@ -2617,7 +2617,7 @@ Thread-1950::INFO::2011-12-07 12:14:15,018::dispatcher::94::Storage.Dispatcher.P
 
 ### aws_macie_evasion.json
 # from: https://github.com/panther-labs/panther-analysis/tree/main/rules/aws_cloudtrail_rules (license: Apache-2.0)
-{"awsRegion": "us-west-1", "eventCategory": "Management", "eventID": "⟦3a8f3de4-d26f-8e6a-9579-c5955a11fcdc⟧", "eventName": "ListMembers", "eventSource": "⟦macie2.amazonaws.com⟧", "eventTime": "2022-09-27 18:11:33", "eventType": "AwsApiCall", "eventVersion": "1.08", "managementEvent": true, "readOnly": true, "recipientAccountId": "⟦696032354631⟧", "requestID": "⟦5530eeda-4bd2-563b-5b66-6df51d6141d6⟧", "requestParameters": {"maxResults": "1", "onlyAssociated": "true"}, "sourceIPAddress": "«198.51.100.56»", "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/105.0.0.0 Safari/537.36", "userIdentity": {"accessKeyId": "«DWYMLRMKW61YMGEP4576»", "accountId": "⟦696032354631⟧", "arn": "arn:aws:sts::⟦696032354631⟧:assumed-role/Admin/Jack", "principalId": "⟦WRQKV05581TR9ADKEDMZH:Kdij⟧", "sessionContext": {"attributes": {"creationDate": "2022-09-27T17:56:01Z", "mfaAuthenticated": "true"}, "sessionIssuer": {"accountId": "⟦696032354631⟧", "arn": "arn:aws:iam::⟦696032354631⟧:role/Admin", "principalId": "⟦ZRGYB67857EC2FFAEKBJO⟧", "type": "Role", "userName": "Admin"}, "webIdFederationData": {}}, "type": "AssumedRole"}}
+{"awsRegion": "us-west-1", "eventCategory": "Management", "eventID": "⟦3a8f3de4-d26f-8e6a-9579-c5955a11fcdc⟧", "eventName": "ListMembers", "eventSource": "⟦macie2.amazonaws.com⟧", "eventTime": "2022-09-27 18:11:33", "eventType": "AwsApiCall", "eventVersion": "1.08", "managementEvent": true, "readOnly": true, "recipientAccountId": "⟦696032354631⟧", "requestID": "⟦5530eeda-4bd2-563b-5b66-6df51d6141d6⟧", "requestParameters": {"maxResults": "1", "onlyAssociated": "true"}, "sourceIPAddress": "«198.51.100.56»", "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/105.0.0.0 Safari/537.36", "userIdentity": {"accessKeyId": "«DWYMLRMKW61YMGEP4576»", "accountId": "⟦696032354631⟧", "arn": "arn:aws:sts::⟦696032354631⟧:assumed-role/Admin/Jack", "principalId": "⟦WRQKV05581TR9ADKEDMZH:Kdij⟧", "sessionContext": {"attributes": {"creationDate": "2022-09-27T17:56:01Z", "mfaAuthenticated": "true"}, "sessionIssuer": {"accountId": "⟦696032354631⟧", "arn": "arn:aws:iam::⟦696032354631⟧:role/Admin", "principalId": "⟦ZRGYB67857EC2FFAEKBJO⟧", "type": "Role", "userName": "⟦Admin⟧"}, "webIdFederationData": {}}, "type": "AssumedRole"}}
 
 ### aws_iam_user_recon_denied.json
 # from: https://github.com/panther-labs/panther-analysis/tree/main/rules/aws_cloudtrail_rules (license: Apache-2.0)
@@ -5556,8 +5556,8 @@ Thread-1950::INFO::2011-12-07 12:14:15,018::dispatcher::94::Storage.Dispatcher.P
     "dynamic": {
       "input": {
         "email": "«zofia@maple.example»",
-        "familyName": "Doe",
-        "givenName": "John",
+        "familyName": "«Doe»",
+        "givenName": "«John»",
         "role": "AnalystReadOnly"
       }
     }
@@ -5663,7 +5663,7 @@ Thread-1950::INFO::2011-12-07 12:14:15,018::dispatcher::94::Storage.Dispatcher.P
       "creationTimestamp": 1698669223.0,
       "department": "Security Engineering",
       "email": "«reyes22@maple.example»",
-      "firstName": "John",
+      "firstName": "«John»",
       "id": "⟦1b2387fb-eb0e-10c0-0fad-cd6e85bc66e2⟧",
       "lastName": "Hill",
       "licensed": true,
@@ -6005,7 +6005,7 @@ Thread-1950::INFO::2011-12-07 12:14:15,018::dispatcher::94::Storage.Dispatcher.P
 
 ### admin_assigned.json
 # from: https://github.com/panther-labs/panther-analysis/tree/main/rules/standard_rules (license: Apache-2.0)
-{"event_type_id": 72, "privilege_name": "Super user", "user_name": "«Oleg Petrov»", "actor_user_name": "Bobert O'Bobly"}
+{"event_type_id": 72, "privilege_name": "Super user", "user_name": "«Oleg Petrov»", "actor_user_name": "«Bobert O'Bobly»"}
 
 ### standard_dns_base64.json
 # from: https://github.com/panther-labs/panther-analysis/tree/main/rules/standard_rules (license: Apache-2.0)
@@ -6084,11 +6084,11 @@ Thread-1950::INFO::2011-12-07 12:14:15,018::dispatcher::94::Storage.Dispatcher.P
     "active": true,
     "created_at": "2024-08-28 22:05:15.715644000",
     "email_address": "«xenia86@fjord.example»",
-    "first_name": "John",
+    "first_name": "«John»",
     "google_oauth_user_id": "",
     "id": "⟦ac1beefe-e70e-7b4e-cd26-65bcc8395451⟧",
     "is_enrolled": true,
-    "last_name": "Doe",
+    "last_name": "«Doe»",
     "microsoft_oauth_user_id": "",
     "role": "admin",
     "updated_at": "2024-08-28 22:05:15.715644000"

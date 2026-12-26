@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { FEATURE_NAMES, extractFeatures } from '../src/core/detection/ml/features.ts';
 import { boundaryCorpus, syntheticCorpus, TRAINING_LOGS } from './generate.ts';
 import { templateCorpus } from './log-templates.ts';
+import { TRAINING_LAYOUTS } from './layouts.ts';
 import { labelSnippet, parseSnippets, type Snippet } from './snippets.ts';
 
 function toCsv(snippets: Snippet[]): string {
@@ -50,6 +51,7 @@ function toJsonlRows(
 /** Real logs count for more. The large open-source set needs less help per line than the small local ones. */
 const LOG_WEIGHT: Record<string, number> = { 'logs-train.txt': Number(process.env.W_LOGS ?? 2) };
 const TEMPLATE_WEIGHT = Number(process.env.W_TPL ?? 1.25);
+const LAYOUT_WEIGHT = Number(process.env.W_LAYOUT ?? 1.25);
 
 const synSnippets = syntheticCorpus();
 const bndSnippets = boundaryCorpus();
@@ -73,6 +75,14 @@ const tplRows = toJsonlRows(tplSnippets, nextSid, TEMPLATE_WEIGHT, 'tpl');
 for (const row of tplRows) jsonl.push(row);
 nextSid += tplSnippets.length;
 
+const LAYOUT_PRODUCTS = Object.fromEntries(Object.entries(TRAINING_LAYOUTS).slice(0, Number(process.env.PRODUCTS ?? 999)));
+// LAYOUTS sets the number of snippets from the layouts of real products.
+const layoutSnippets = templateCorpus(Number(process.env.LAYOUTS ?? 12000), 78, LAYOUT_PRODUCTS, 'layout');
+const layoutProducts = layoutSnippets.map((s) => `layout ${s.name.split('-')[1]}`);
+const layoutRows = toJsonlRows(layoutSnippets, nextSid, LAYOUT_WEIGHT, 'layout', 'early', layoutProducts);
+for (const row of layoutRows) jsonl.push(row);
+nextSid += layoutSnippets.length;
+
 let realCount = 0;
 for (const realFile of TRAINING_LOGS) {
   const url = new URL(`./data/${realFile}`, import.meta.url);
@@ -92,5 +102,5 @@ for (const realFile of TRAINING_LOGS) {
 }
 writeFileSync(new URL('./out/context-train.jsonl', import.meta.url), jsonl.join('\n') + '\n');
 console.log(
-  `Training rows: ${jsonl.length} (${jsonl.length - bndRows.length - tplRows.length - realCount} synthetic, ${bndRows.length} boundary, ${tplRows.length} template, ${realCount} real dev/check)`,
+  `Training rows: ${jsonl.length} (${jsonl.length - bndRows.length - tplRows.length - layoutRows.length - realCount} synthetic, ${bndRows.length} boundary, ${tplRows.length} template, ${layoutRows.length} product layout, ${realCount} real dev/check)`,
 );

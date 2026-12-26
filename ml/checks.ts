@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { mlCutoffs } from '../src/core/detection/ml/index.ts';
 import { KINDS } from './kinds.ts';
+import { CHECK_LAYOUTS } from './layouts.ts';
+import { templateCorpus } from './log-templates.ts';
 import { evaluatePipeline } from './pipeline-eval.ts';
 import { parseSnippets } from './snippets.ts';
 
@@ -89,13 +91,16 @@ export function scoreAt(names: string[], cutoffs: Array<{ hide: number; suggest:
   }
 }
 
+/** Invented values in the lines of products that training never uses */
+export const scoreNewProducts = () => summarize([evaluatePipeline(templateCorpus(400, 79, CHECK_LAYOUTS, 'check'))]);
+
 const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()!);
 if (isMain && process.argv.includes('--curve')) {
   // For ml/quick.ts: the active files at many hide cutoffs, and the solved files at the app's cutoffs.
   const hides = [0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.98];
   const curve = scoreAt(ACTIVE, hides.map((hide) => ({ hide, suggest: hide }))).map(({ hide, summary }) => ({ hide, ...summary }));
   const solved = scoreAt(SOLVED, [{ ...mlCutoffs }])[0]!.summary;
-  console.log(JSON.stringify({ curve, solved }));
+  console.log(JSON.stringify({ curve, solved, newProducts: scoreNewProducts() }));
 } else if (isMain) {
   // `--save NAME` keeps what happened to each value, and `--against NAME` lists the values that were hidden then and are not now.
   const option = (flag: string) => (process.argv.includes(flag) ? process.argv[process.argv.indexOf(flag) + 1] : undefined);
@@ -118,6 +123,8 @@ if (isMain && process.argv.includes('--curve')) {
       console.log(`    ${kind.padEnd(18)} hidden ${String(k.hidden).padStart(4)}, suggested ${String(k.suggested).padStart(2)}, partly ${k.partial}, silent ${k.silent}`);
     }
   }
+  const fresh = scoreNewProducts();
+  console.log(`\nLines of products that training never uses: hidden ${fresh.hidden} of ${fresh.marked}, suggested ${fresh.suggested}, silent ${fresh.silent}, harmless hidden ${fresh.harmlessHidden}, harmless suggested ${fresh.harmlessSuggested}`);
   const now = scoreAt([...ACTIVE, ...SOLVED], at)[0]!.reports.flatMap(({ name, report }) => report.values.map((v) => ({ ...v, id: `${name} ${v.at}` })));
   const [save, against] = [option('--save'), option('--against')];
   if (save) {

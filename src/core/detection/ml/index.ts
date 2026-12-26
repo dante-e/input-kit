@@ -5,10 +5,14 @@ import { forEachCandidate, type Candidate } from './candidates.ts';
 import { predictContextNetLogitSlice, scoreContextGateSlice } from './context-net.ts';
 import {
   FEATURE_NAMES,
-  extractFeaturesInto,
-  getKeyFlags,
+  KEY_ID,
   KEY_NAME,
   KEY_OBJECT_PARENT,
+  KEY_PERSONAL,
+  KEY_SAFE,
+  KEY_SECRET,
+  extractFeaturesInto,
+  getKeyFlags,
 } from './features.ts';
 import { predictIntScoreF32 } from './infer.ts';
 import { inferMlLabel } from './label.ts';
@@ -18,9 +22,9 @@ import { MODEL } from './weights.ts';
 /** Operating thresholds for the two-stage ContextNet + GBDT hybrid ensemble. */
 export const mlCutoffs = {
   /** Mask a value with this score or more. */
-  hide: 0.35,
+  hide: 0.4,
   /** Between this score and `hide`, flag as `needsReview`: visible until the user clicks. */
-  suggest: 0.15,
+  suggest: 0.16,
 };
 export const ML_REASON = 'Looks sensitive (experimental model)';
 
@@ -125,7 +129,9 @@ export function scanMlCandidates(
     (region, start, end, value, key, keyFlags, explicit, lText, lStart, lEnd, rText, rStart, rEnd) => {
       extractFeaturesInto(value, keyFlags, explicit, features, lText, lStart, lEnd, rText, rStart, rEnd);
       // Stage 1: fast linear context gate rejects harmless prose in ~100ns
-      if (scoreContextGateSlice(CONTEXT_NET, lText, lStart, lEnd, value, rText, rStart, rEnd, features) < gateThr) {
+      // A field name such as `customerName` always deserves the full model, whatever the quick gate thinks.
+      const telling = explicit && (keyFlags & (KEY_PERSONAL | KEY_SECRET | KEY_NAME | KEY_ID)) !== 0 && (keyFlags & KEY_SAFE) === 0;
+      if (!telling && scoreContextGateSlice(CONTEXT_NET, lText, lStart, lEnd, value, rText, rStart, rEnd, features) < gateThr) {
         return;
       }
       // Stage 2: deep ContextNet + quantized GBDT calibrated hybrid score
@@ -146,7 +152,8 @@ export function scanMlCandidates(
       if (prob < mlCutoffs.hide) {
         if (prob < mlCutoffs.suggest || !(isUnknownNameParent || canSuggest(region.sourceId))) return;
         needsReview = true;
-      } else if (isUnknownNameParent) {
+      } else if (isUnknownNameParent || (/^\d+$/.test(value) && /^id$/i.test(region.leaf?.keyName ?? key))) {
+        // A number under a bare `id` is often an order number, and those must stay readable.
         needsReview = true;
       } else if (prob < 0.55 && Math.abs(sigmoid(nnLogit) - sigmoid(gbdtLogit)) > 0.65) {
         // Strong expert disagreement near the decision boundary -> ask for review instead of silently masking.
