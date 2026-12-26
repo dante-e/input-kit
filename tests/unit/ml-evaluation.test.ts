@@ -50,8 +50,17 @@ describe('end-to-end masking evaluation', () => {
     expect(report.details).toEqual([]);
   });
 
+  it('accepts either result for a value marked as a judgment call', () => {
+    const report = evaluatePipeline([
+      { name: 'a.log', text: 'email=⟦one@example.net⟧ status=⟦200⟧' },
+      { name: 'b.log', text: 'email=«ops»⟦@example.net⟧' },
+    ]);
+    expect(report).toMatchObject({ positives: 1, marked: 1, details: [] });
+    expect(report.model).toMatchObject({ masked: 1, extraMasks: 0, overreach: 0, controlsMasked: 0 });
+  });
+
   it('rejects ambiguous or empty training labels', () => {
-    for (const text of ['«oops', 'oops»', '«»', '«  »', '«a«b»c»']) {
+    for (const text of ['«oops', 'oops»', '«»', '«  »', '«a«b»c»', '⟦oops', '⟦⟧', '«a⟦b⟧c»']) {
       expect(() => readAnnotations({ name: 'x.log', text })).toThrow(/annotation/);
     }
     expect(() => parseSnippets('### broken.log')).toThrow(/filename/);

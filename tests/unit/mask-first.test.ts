@@ -21,7 +21,7 @@ const output = (content: string, name?: string) => run([source(content, name)]).
 describe('mask first', () => {
   it('masks the example without a decision', () => {
     const { outputText, summary } = run(createPaymentExampleSources());
-    expect(outputText).not.toMatch(/ORD-8841|maya/);
+    expect(outputText).not.toMatch(/CUST-8841|maya/);
     expect(summary.unresolvedCount).toBe(0);
   });
 

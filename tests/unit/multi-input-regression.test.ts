@@ -119,7 +119,7 @@ describe('multi-input session regression suite (#5)', () => {
       'xvelvet',
       'pinez',
       'cobalt-ridge-\\u0034821',
-      'ORD-9042',
+      'CUST-9042',
       'checkout-api.internal',
     ];
     for (const secret of forbiddenSubstrings) {

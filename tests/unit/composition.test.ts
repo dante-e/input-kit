@@ -72,6 +72,7 @@ describe('running text', () => {
     ['Dec 25 18:28:11 ppatel-mbp kernel: ok', 'ppatel'],
     ['hostname="laptop-ppatel-09.local"', 'ppatel'],
     ['hostname="Priyas-MacBook-Pro"', 'Priyas'],
+    ['Aug 16 00:32:15 Noras-Air syslogd[314]: started', 'Noras'],
     ['Card 4000-0012-3456-7890 declined', '4000'],
     ['card number: 4000001234567890', '400000'],
     ['cn=Priya Patel,ou=Finance,dc=example,dc=com', 'Patel'],

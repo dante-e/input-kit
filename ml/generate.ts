@@ -1,7 +1,7 @@
 import type { Snippet } from './snippets.ts';
 
 /** Optional training inputs. Never include the reserved test set here. */
-export const TRAINING_LOGS = ['real-dev.txt', 'real-dev2.txt', 'real-check.txt'];
+export const TRAINING_LOGS = ['real-dev.txt', 'real-dev2.txt', 'real-check.txt', 'logs-train.txt'];
 
 /** Small seeded random generator (mulberry32), so every run makes the same data. */
 function makeRandom(seed: number): () => number {
@@ -151,7 +151,7 @@ export function generateSnippets(count: number, seed: number): Snippet[] {
       () => chars(MIXED, int(16, 28)),
       () => `${pick(['ch', 'pi', 'cus', 'ord', 'inv', 'sub'])}_${chars(MIXED, int(10, 16))}`,
     ])();
-    return `/${pick(['users', 'accounts', 'orders', 'members', 'carts', 'charges', 'invoices', 'v2/events'])}/«${id}»${pick(['', '/edit', '/items'])}`;
+    return `/${pick(['users', 'accounts', 'orders', 'members', 'charges', 'invoices', 'v2/events'])}/«${id}»${pick(['', '/edit', '/items'])}`;
   };
   // Values in plain sentences, with a word before them instead of a key.
   const sentence = (): string => {
@@ -168,13 +168,13 @@ export function generateSnippets(count: number, seed: number): Snippet[] {
       `wrote ${int(100000, 9999999)} bytes to segment-${int(100, 9999)}`,
     ]);
   };
-  // A login after "user", "for", "by", or syslog hostname lines.
+  // A login after "user", "for" or "by". The server name at the start of a syslog line stays readable.
   const personSentence = (): string => {
     const roll = random();
     if (roll < 0.22) {
       const host = `${pick(['ridgeway', 'prod-api', 'web', 'node', 'edge', 'db', 'app'])}-${pick(['a', 'b', 'east', 'west', '01', '12'])}${pick(['', `-${int(1, 20)}`])}`;
       const daemon = pick(['sshd', 'sudo', 'systemd', 'nginx', 'postgres', 'cron']);
-      return `${pick(['Jan', 'Feb', 'Mar', 'Oct', 'Nov', 'Dec'])} ${int(1, 28)} ${pad(int(0, 23))}:${pad(int(0, 59))}:${pad(int(0, 59))} «${host}» ${daemon}[${int(100, 39999)}]: ${pick([
+      return `${pick(['Jan', 'Feb', 'Mar', 'Oct', 'Nov', 'Dec'])} ${int(1, 28)} ${pad(int(0, 23))}:${pad(int(0, 59))}:${pad(int(0, 59))} ${host} ${daemon}[${int(100, 39999)}]: ${pick([
         `Failed password for «${login()}» from «198.51.100.${int(1, 254)}» port ${int(1024, 65000)}`,
         `Accepted publickey for «${login()}» from «203.0.113.${int(1, 254)}»`,
         `session opened for user «${login()}» by root`,
@@ -185,7 +185,7 @@ export function generateSnippets(count: number, seed: number): Snippet[] {
       return pick([
         `Failed authentication attempt for «${login()}» from «198.51.100.${int(1, 254)}»:${int(10000, 60000)}`,
         `Application started by «${login()}» in «/home/dev»/project`,
-        `Default file system [${pick(['hdfs', 'redis', 'postgres', 'amqp', 'sftp'])}://«${pick(['node', 'cluster', 'broker', 'db'])}-${chars(LOWER, 2)}-${int(10, 99)}»:${pick([9000, 6379, 5432, 5672])}]`,
+        `Default file system [${pick(['hdfs', 'redis', 'postgres', 'amqp', 'sftp'])}://${pick(['node', 'cluster', 'broker', 'db'])}-${chars(LOWER, 2)}-${int(10, 99)}:${pick([9000, 6379, 5432, 5672])}]`,
         `query=subsc_ref%253D${int(10, 99)}%2526user_ip%253D«203.0.113.${int(1, 254)}»&status=verified`,
       ]);
     }

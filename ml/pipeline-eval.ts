@@ -89,7 +89,8 @@ export function evaluatePipeline(snippets: Snippet[]) {
     details: [] as string[],
   };
   for (const snippet of snippets) {
-    const { source, spans } = readAnnotations(snippet);
+    const { source, spans, optional } = readAnnotations(snippet);
+    const allowed = [...spans, ...optional].sort((a, b) => a.start - b.start);
     const { content, name } = source;
     const location = ({ start }: Span) => {
       const lines = content.slice(0, start).split('\n');
@@ -102,7 +103,7 @@ export function evaluatePipeline(snippets: Snippet[]) {
     for (const mode of ['rules', 'model'] as const) {
       const totals = report[mode];
       const { masks, reviews } = run(source, mode === 'model');
-      if (!spans.length && masks.length) totals.controlsMasked++;
+      if (!spans.length && masks.some((m) => !covered(content, m, allowed))) totals.controlsMasked++;
       const before = totals.masked;
       for (const [i, span] of spans.entries()) {
         const state = outcome(content, span, masks, reviews);
@@ -123,13 +124,13 @@ export function evaluatePipeline(snippets: Snippet[]) {
       }
       if (spans.length && totals.masked - before === spans.length) totals.complete++;
       for (const mask of masks) {
-        if (covered(content, mask, spans)) continue;
+        if (covered(content, mask, allowed)) continue;
         const issue = spans.some((s) => overlaps(s, mask)) ? 'overreach' : 'extraMasks';
         totals[issue]++;
         if (mode === 'model') report.details.push(`${location(mask)} ${issue === 'extraMasks' ? 'unmarked mask' : 'overreach'}`);
       }
       for (const review of reviews) {
-        if (spans.some((s) => overlaps(s, review))) continue;
+        if (allowed.some((s) => overlaps(s, review))) continue;
         totals.extraReviews++;
         if (mode === 'model') report.details.push(`${location(review)} unmarked suggestion`);
       }

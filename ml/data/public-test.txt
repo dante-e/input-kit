@@ -1,0 +1,491 @@
+LOCKED TEST SET. Never train on this file and never write a rule to fix one line of it.
+Log layouts come from the openly licensed sources named in each snippet. Names, addresses, accounts and
+secrets were replaced with invented ones, and scrubbed values (user1, xxx) were filled in with realistic fakes.
+«…» must be hidden. ⟦…⟧ is a judgment call: hiding it and leaving it are both fine. Everything else must stay.
+
+### mysql-slow.log
+# from: https://github.com/google/mtail/tree/main/internal/mtail/testdata (license: Apache-2.0)
+# User@Host: «rmeijer»[«rmeijer»] @ ⟦billing-db-04⟧ [«10.18.44.79»]
+# Query_time: 29  Lock_time: 0  Rows_sent: 0  Rows_examined: 418233
+SET timestamp=1207033681;
+UPDATE customers SET phone='«+31 6 5550 1873»', contact='«Hanneke Brouwer»' WHERE id=40118;
+# User@Host: ⟦reporting⟧[⟦reporting⟧] @ localhost []
+# Query_time: 12  Lock_time: 0  Rows_sent: 1  Rows_examined: 9120044
+SET timestamp=1207033699;
+SELECT COUNT(*) FROM invoices WHERE state='open' AND due_date < '2008-04-01';
+
+### sftp.log
+# from: https://github.com/google/mtail/tree/main/internal/mtail/testdata (license: Apache-2.0)
+Aug 19 02:14:38 ⟦upload⟧ sshd[22442]: Connection from «10.44.9.17» port 32846
+Aug 19 02:14:38 ⟦upload⟧ sshd[22442]: Did not receive identification string from «10.44.9.17»
+Aug 19 02:16:39 ⟦upload⟧ sshd[22479]: PAM unable to dlopen(/lib/security/pam_krb5.so)
+Aug 19 02:16:39 ⟦upload⟧ sshd[22479]: PAM [dlerror: /lib/security/pam_krb5.so: cannot open shared object file: No such file or directory]
+Aug 19 02:16:39 ⟦upload⟧ sshd[22479]: PAM adding faulty module: /lib/security/pam_krb5.so
+Aug 19 02:33:43 ⟦upload⟧ sftp-server[22709]: opendir "/home/«tolgaaydin»/incoming/b/c/d"
+Aug 19 02:33:45 ⟦upload⟧ sftp-server[22709]: closedir "/home/«tolgaaydin»/incoming/b/c/d"
+
+### rsyncd.log
+# from: https://github.com/google/mtail/tree/main/internal/mtail/testdata (license: Apache-2.0)
+2011/02/22 21:50:30 [8203] rsyncd version 2.6.9 starting, listening on port 873
+2011/02/22 21:50:31 [8227] connect from ⟦mirror-02.fernhill.example⟧ («192.168.7.126»)
+2011/02/22 21:50:32 [8227] rsync on module/ from ⟦mirror-02.fernhill.example⟧ («192.168.7.126»)
+2011/02/23 05:50:32 [8227] building file list
+2011/02/23 05:50:32 [8227] send ⟦mirror-02.fernhill.example⟧ [«192.168.7.126»] module () release-notes.txt 883
+2011/02/23 05:50:33 [8227] sent 253 bytes  received 162 bytes  total size 1477
+
+### lighttpd-access.log
+# from: https://github.com/google/mtail/tree/main/internal/mtail/testdata (license: Apache-2.0)
+«198.51.100.71» «192.0.2.5» - [08/Apr/2010:20:43:02 -0700] "GET /passwd.cache.zsync HTTP/1.0" 200 24429 354 24703 0 "-" "nsscache_0.12"
+«198.51.100.71» «192.0.2.5» «ngozi.eze» [08/Apr/2010:20:43:03 -0700] "GET /passwd.cache.gz HTTP/1.0" 200 1528528 377 1528804 1 "-" "nsscache_0.12"
+- 127.0.0.1 - [08/Apr/2010:20:43:09 -0700] "HEAD /healthz HTTP/1.1" 200 0 158 128 0 "-" "curl/7.15.1 (x86_64-pc-linux-gnu) libcurl/7.15.1 OpenSSL/0.9.8a zlib/1.2.3 libidn/0.5.18"
+
+### xray-sql.json
+# from: https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/internal/aws/xray/testdata (license: Apache-2.0)
+{
+  "name": "⟦ebdb@rds-orders.cpamxznpdoq8.us-west-2.rds.amazonaws.com⟧",
+  "id": "⟦3fd8634e78ca9560⟧",
+  "start_time": 1484872218.696,
+  "end_time": 1484872218.697,
+  "namespace": "remote",
+  "type" : "subsegment",
+  "trace_id" : "⟦1-581cf771-a006649127e371903a2de979⟧",
+  "parent_id" : "⟦defdfd9912dc5a56⟧",
+  "sql" : {
+    "url": "jdbc:postgresql://⟦rds-orders.cpamxznpdoq8.us-west-2.rds.amazonaws.com⟧:5432/ebdb?user=⟦app_rw⟧&password=«tR7vLq2wZn»",
+    "preparation": "statement",
+    "database_type": "PostgreSQL",
+    "database_version": "9.5.4",
+    "driver_version": "PostgreSQL 9.4.1211.jre7",
+    "user" : "⟦app_rw⟧",
+    "sanitized_query" : "SELECT  *  FROM  customers  WHERE  customer_id=?;"
+  }
+}
+
+### xray-server.json
+# from: https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/internal/aws/xray/testdata (license: Apache-2.0)
+{
+    "trace_id": "⟦1-5f2aebcc-b475d14618c51eaa28753d37⟧",
+    "id": "⟦bda182a644eee9b3⟧",
+    "name": "SampleServer",
+    "start_time": 1596648396.6399446,
+    "http": {
+        "request": { "method": "GET", "url": "http://localhost:8000/", "client_ip": "127.0.0.1", "user_agent": "Go-http-client/1.1", "x_forwarded_for": true },
+        "response": { "status": 200 }
+    },
+    "aws": {
+        "xray": { "sdk_version": "1.1.0", "sdk": "X-Ray for Go" },
+        "eks": { "cluster_name": "storefront-stage", "pod": "sample-server-7c9d8f6b5-kq2vx", "container_id": "d8453812a556" }
+    },
+    "service": { "compiler_version": "go1.14.6", "compiler": "gc" },
+    "Dummy": false
+}
+
+### cloudflare.jsonl
+# from: https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/receiver/cloudflarereceiver/testdata (license: Apache-2.0)
+{ "ClientIP": "«203.0.113.200»", "ClientRequestHost": "⟦www.theburritobot.example⟧", "ClientRequestMethod": "GET", "ClientRequestURI": "/static/img/testimonial-hipster.png", "EdgeEndTimestamp": "2023-03-03T05:30:05Z", "EdgeResponseBytes": 69045, "EdgeResponseStatus": 200, "EdgeStartTimestamp": "2023-03-03T05:29:05Z", "RayID": "⟦3a6050bcbe121a87⟧" }
+{ "ClientIP": "«2001:db8:4a1::9f3»", "ClientRequestHost": "⟦www.theburritobot.example⟧", "ClientRequestMethod": "GET", "ClientRequestURI": "/account/reset?email=«lucia.ferrante%40poste.example»&token=«9mXk27QeUv4LpWz»", "EdgeEndTimestamp": "2023-03-03T05:30:07Z", "EdgeResponseBytes": 1204, "EdgeResponseStatus": 302, "EdgeStartTimestamp": "2023-03-03T05:30:06Z", "RayID": "⟦3a6050bcbe121b02⟧", "ZoneName": "⟦theburritobot.example⟧" }
+
+### mongodb-access.json
+# from: https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/receiver/mongodbatlasreceiver/testdata (license: Apache-2.0)
+[
+    {
+        "authResult": false,
+        "authSource": "admin",
+        "failureReason": "UserNotFound: User \"«pkowalczyk»@admin\" not found",
+        "groupId": "⟦5bc762b579358e3332046e6a⟧",
+        "hostname": "⟦shard-00-01.k7v2q.mongodb.net⟧",
+        "ipAddress": "«198.51.100.155»",
+        "logLine": "{\"t\":{\"$date\":\"2023-04-26T02:38:56.454+00:00\"},\"s\":\"I\",  \"c\":\"ACCESS\",   \"id\":20249,   \"ctx\":\"conn371\",\"msg\":\"Authentication failed\",\"attr\":{\"mechanism\":\"SCRAM-SHA-1\",\"speculative\":true,\"principalName\":\"«pkowalczyk»\",\"authenticationDatabase\":\"admin\",\"remote\":\"«198.51.100.155»:56444\",\"extraInfo\":{},\"error\":\"UserNotFound: User \\\"«pkowalczyk»@admin\\\" not found\"}}",
+        "timestamp": "Wed Apr 26 02:38:56 GMT 2023",
+        "username": "«pkowalczyk»"
+    }
+]
+
+### mongodb-audit.log
+# from: https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/receiver/mongodbatlasreceiver/testdata (license: Apache-2.0)
+{ "atype" : "authenticate", "ts" : { "$date" : "2022-09-16T01:38:20.034+0000" }, "local" : { "ip" : "127.0.0.1", "port" : 27017 }, "remote" : { "ip" : "127.0.0.1", "port" : 50722 }, "users" : [ { "user" : "⟦mms-automation⟧", "db" : "admin" } ], "roles" : [ { "role" : "clusterAdmin", "db" : "admin" }, { "role" : "dbAdminAnyDatabase", "db" : "admin" }, { "role" : "readWriteAnyDatabase", "db" : "admin" } ], "param" : { "user" : "⟦mms-automation⟧", "db" : "admin", "mechanism" : "SCRAM-SHA-1" }, "result" : 0 }
+{ "atype" : "authenticate", "ts" : { "$date" : "2022-09-16T02:37:38.714+0000" }, "local" : { "ip" : "«192.168.248.5»", "port" : 27017 }, "remote" : { "ip" : "«192.168.248.6»", "port" : 43714 }, "users" : [ { "user" : "«danilo.marchetti»", "db" : "admin" } ], "roles" : [ { "role" : "restore", "db" : "admin" } ], "param" : { "user" : "«danilo.marchetti»", "db" : "admin", "mechanism" : "SCRAM-SHA-256" }, "result" : 18 }
+
+### s3-access.log
+# from: https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/encoding/awslogsencodingextension (license: Apache-2.0)
+⟦79a59df900b949e55d96a1e698fbacedfd6e09d98eacf8f8d5218e7cd47ef2be⟧ invoices-archive [06/Feb/2019:00:00:38 +0000] «192.0.2.3» ⟦79a59df900b949e55d96a1e698fbacedfd6e09d98eacf8f8d5218e7cd47ef2be⟧ ⟦3E57427F33A59F07⟧ REST.GET.VERSIONING - "GET /invoices-archive?versioning HTTP/1.1" 200 - 113 - 7 - "-" "S3Console/0.4" - ⟦s9lzHYrFp76ZVxRcpX9+5cjAnEH2ROuNkd2BHfIa6UkFVdtjf5mKR3/eTPFvsiP/XV/VLi31234=⟧ SigV4 ECDHE-RSA-AES128-GCM-SHA256 AuthHeader ⟦invoices-archive.s3.us-west-1.amazonaws.com⟧ TLSV1.2 ⟦arn:aws:s3:us-west-1:731904485526:accesspoint/finance-ap⟧ Yes
+⟦79a59df900b949e55d96a1e698fbacedfd6e09d98eacf8f8d5218e7cd47ef2be⟧ invoices-archive [06/Feb/2019:00:01:12 +0000] «192.0.2.88» ⟦arn:aws:iam::731904485526:user/⟧«oyelaran» ⟦891CE47D2A4418B3⟧ REST.GET.OBJECT 2019/01/INV-Jan.pdf "GET /invoices-archive/2019/01/INV-Jan.pdf HTTP/1.1" 200 - 88112 88112 31 30 "-" "aws-cli/1.16.96 Python/3.7.2 Linux/4.15.0-1031-aws botocore/1.12.86" - ⟦9vKBE6vMhrNiWHZmb2L0mXOcqPGzQOI5XLnCtZNPxev+Hf+7tpT6sxDwDty4LHBUOZJG96N1234=⟧ SigV4 ECDHE-RSA-AES128-GCM-SHA256 AuthHeader ⟦invoices-archive.s3.us-west-1.amazonaws.com⟧ TLSV1.2 - -
+
+### alb.log
+# from: https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/encoding/awslogsencodingextension (license: Apache-2.0)
+https 2018-07-02T22:23:00.186641Z app/storefront-lb/⟦50dc6c495c0c9188⟧ «192.168.131.39»:2817 «10.0.0.1»:80 0.086 0.048 0.037 200 200 0 57 "GET ⟦https://www.fernhill.example:443/checkout⟧ HTTP/1.1" "curl/7.46.0" ECDHE-RSA-AES128-GCM-SHA256 TLSv1.2 ⟦arn:aws:elasticloadbalancing:us-east-2:731904485526:targetgroup/my-targets/73e2d6bc24d8a067⟧ "⟦Root=1-58337281-1d84f3d73c47ec4e58577259⟧" "⟦www.fernhill.example⟧" "⟦arn:aws:acm:us-east-2:731904485526:certificate/6c1a5e0f-2d3b-4c8e-9f10-7ab3de45c901⟧" 1 2018-07-02T22:22:48.364000Z "authenticate,forward" "-" "-" "«10.0.0.1»:80" "200" "-" "-" ⟦TID_1234abcd5678ef90⟧
+https 2018-07-02T22:23:01.002114Z app/storefront-lb/⟦50dc6c495c0c9188⟧ [«2001:db8:77::1c»]:443 [«2001:db8::1»]:80 0.086 0.048 0.037 502 - 0 57 "GET ⟦https://www.fernhill.example:443/⟧ HTTP/1.1" "curl/7.46.0" ECDHE-RSA-AES128-GCM-SHA256 TLSv1.2 ⟦arn:aws:elasticloadbalancing:us-east-2:731904485526:targetgroup/my-targets/73e2d6bc24d8a067⟧ "⟦Root=1-58337282-4b1ce2f13c47ec4e58577260⟧" "⟦www.fernhill.example⟧" "-" 1 2018-07-02T22:22:49.364000Z "forward" "-" "-" "-" "-" "-" "-" ⟦TID_5678ef901234abcd⟧
+
+### baseband.log
+# from: https://github.com/influxdata/telegraf/tree/master/plugins/inputs/intel_baseband/testdata (license: MIT)
+Thu May 18 08:45:15 2023:INFO:device_data command received
+Thu May 18 08:45:15 2023:INFO:Device Status:: 2 VFs
+Thu May 18 08:45:15 2023:INFO:-  VF 0 RTE_BBDEV_DEV_CONFIGURED
+Thu May 18 08:45:15 2023:INFO:5GUL counters: Code Blocks
+Thu May 18 08:45:15 2023:INFO:5GUL counters: Per Engine
+Thu May 18 08:45:15 2023:INFO:0 0 0 0 0 0 0 0
+Thu May 18 08:45:15 2023:INFO:5GDL counters: Data (Bytes)
+Thu May 18 08:45:15 2023:INFO:2699 0
+
+### iis-docker.jsonl
+# from: https://github.com/fluent/fluent-bit/tree/master/examples/windows (license: Apache-2.0)
+{"date":"2019-08-12T05:28:39.075296Z","log":"2019-08-12 05:28:29 «10.240.0.77» GET /bundles/MsAjaxJs v=c42ygB2U07n37m_Sfa8ZbLGVu4Rr2gsBo7MvUEnJeZ81 80 - «10.240.0.35» Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/76.0.3809.100+Safari/537.36 http://«198.51.100.148»/Contact 200 0 0 65"}
+{"date":"2019-08-12T05:28:39.075297Z","log":"2019-08-12 05:28:29 «10.240.0.77» GET /favicon.ico - 80 ⟦FERNHILL\⟧«sbergqvist» «10.240.0.4» Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/76.0.3809.100+Safari/537.36 http://«198.51.100.148»/Contact 200 0 0 28"}
+{"date":"2019-08-12T05:31:37.941523Z","log":"2019-08-12 05:30:57 «10.240.0.77» GET / - 80 - «10.240.0.4» - - 200 0 64 769"}
+
+### multiline-traces.log
+# from: https://github.com/fluent/fluent-bit/tree/master/documentation/examples (license: Apache-2.0)
+Dec 14 06:41:08 Exception in thread "main" java.lang.RuntimeException: Something has gone wrong, aborting!
+    at com.myproject.module.MyProject.badMethod(MyProject.java:22)
+    at com.myproject.module.MyProject.oneMoreMethod(MyProject.java:18)
+    at com.myproject.module.MyProject.main(MyProject.java:6)
+another line...
+panic: my panic
+
+goroutine 4 [running]:
+panic(0x45cb40, 0x47ad70)
+  /usr/local/go/src/runtime/panic.go:542 +0x46c fp=0xc42003f7b8 sp=0xc42003f710 pc=0x422f7c
+main.main.func1(0xc420024120)
+  foo.go:6 +0x39 fp=0xc42003f7d8 sp=0xc42003f7b8 pc=0x451339
+runtime.goexit()
+  /usr/local/go/src/runtime/asm_amd64.s:2337 +0x1 fp=0xc42003f7e0 sp=0xc42003f7d8 pc=0x44b4d1
+created by main.main
+  foo.go:5 +0x58
+
+### containerd-pod.log
+# from: https://github.com/open-telemetry/opentelemetry-collector-contrib (license: Apache-2.0)
+2021-02-16T09:21:15.518430714Z stdout F example: 10 Tue Feb 16 09:21:15 UTC 2021
+2021-02-16T09:21:16.519721603Z stdout F example: 11 Tue Feb 16 09:21:16 UTC 2021
+2021-02-16T09:21:18.522445945Z stdout F example: 13 (part of log) Tue Feb 16 09:21:18 UTC 2021
+2021-02-16T09:21:19.523759881Z stderr P example: 14 Tue Feb 16 09:21:19 UTC 2021
+
+### collector-config.yaml
+# from: https://github.com/observIQ/bindplane-otel-collector/tree/main/scripts/support (license: Apache-2.0)
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+exporters:
+  otlphttp:
+    endpoint: https://⟦shipper:⟧«coral-Lantern-58»⟦@ingest.fernhill.example⟧:4318/v1
+    headers:
+      Authorization: Bearer «q8Zt.LmP-4419_vRd»
+      X-Api-Key: «7hGf2kLq9sWe»
+  splunk_hec:
+    token: «8d1f6a02-3b7c-4e95-a1d8-52c60fe7b349»
+    PASSWORD: «OrchardGate»
+    Secret_Key: «TumbleWeed»
+    client_id: ⟦collector-eu⟧
+    api_key:
+  awss3:
+    access_key_id: «AKIAQ7ZLNX4RWT2MBV6D»
+  tls:
+    key_file: /etc/ssl/key.pem
+    passphrase: >-
+      «folded marigold»
+    after: kept
+  - name: keep
+2026-10-21T12:00:00Z info connecting with password=«Gr4nite!Hill»;token="«kx81-uqpz»" user=«bastian»
+⟦postgres://u:⟧«zilch77»⟦@db:5432/x⟧ and ⟦mysql://root:⟧«mangrove»⟦@h/db⟧
+authorization: Basic «YmFzdGlhbjpncmFuaXRl»
+
+### rails.log
+# from: https://github.com/logstash-plugins/logstash-patterns-core/tree/main/spec/patterns (license: Apache-2.0)
+Started GET "/puppet/postfix/notes?target_id=162&target_type=issue&last_fetched_at=1438695732" for 127.0.0.1 at 2015-08-05 07:40:22 +0200
+Processing by Projects::NotesController#index as JSON
+  Parameters: {"target_id"=>"162", "target_type"=>"issue", "last_fetched_at"=>"1438695732", "namespace_id"=>"puppet", "project_id"=>"postfix"}
+Completed 200 OK in 640ms (Views: 1.7ms | ActiveRecord: 91.0ms)
+Started POST "/users/sign_in" for «203.0.113.61» at 2015-08-05 07:41:03 +0200
+Processing by SessionsController#create as HTML
+  Parameters: {"utf8"=>"✓", "authenticity_token"=>"«u3QyV8nKp0sLw6TzXc1RbHd9EfGm2JaYo5iN7PqWkSs=»", "user"=>{"login"=>"«mhorvath»", "password"=>"[FILTERED]", "remember_me"=>"0"}}
+Completed 401 Unauthorized in 88ms
+
+### exim.log
+# from: https://github.com/logstash-plugins/logstash-patterns-core/tree/main/spec/patterns (license: Apache-2.0)
+2014-08-10 11:18:35 [28107] ⟦1gsu1C-003dCu-Hb⟧ <= «aroha.tamihana@kauri.example» H=(⟦[127.0.0.1]⟧) [«198.51.100.27»]:51230 P=esmtpa A=dovecot_plain:«aroha.tamihana@kauri.example» S=4315 M8S=0 id=⟦d2b648f00f1a1b0813c483d552778dc6@kauri.example⟧ T="«Aroha»'s test results" for «ward3@northclinic.example»
+2020-02-11 17:09:47 ⟦1j1Z2g-00Faoy-Uh⟧ ** «vgreco@kauri.example» R=virtual_aliases: No such person at this address.
+2014-08-10 11:18:40 [28107] ⟦1gsu1C-003dCu-Hb⟧ Completed
+
+### tomcat-juli.log
+# from: https://github.com/logstash-plugins/logstash-patterns-core/tree/main/spec/patterns (license: Apache-2.0)
+Jul 30, 2020 3:00:21 PM org.apache.coyote.http11.Http11Protocol init
+INFO: Initializing Coyote HTTP/1.1 on http-8080
+31-Jul-2020 16:40:38.451 INFO [localhost-startStop-1] org.apache.catalina.startup.HostConfig.deployDirectory Deployment of web application directory [/opt/temp/apache-tomcat-8.5.57/webapps/ROOT] has finished in [40] ms
+Dec 30, 2020 11:30:40 AM org.apache.struts.util.PropertyMessageResources <init>
+INFO: Initializing, config='org.apache.struts.util.LocalStrings', returnNull=true
+2020-12-30 11:30:40 StandardManager[/admin]: Seeding random number generator class java.security.SecureRandom
+2020-12-30 11:28:14 StandardContext[/jsp-examples]ContextListener: contextDestroyed()
+Jul 31, 2020 4:40:20 PM org.apache.catalina.core.ApplicationContext log
+INFO: ContextListener: attributeAdded('StockTicker', 'async.Stockticker@42dd551d')
+
+### cisco-asa.log
+# from: https://github.com/logstash-plugins/logstash-patterns-core/tree/main/spec/patterns (license: Apache-2.0)
+<191>Aug  1 14:01:20 ⟦hq-asa1⟧: %ASA-6-302013: Built outbound TCP connection 906569140 for out-v1101:«10.125.126.86»/2010 («10.125.126.86»/2010) to ent-v1124:«100.100.100.111»/51444 («10.125.1.11»/37785)
+%ASA-6-302013: Built outbound TCP connection 11757 for outside:«100.66.205.104»/80 («100.66.205.104»/80)(«ines.carvalho») to inside:«172.31.98.44»/1772 («172.31.98.44»/1772)
+%ASA-4-419001: Dropping TCP packet from outside:«203.0.113.155»/80 to inside:«192.168.10.11»/49043, reason: MSS exceeded, MSS 1380, data 1460
+%ASA-6-602303: IPSEC: An outbound LAN-to-LAN SA (SPI= 0xF81283) between «203.0.113.178» and «192.168.2.2» (user= «ykaplan») has been created.
+%ASA-1-104001: (Secondary) Switching to ACTIVE - Service card in other unit has failed
+
+### iptables.log
+# from: https://github.com/logstash-plugins/logstash-patterns-core/tree/main/spec/patterns (license: Apache-2.0)
+Mar  8 20:16:44 ⟦black⟧ kernel: [20474.050964] SFW2-INext-ACC-TCP IN=eth0 OUT= MAC=⟦28:45:a7:f3:18:00:00:22:15:67:6a:25:08:00⟧ SRC=«192.168.0.101» DST=«192.168.0.100» LEN=60 TOS=0x00 PREC=0x00 TTL=64 ID=6429 DF PROTO=TCP SPT=59282 DPT=631 WINDOW=14600 RES=0x00 SYN URGP=0 OPT (020405B40402080A00825F5D0000000001030307)
+Dec 17 08:05:30 RT_FLOW: RT_FLOW_SESSION_CLOSE: session closed TCP FIN: «10.10.10.2»/53836->«10.10.10.1»/22 junos-ssh
+
+### haproxy.log
+# from: https://github.com/logstash-plugins/logstash-patterns-core/tree/main/spec/patterns (license: Apache-2.0)
+2015-08-26T02:09:48+02:00 localhost haproxy[14389]: «203.0.113.38»:39527 [03/Nov/2015:06:25:25.105] services~ def/api 4599/0/0/428/5027 304 320 - - ---- 1/1/0/1/0 0/0 "GET /component---src-pages-index-js-4b15624544f97cf0bb8f.js HTTP/1.1"
+Dec  9 13:01:26 localhost haproxy[28029]: 127.0.0.1:39759 [09/Dec/2013:12:59:46.633] loadbalancer default/instance8 0/51536/1/48082/99627 200 83285 - - ---- 87/87/87/1/0 0/67 {«203.0.113.74»} "GET /path/to/image HTTP/1.1"
+Jul 18 17:05:30 localhost haproxy[8247]: «198.51.100.7»:51940 [18/Jul/2011:17:05:24.339] http_proxy_ads http_proxy_ads/<NOSRV> -1/-1/-1/-1/6001 408 212 - - cR-- 100/89/0/0/0 0/0 "<BADREQ>"
+
+### nagios.log
+# from: https://github.com/logstash-plugins/logstash-patterns-core/tree/main/spec/patterns (license: Apache-2.0)
+[1427925600] CURRENT HOST STATE: ⟦nagioshost⟧;UP;HARD;1;PING OK - Packet loss = 0%, RTA = 2.24 ms
+[1427956600] CURRENT SERVICE STATE: ⟦prod-virtual-ESz06⟧;check_vmfs_prod-PvDC2;CRITICAL;HARD;3;CRITICAL - /vmfs/volumes/prod-vsRoot - total: 8191.75 Gb - used: 7859.84 Gb (95%)- free: 331.90 Gb (5%)
+[1427925689] SERVICE ALERT: varnish;Varnish Backend Connections;CRITICAL;SOFT;1;Current value: 154.0, warn threshold: 10.0, crit threshold: 20.0
+
+### nagios-notify.log
+# from: https://github.com/logstash-plugins/logstash-patterns-core/tree/main/spec/patterns (license: Apache-2.0)
+[1429878690] HOST NOTIFICATION: «pjansson»;⟦db-east-3⟧;DOWN;host-notify-by-sms;CRITICAL - Socket timeout after 10 seconds
+[1429878725] EXTERNAL COMMAND: ACKNOWLEDGE_HOST_PROBLEM;⟦db-east-3⟧;1;1;0;«pjansson»;on it, call «Petra» on «0702-555 18 40» if it pages again
+
+### redis-monitor.log
+# from: https://github.com/logstash-plugins/logstash-patterns-core/tree/main/spec/patterns (license: Apache-2.0)
+[4018] 14 Nov 07:01:22.119 * Background saving terminated with success
+1470637867.953466 [0 «10.7.1.1»:52500] "info"
+1339518083.107412 [0 127.0.0.1:60866] "keys" "*"
+1470637925.186681 [0 127.0.0.1:39404] "setex" "session:«f3a9c27be0514d6e»" "3600" "{\"uid\":\"«saoirse.byrne@lough.example»\",\"theme\":\"dark\"}"
+1470637931.004417 [0 127.0.0.1:39404] "auth" "«pelican-9921»"
+
+### squid.log
+# from: https://github.com/logstash-plugins/logstash-patterns-core/tree/main/spec/patterns (license: Apache-2.0)
+1525344856.899  16867 «10.170.72.111» TCP_TUNNEL/200 6256 CONNECT ⟦logs.ap-southeast-2.amazonaws.com⟧:443 - HIER_DIRECT/«198.51.100.134» -
+1525334330.556      3 «10.65.1.1» TCP_REFRESH_MISS/200 2014 GET ⟦http://www.fernhill.example/handbook.txt⟧ «lwandle.dube» DIRECT/⟦www.fernhill.example⟧ text/plain
+
+### azure-signin.json
+# from: https://github.com/splunk/attack_data (license: Apache-2.0)
+{"time": "2023-01-23T21:29:14.1490728Z", "resourceId": "/tenants/⟦fc69e276-e9e8-4af9-9002-1e410d77244e⟧/providers/Microsoft.aadiam", "operationName": "Sign-in activity", "operationVersion": "1.0", "category": "SignInLogs", "tenantId": "⟦fc69e276-e9e8-4af9-9002-1e410d77244e⟧", "resultType": "50126", "resultSignature": "None", "resultDescription": "Invalid username or password or Invalid on-premise username or password.", "durationMs": 0, "callerIpAddress": "«203.0.113.10»", "correlationId": "⟦1634ad3a-1f98-4964-add5-92fc58621944⟧", "identity": "«Oksana Hrytsenko»", "Level": 4, "location": "US", "properties": {"id": "⟦13148568-d61e-45eb-b38b-1fa63c106d00⟧", "userDisplayName": "«Oksana Hrytsenko»", "userPrincipalName": "«ohrytsenko@fernhill.example»", "userId": "⟦40b61050-e814-4ae5-8ffe-66b6f0c53998⟧", "appId": "⟦1b730954-1685-4b74-9bfd-dac224a7b894⟧", "appDisplayName": "Azure Active Directory PowerShell", "ipAddress": "«203.0.113.10»", "status": {"errorCode": 50126, "failureReason": "Invalid username or password or Invalid on-premise username or password."}, "clientAppUsed": "Mobile Apps and Desktop clients", "userAgent": "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.14393.5127", "deviceDetail": {"deviceId": "", "operatingSystem": "Windows 10"}, "location": {"city": "⟦Boardman⟧", "state": "⟦Oregon⟧", "countryOrRegion": "US", "geoCoordinates": {"latitude": ⟦45.83599853515625⟧, "longitude": ⟦-119.6989974975586⟧}}}}
+
+### azure-activity.json
+# from: https://github.com/splunk/attack_data (license: Apache-2.0)
+{"claims": {"aio": "«AWQAm/8TAAAA3iMcbqqPPdXPATT7oalIKsh6wEFsyQ+zUVCshaLu77xsLlt067TtI11gy5hAx+z905hrX1VB»", "http://schemas.microsoft.com/claims/authnmethodsreferences": "pwd,mfa", "appid": "⟦c44b4083-3bb0-49c1-b47d-974e53cbdf3c⟧", "appidacr": "2", "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress": "«k.nwosu@fernhill.example»", "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname": "«Nwosu»", "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname": "«Kelechi»", "groups": "⟦ecb1fc87-1938-45ff-aaf3-661cee183b11⟧", "ipaddr": "«198.51.100.41»", "name": "«Kelechi Nwosu»", "puid": "⟦1003200203ECE231⟧", "http://schemas.microsoft.com/identity/claims/scope": "user_impersonation", "ver": "1.0"}, "eventName": {"value": "BeginRequest", "localizedValue": "Begin request"}, "eventSource": {"value": "Administrative", "localizedValue": "Administrative"}, "httpRequest": {"clientRequestId": "⟦0431e78f-3593-4c9a-9906-bf719e2ba020⟧", "clientIpAddress": "«198.51.100.41»", "method": "PUT"}}
+
+### workspace-login.json
+# from: https://github.com/splunk/attack_data (license: Apache-2.0)
+{"kind": "admin#reports#activity", "id": {"time": "2022-10-13T20:57:35.833Z", "uniqueQualifier": "⟦437744618349⟧", "applicationName": "login", "customerId": "⟦C046r85ir⟧"}, "etag": "⟦\"JCPRxFaiNR1s5TJ6ecIH8OpGdY4efiOYXbIB65itOzY/OgAbD-Tz8hSD1vUJWw7NLiJ5SF4\"⟧", "actor": {"email": "«bruna.teixeira@fernhill.example»", "profileId": "⟦112184723778873345717⟧"}, "ipAddress": "«203.0.113.123»", "event": {"type": "login", "name": "login_success", "parameters": [{"name": "login_type", "value": "google_password"}, {"name": "login_challenge_method", "multiValue": ["password", "password"]}, {"name": "is_suspicious", "boolValue": false}]}}
+
+### windows-logon.log
+# from: https://github.com/splunk/attack_data (license: Apache-2.0)
+04/26/2022 11:04:46 AM
+LogName=Security
+EventCode=4624
+EventType=0
+ComputerName=⟦win-dc-54.fernhill.local⟧
+SourceName=Microsoft Windows security auditing.
+Type=Information
+RecordNumber=327449
+Keywords=Audit Success
+Message=An account was successfully logged on.
+
+Subject:
+	Security ID:		NULL SID
+	Account Name:		-
+	Account Domain:		-
+	Logon ID:		0x0
+
+Logon Information:
+	Logon Type:		3
+	Restricted Admin Mode:	-
+	Elevated Token:		Yes
+
+New Logon:
+	Security ID:		⟦FERNHILL\⟧«gwen.pritchard»
+	Account Name:		«gwen.pritchard»
+	Account Domain:		⟦FERNHILL.LOCAL⟧
+	Logon ID:		0x293873
+	Logon GUID:		⟦{52511141-247C-C05F-EA0B-18FD4B5373EF}⟧
+
+Network Information:
+	Workstation Name:	⟦DESK-7741⟧
+	Source Network Address:	«10.61.4.23»
+	Source Port:		58185
+
+Detailed Authentication Information:
+	Logon Process:		Kerberos
+	Authentication Package:	Kerberos
+	Key Length:		0
+
+### windows-logoff.xml
+# from: https://github.com/splunk/attack_data (license: Apache-2.0)
+<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4634</EventID><Version>0</Version><Level>0</Level><Task>12545</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-04-24T10:36:59.1734273Z'/><EventRecordID>329087</EventRecordID><Correlation/><Execution ProcessID='624' ThreadID='4584'/><Channel>Security</Channel><Computer>⟦FILESRV02.fernhill.local⟧</Computer><Security/></System><EventData><Data Name='TargetUserSid'>⟦FERNHILL\⟧«tvandijk»</Data><Data Name='TargetUserName'>«tvandijk»</Data><Data Name='TargetDomainName'>⟦FERNHILL⟧</Data><Data Name='TargetLogonId'>0x4c5437</Data><Data Name='LogonType'>3</Data></EventData></Event>
+
+### osquery.json
+# from: https://github.com/splunk/attack_data (license: Apache-2.0)
+{"name":"es_process_events","hostIdentifier":"⟦MacBookPro⟧","calendarTime":"Fri Feb 13 15:11:10 2026 UTC","unixTime":1770995470,"epoch":0,"counter":173,"numerics":false,"columns":{"cdhash":"⟦10da91cda876eec88765bc8c9abb6366983c5815⟧","child_pid":"","cmdline":"split -b 1k - /tmp/exfil_chunk_ ","cmdline_count":"5","cwd":"/Users/«siobhan»","egid":"0","env":"SHELL=/bin/sh TERM=xterm-256color USER=⟦root⟧ SUDO_USER=«siobhan» SUDO_UID=501 SSH_AUTH_SOCK=/private/tmp/com.apple.launchd.614sLX07yb/Listeners MAIL=/var/mail/root PATH=/Users/«siobhan»/.local/bin:/usr/local/bin:/usr/bin:/bin LANG=en_US.UTF-8 SHLVL=1 HOME=/var/root","env_count":"22","event_type":"exec","path":"/usr/bin/split","pid":"42832","platform_binary":"1","signing_id":"com.apple.split","uid":"0","username":"⟦root⟧","version":"8"},"action":"added"}
+
+### splunkd.log
+# from: https://github.com/splunk/attack_data (license: Apache-2.0)
+05-26-2022 16:13:18.457 +0000 INFO  PackageDownloadRestHandler [4578 TcpChannelThread] - peer=«10.224.106.81»:60168 Download started and completed for path=/opt/splunk/var/run/tmp/lab_uf/lab_disable_management_port-1653581539.bundle.gz serverclass=lab_uf app=lab_disable_management_port
+05-26-2022 16:12:38.351 +0000 INFO  PackageDownloadRestHandler [4604 TcpChannelThread] - peer=«10.224.4.68»:52720 Download started and completed for path=/opt/splunk/var/run/tmp/lab_uf/lab_outputs-1653581539.bundle.gz serverclass=lab_uf app=lab_outputs
+
+### http-stream.json
+# from: https://github.com/splunk/attack_data (license: Apache-2.0)
+{"endtime":"2021-04-21T07:42:18.018796Z","timestamp":"2021-04-21T07:42:18.017828Z","bytes":1889,"bytes_in":733,"bytes_out":1156,"cookie":"⟦session_id_8000=⟧«81beacd6cc82670cf51f101406b6f2e6dc00c023»; ⟦splunkweb_csrf_token_8000=⟧«13513429838815417873»; ⟦splunkd_8000=⟧«pY0foAhtZWUs9YPWqnGPmDyz0WythxAwmTZlbCc2IKNaigTn4Vw9»","dest_ip":"«10.0.1.12»","dest_mac":"⟦02:4F:B9:16:9D:6A⟧","dest_port":8000,"http_comment":"HTTP/1.1 200 OK","http_content_length":268,"http_content_type":"application/json; charset=UTF-8","http_method":"GET","protocol_stack":"ip:tcp:http","request":"GET /en-GB/splunkd/__raw/services/messages?output_mode=json&sort_key=timeCreated_epochSecs&sort_dir=desc&count=1000&_=1618990005086 HTTP/1.1","server":"Splunkd","site":"«198.51.100.146»:8000","src_ip":"«203.0.113.64»","src_mac":"⟦02:AC:9D:85:B5:68⟧","src_port":49964,"status":200,"time_taken":297,"transport":"tcp"}
+
+### auditd.log
+# from: https://github.com/splunk/attack_data (license: Apache-2.0)
+type=EXECVE msg=audit(1723212899.390:131283): argc=2 a0="touch" a1="./.hide_this_data.txt"
+type=EXECVE msg=audit(1723212899.366:131264): argc=3 a0="sudo" a1="touch" a2="./.hide_this_data.txt"
+type=EXECVE msg=audit(1723212931.020:131301): argc=5 a0="mysql" a1="-u" a2="«fgalvez»" a3="-p«Quebec-Tulip-3»" a4="payroll"
+
+### crowdstrike.json
+# from: https://github.com/splunk/attack_data (license: Apache-2.0)
+{"event_simpleName":"FileDeleteInfo","ContextTimeStamp":"1658918559.957","ConfigStateHash":"1172426367","ContextProcessId":"332855234","aip":"«198.51.100.242»","ConfigBuild":"1007.3.0015406.1","event_platform":"Win","TreeId":"21164578","name":"FileDeleteInfoV1","id":"⟦d70481ef-0d98-11ed-acf0-06aeb8794401⟧","EffectiveTransmissionClass":"2","aid":"⟦f0778584e83c4efc9cf026bc1e7f0489⟧","timestamp":"1658918561194","cid":"⟦124cb22314bf4f519be84bce582e7a6b⟧","TargetFileName":"\\Device\\HarddiskVolume1\\Users\\«h.lindqvist»\\Downloads\\setup.exe"}
+
+### klog.log
+# from: https://github.com/kubernetes/website/blob/main/content/en/docs/concepts/cluster-administration/system-logs.md (license: CC-BY-4.0)
+I1025 00:15:15.525108       1 httplog.go:79] GET /api/v1/namespaces/kube-system/pods/metrics-server-v0.3.1-57c75779f-9p8wg: (1.512ms) 200 [pod_nanny/v0.0.0 (linux/amd64) kubernetes/$Format «10.56.1.19»:51756]
+I1025 00:15:15.525108       1 controller_utils.go:116] "Pod status updated" pod="kube-system/kubedns" status="ready"
+I0222 15:13:31.645988  197901 example.go:54] "runtime" logger="example.myname" foo="bar" duration="1m0s"
+{"ts": 1580306777.04728, "v": 4, "msg": "Pod status updated", "pod":{"name": "nginx-1", "namespace": "default"}, "status": "ready"}
+
+### kubectl-get.txt
+# from: https://github.com/kubernetes/website/blob/main/content/en/docs/tasks/debug/debug-application/debug-running-pod.md (license: CC-BY-4.0)
+$ kubectl get pods
+NAME                                READY   STATUS    RESTARTS   AGE
+nginx-deployment-67d4bdd6f5-cx2nz   1/1     Running   0          13s
+nginx-deployment-1370807587-fz9sd   0/1     Pending   0          1m
+$ kubectl get nodes
+NAME                     STATUS       ROLES     AGE     VERSION
+kube-worker-1            NotReady     <none>    1h      v1.23.3
+kubernetes-node-bols     Ready        <none>    1h      v1.23.3
+$ kubectl get secrets
+NAME              TYPE       DATA      AGE
+db-user-pass      Opaque     2         51s
+fit failure on node (kubernetes-node-6ta5): Node didn't have enough resource: CPU, requested: 1000, used: 1420, capacity: 2000
+
+### kubectl-describe.txt
+# from: https://github.com/kubernetes/website/blob/main/content/en/docs/tasks/debug/debug-application/debug-running-pod.md (license: CC-BY-4.0)
+Name:         nginx-deployment-67d4bdd6f5-w6kd7
+Namespace:    default
+Priority:     0
+Node:         kube-worker-1/«192.168.0.113»
+Start Time:   Thu, 17 Feb 2022 16:51:01 -0500
+Labels:       app=nginx
+              pod-template-hash=67d4bdd6f5
+Annotations:  <none>
+Status:       Running
+IP:           «10.88.0.3»
+Controlled By:  ReplicaSet/nginx-deployment-67d4bdd6f5
+Containers:
+  nginx:
+    Container ID:   containerd://⟦5403af59a2b46ee5a23fb0ae4b1e077f7ca5c5fb7af16e1ab21c00e0e616462a⟧
+    Image:          nginx
+    Image ID:       docker.io/library/nginx@sha256:⟦2834dc507516af02784808c5f48b7cbe38b8ed5d0f4837f16e78d00deb7e7767⟧
+    Port:           80/TCP
+    State:          Running
+      Started:      Thu, 17 Feb 2022 16:51:05 -0500
+    Limits:
+      cpu:     500m
+      memory:  128Mi
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-bgsgp (ro)
+QoS Class:                   Guaranteed
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+Events:
+  Type    Reason     Age   From               Message
+  ----    ------     ----  ----               -------
+  Normal  Scheduled  34s   default-scheduler  Successfully assigned default/nginx-deployment-67d4bdd6f5-w6kd7 to kube-worker-1
+  Normal  Pulled     30s   kubelet            Successfully pulled image "nginx" in 1.146417389s
+
+### kubectl-secret.txt
+# from: https://github.com/kubernetes/website/blob/main/content/en/docs/tasks/configmap-secret/managing-secret-using-kubectl.md (license: CC-BY-4.0)
+$ kubectl create secret generic db-user-pass --from-literal=username=⟦dbadmin⟧ --from-literal=password='«Vn!7\*q$xTmb=»'
+secret/db-user-pass created
+$ kubectl get secret db-user-pass -o jsonpath='{.data}'
+{ "password": "«Vm4hN1wqcSR4VG1iPQ==»", "username": "⟦ZGJhZG1pbg==⟧" }
+$ kubectl describe secret db-user-pass
+Type:            Opaque
+Data
+====
+password:    12 bytes
+username:    7 bytes
+
+### secret-edit.yaml
+# from: https://github.com/kubernetes/website/blob/main/content/en/docs/tasks/configmap-secret/managing-secret-using-kubectl.md (license: CC-BY-4.0)
+# Please edit the object below. Lines beginning with a '#' will be ignored,
+# and an empty file will abort the edit.
+#
+apiVersion: v1
+data:
+  password: «U2FmZkZsb3dlcjQy»
+  username: ⟦ZGJhZG1pbg==⟧
+kind: Secret
+metadata:
+  creationTimestamp: "2022-06-28T17:44:13Z"
+  name: db-user-pass
+  namespace: default
+  resourceVersion: "12708504"
+  uid: ⟦91becd59-78fa-4c85-823f-6d44436242ac⟧
+type: Opaque
+
+### tomcat-users.xml
+# from: https://github.com/apache/tomcat/blob/main/conf/tomcat-users.xml (license: Apache-2.0)
+<tomcat-users version="1.0">
+<!--
+  Built-in Tomcat manager roles:
+    - manager-gui    - allows access to the HTML GUI and the status pages
+    - manager-script - allows access to the HTTP API and the status pages
+-->
+  <role rolename="tomcat"/>
+  <user username="⟦deploybot⟧" password="«harbour9Kite»" roles="manager-script"/>
+  <user username="«ewa.zielinska»" password="«Zielinska#88»" roles="standard,manager-gui"/>
+</tomcat-users>
+
+### tomcat-context.xml
+# from: https://github.com/apache/tomcat/blob/main/webapps/docs/manager-howto.xml (license: Apache-2.0)
+<Context privileged="true" antiResourceLocking="false" docBase="${catalina.home}/webapps/manager">
+  <CookieProcessor className="org.apache.tomcat.util.http.Rfc6265CookieProcessor" sameSiteCookies="strict" />
+  <Valve className="org.apache.catalina.valves.RemoteCIDRValve" allow="127.0.0.0/8,::1/128" />
+  <Manager sessionAttributeValueClassNameFilter="java\.lang\.(?:Boolean|Integer|Long|Number|String)|org\.apache\.catalina\.filters\.CsrfPreventionFilter\$LruCache(?:\$1)?|java\.util\.(?:Linked)?HashMap"/>
+</Context>
+OK - Deployed application at context path [/foo]
+FAIL - Application already exists at path [/foo]
+
+### b2b-customers.impex
+# from: https://github.com/SAP-samples/cloud-commerce-sample-setup (license: Apache-2.0)
+INSERT_UPDATE B2BCustomer;description;uid[unique=true];customerID;originalUid;email;name;title(code);groups(uid);sessionCurrency(isocode)[default='USD'];loginDisabled[default=true]
+                         ;Powertools Standalone Customer 1;«marit.solberg@fjordtool.example»⟦|powertools-spa-standalone⟧;«4ec07c4d-3e32-4151-82b0-bd4b66641821»;«marit.solberg@fjordtool.example»;«marit.solberg@fjordtool.example»;«Marit Solberg»;mr;Custom Retail, b2bcustomergroup,standardPermissions;;
+UPDATE B2BCustomer;uid[unique=true];approvers(uid);
+                  ;«marit.solberg@fjordtool.example»⟦|powertools-spa-standalone⟧;«teo.vasquez@fjordtool.example»⟦|powertools-spa-standalone⟧;
+INSERT_UPDATE SiteEmployeeGroup;uid[unique=true];visibleSite(uid);groups(uid)
+                               ;powertools-spa-standalone-group;powertools-spa-standalone;multisitegroup;
+
+### reviews.impex
+# from: https://github.com/SAP-samples/cloud-commerce-sample-setup (license: Apache-2.0)
+$catalog-Online=Online
+$product-catalog=apparelProductCatalog
+$productCV=catalogVersion(CatalogVersion.catalog(Catalog.id[default=$product-catalog]),CatalogVersion.version[default=$catalog-Online])[default=$product-catalog:$catalog-Online]
+INSERT_UPDATE Customer;groups(uid);uid[unique=true];name;customerId
+;"customergroup";"«ilse.vermeulen@polder.example»";"«Ilse Vermeulen»";;
+;"customergroup";"«rahim@polder.example»";"«Rahim Sadeghi»";;
+
+### commerce-local.properties
+# from: https://github.com/SAP-samples/cloud-commerce-sample-setup (license: Apache-2.0)
+# all properties in this file have higher priority and will overwrite the platform/project.properties settings.
+initialpassword.admin=«heron-Cliff-20»
+azure.hotfolder.storage.container.hotfolder=master/hotfolder
+azure.hotfolder.storage.account.connection-string=UseDevelopmentStorage=true
+csrf.allowed.url.patterns=/[^/]+(/[^?]*)+(sop/response)$,/[^/]+(/[^?]*)+(merchant_callback)$,/(events)$
+acceleratorservices.payment.sopmock.enabled=true
+authserver.oauthclientdetails.loginpageuri.allowed.hosts=⟦https://spartacusstore.fltest4-p1-public.model-t.myhybris.cloud⟧
+
+### order-process.impex
+# from: https://github.com/SAP-samples/cloud-commerce-sample-setup (license: Apache-2.0)
+INSERT_UPDATE DynamicProcessDefinition; code[unique = true]; active[unique = true]; content
+                                      ; opf-order-process  ; true                 ; "<process xmlns='http://www.hybris.de/xsd/processdefinition' start='opfCheckAuthorization'
+name='opf-order-process' processClass='de.hybris.platform.orderprocessing.model.OrderProcessModel'>
+<action id='opfCheckAuthorization' bean='opfCheckAuthorizationAction'>
+    <transition name='OK' to='checkOrder'/>
+    <transition name='WAIT' to='waitForAuthorizationTransactionUpdate'/>
+</action>

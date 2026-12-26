@@ -70,6 +70,11 @@ const PHRASE_RULES: Phrase[] = [
   { gate: /\/u:|\/user:/i, re: /(?<=[ ])\/u(?:ser)?:["']?([^\s"']{2,64})/gi, label: 'USER', reason: 'User in a Windows command detected' },
   { gate: /\/p:/i, re: /(?<=[ ])\/p(?:ass)?:["']?([^\s"']{3,64})/gi, label: 'PASSWORD', reason: 'Password in a Windows command detected', category: 'credential' },
   { gate: /net use/i, re: /\bnet use (?:[a-z*]:?[ ])?\\{2,4}[^\s]{3,120}[ ]([^\s/][^\s]{2,64})(?=[ ]|$)/gim, label: 'PASSWORD', reason: 'Password in a Windows command detected', category: 'credential' },
+  { gate: /UserName"=/i, re: /"(?:Default|Alt\w{0,12})UserName"="([^"\r\n]{2,64})(?=")/gi, label: 'USER', reason: 'User in a Windows registry export detected', accept: isLogin },
+  { gate: /[?&](?:amp;)?(?:uid|user|customer|member|account)/i, re: /[?&](?:amp;)?(?:uid|(?:user|customer|member|account)_?id)=(\d{3,20})(?=$|[&#\s"'<>])/gim, label: 'USER', reason: 'User ID in a link detected' },
+  { gate: /kimlik/i, re: /\bkimlik[ ]?(?:no|numarası|numarasi)?[ ]?[:=]?[ ]?(\d{11})(?!\d)/giu, label: 'NATIONAL_ID', reason: 'Turkish national ID detected' },
+  { gate: /地址|住址|住所/, re: /(?:地址|住址|住所)[ ]?[:：=]?[ ]?([^\s，,。；;:："'<>{}]{2,40}[路街道巷号號楼樓室区區市県町丁目番地][^\s，,。；;:："'<>{}]{0,20})/gu, label: 'ADDRESS', reason: 'Address after its label detected' },
+  { gate: /HOLDER/i, re: /\b(?:CARD[ _-]?)?HOLDER[ ]?[:=]?[ ]?([A-Z]{2,26}\/[A-Z]{2,26}(?:[ ][A-Z]\b)?)/g, label: 'NAME', reason: 'Cardholder name detected' },
   // Calendars and contacts
   { gate: /;CN=/i, re: /(?<!&(?:quot|amp|lt|gt|apos|#\d\d));CN=(?:"([^"\r\n]{2,80})(?=")|([^";:,\r\n]{2,80})(?=[;:,]))/gi, label: 'NAME', reason: 'Name in a calendar event detected' },
   { whole: true, gate: /VCARD/i, re: /^(?:N|FN|NICKNAME)(?:;[^:\r\n]{1,60})?:([^\r\n]{2,120})/gim, label: 'NAME', reason: 'Name in a contact card detected' },
