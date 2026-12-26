@@ -13,8 +13,14 @@ const { values, positionals } = parseArgs({
   options: {
     details: { type: 'boolean' }, candidates: { type: 'boolean' },
     synthetic: { type: 'boolean' }, stress: { type: 'boolean' }, json: { type: 'boolean' },
+    /** Allows the locked test. Use it once, in step 6 of ml/PLAN.md. */
+    final: { type: 'boolean' },
   },
 });
+
+if (!values.final && positionals.some((name) => name.includes('locked-test'))) {
+  throw new Error('locked-test.txt is only for the final choice in ml/PLAN.md. Add --final to score it.');
+}
 
 const reports: object[] = [];
 

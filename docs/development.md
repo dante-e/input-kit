@@ -83,7 +83,7 @@ Each set below was scored once with the retrained model. Both columns use the cu
 
 The current model masks 19 values that the previous model missed. It misses 12 that the previous model masked. Seven of the 19 come from one address import file. The 12 include a MySQL password in a Linux audit record, an all-digit key, and several usernames. The gain in masked values is small. The drop in masked harmless text is the clearer result.
 
-These locked sets have now been used to choose a model. Collect new logs for the next final check.
+These locked sets have now been used to choose a model. [locked-test.txt](../ml/data/locked-test.txt) replaces them, with 178 products that no other file has. Score it only once, for the next final choice: `npm run ml:eval -- locked-test.txt --final`. A unit test checks that the file has not changed. Mark new examples with the rules in [MARKING.md](../ml/MARKING.md).
 
 Three more files hold training and tuning data. [logs-train.txt](../ml/data/logs-train.txt) has real log lines from openly licensed projects, with invented values. [log-templates.ts](../ml/log-templates.ts) writes everyday logs from templates. [logs-dev.txt](../ml/data/logs-dev.txt) has lines from other files of the same projects: compare versions on it, and never train on it. [gaps-dev.txt](../ml/data/gaps-dev.txt) has invented examples of values that earlier models missed. Use it in the same way.
 
