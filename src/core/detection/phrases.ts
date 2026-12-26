@@ -62,6 +62,7 @@ const PHRASE_RULES: Phrase[] = [
   { gate: /sudo/, re: new RegExp(`\\bsudo(?:\\[\\d+\\])?:[ ]{1,8}(${LOGIN})(?=[ ]:[ ])`, 'gu'), label: 'USER', reason: 'User who ran sudo detected', accept: isLogin },
   { gate: /[sd]user=/, re: new RegExp(`(?<![\\p{L}])[sd]user=(${FULL_NAME}|${LOGIN})(?=$|[ \\r\\n|])`, 'gmu'), label: 'USER', reason: 'User in a security event detected', accept: isLogin },
   { gate: /from .{1,64}@/i, re: new RegExp(`\\b(?:AS|TGS)-REQ(?:[ ]from)?[ ](${LOGIN})`, 'gu'), label: 'USER', reason: 'Kerberos user detected', accept: isLogin },
+  { gate: /password changed for |\) for user /, re: new RegExp(`(?:\\bpassword changed for|\\bpam_\\w+\\([^()\\r\\n]{1,60}\\): [^\\r\\n]{1,60}? for user)[ ](${LOGIN})(?![\\p{L}\\d])`, 'gu'), label: 'USER', reason: 'User in a login message detected', accept: (v) => isLogin(v) && !isCommonWord(v) },
   { gate: /PSCredential/, re: /PSCredential\s?\(?\s?(?:-ArgumentList\s)?\(?["']([^"'\r\n$]{2,80})(?=["'])/g, label: 'USER', reason: 'User of a PowerShell credential detected' },
   { gate: /ConvertTo-SecureString/i, re: /ConvertTo-SecureString\s+(?:-String\s+)?["']([^"'\r\n$]{3,120})(?=["'])/gi, label: 'PASSWORD', reason: 'PowerShell password detected', category: 'credential' },
   { gate: /ssh-|ecdsa-/, re: /\b(?:ssh-(?:ed25519|rsa|dss)|ecdsa-sha2-nistp\d{3})[ ]([A-Za-z0-9+/]{60,800}={0,2}(?:[ ][\w.+-]{1,40}@[\w.-]{1,60})?)/g, label: 'PUBLIC_KEY', reason: 'SSH public key detected' },

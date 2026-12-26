@@ -438,7 +438,7 @@ const OTHER_FIRST = [...GIVEN_NAMES].filter((name) => /^\p{L}{3,}$/u.test(name) 
 const CITIES = list('Tilburg Aarhus Porto Gdansk Ravenna Leeds Uppsala Malaga Tampere Ghent Pune Fresno Boise Dayton Kisumu Osaka Lausanne Graz Halifax Toledo');
 const SLOT = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
 
-export function templateCorpus(count = 10000, seed = 77): Snippet[] {
+export function templateCorpus(count = 10000, seed = 77, source = LOG_GROUPS, prefix = 'tpl'): Snippet[] {
   let state = seed;
   const random = () => {
     state = (state + 0x6d2b79f5) | 0;
@@ -557,6 +557,8 @@ export function templateCorpus(count = 10000, seed = 77): Snippet[] {
       () => chars('0123456789', int(6, 12)), () => `${pick(['ACC', 'CU', 'MB', 'POL', 'D', 'KT'])}${pick(['', '-'])}${chars('0123456789', int(5, 11))}`,
       () => `${pick(['cust', 'acct', 'usr', 'dev', 'mbr'])}_${chars('0123456789abcdefghjkmnpqrstuvwxyz', int(6, 14))}`, () => hex(int(9, 24)), () => `C${int(1000, 99999)}`,
     ])(),
+    VIN: () => chars('ABCDEFGHJKLMNPRSTUVWXYZ0123456789', 11) + chars('0123456789', 6),
+    Place: () => pick(CITIES),
     CODE: () => chars('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', 5) + int(2, 9),
     PLATE: () => pick([`${chars('ABCDEFGHJKLMNPRSTVWXYZ', 2)}-${int(100, 999)}-${chars('BDFGHJKL', 2)}`, `${chars('ABCDEFGHJKLMNPRSTVWXYZ', 3)} ${int(1000, 9999)}`]),
     NUMBER10: () => chars('123456789', int(8, 10)),
@@ -596,12 +598,12 @@ export function templateCorpus(count = 10000, seed = 77): Snippet[] {
     if (!HIDE.test(slot)) return make();
     return EITHER.has(slot) ? `⟦${make()}⟧` : `«${make()}»`;
   });
-  const groups = Object.entries(LOG_GROUPS);
+  const groups = Object.entries(source);
   return Array.from({ length: count }, (_, i) => {
     const [name, templates] = groups[i % groups.length]!;
     // One shape repeated is a table or an access log; mixed shapes are an app log.
     const repeated = random() < 0.25 ? pick(templates) : undefined;
     const text = Array.from({ length: int(1, 4) }, () => fill(repeated ?? pick(templates))).join('\n');
-    return { name: `tpl-${name}-${i}.log`, text };
+    return { name: `${prefix}-${name}-${i}.log`, text };
   });
 }

@@ -664,7 +664,7 @@ if os.environ.get("QUICK") != "1":
     (HERE / "viz/curve.json").write_text(json.dumps(curve) + "\n")
 
 # By source, not by weight: W_LOGS=1 must not turn a real log into a made-up one
-is_real = np.array([r["g"] not in ("syn", "bnd", "tpl") for r in rows])
+is_real = np.array([r["g"] not in ("syn", "bnd", "tpl", "layout") for r in rows])
 train_mask = is_real | ((S_all % 5) != 0)
 val_mask = (~is_real) & ((S_all % 5) == 0)
 tr_idxs = np.flatnonzero(train_mask)

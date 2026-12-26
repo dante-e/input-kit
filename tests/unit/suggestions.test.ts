@@ -60,11 +60,12 @@ describe('suggestions', () => {
     const before = run(texts);
     const rules = createEmptyReviewRules();
     rules.valueDecisions[keyOf(waiting(before.resolvedFindings)[0]!)] = 'mask';
-    const { outputText, summary } = run(texts, rules);
+    const { outputText, resolvedFindings } = run(texts, rules);
     expect(outputText.replace('xcust_92a8f1b', '')).not.toContain('cust_92a8f1b');
     expect(outputText.match(/CUSTOMER_1/g)).toHaveLength(3);
+    // Another value that contains the chosen one keeps its own suggestion.
     expect(outputText).toContain('xcust_92a8f1b');
-    expect(summary.unreviewedValues).toBe(0);
+    expect(waiting(resolvedFindings).filter((f) => f.matchValue === 'cust_92a8f1b')).toEqual([]);
   });
 
   it('hides short values and names with accents after a click', () => {

@@ -107,14 +107,16 @@ All current test sets have been used to choose models. They are check files now.
 
 About 98% of the "hide this" examples are made up. The largest real file has 17,480 examples, and only 203 are values to hide.
 
-- [ ] Give each current miss a kind and a reason before collecting, so that code problems are not treated as data problems.
-- [ ] Collect real layouts by gap: usernames without a clear field name, passwords in commands and audit records, addresses in tables, names in free text.
-- [ ] Pair each one with a similar harmless line: `User alice.smith authenticated` beside `User authentication failed`.
-- [ ] Collect hard harmless values: service accounts, packages, classes, file paths, table and column names, settings, product and order IDs, build numbers.
-- [ ] Hold out 1 in 5 products for checking. Never split a product.
-- [ ] Turn fixed patterns, such as `user "x"`, into rules, and test them on harmless lines.
-- [ ] Look for wrong labels: list "harmless" training values that the model scores above 0.7.
-- [ ] Track products, layouts, kinds of value and near-copies, not only the number of rows.
+- [x] Give each current miss a kind and a reason before collecting, so that code problems are not treated as data problems.
+- [x] Collect real layouts by gap: usernames without a clear field name, passwords in commands and audit records, addresses in tables, names in free text.
+- [x] Pair each one with a similar harmless line: `User alice.smith authenticated` beside `User authentication failed`.
+- [x] Collect hard harmless values: service accounts, packages, classes, file paths, table and column names, settings, product and order IDs, build numbers.
+- [x] Hold out 1 in 5 products for checking. Never split a product.
+- [x] Turn fixed patterns, such as `user "x"`, into rules, and test them on harmless lines.
+- [x] Look for wrong labels: list "harmless" training values that the model scores above 0.7.
+- [x] Track products, layouts, kinds of value and near-copies, not only the number of rows.
+
+**What changed on the way:** public sample logs rarely contain a username without a field name, so there were no 1,500 real examples to collect. `layouts.ts` has 672 line layouts from about 110 kinds of software and logs instead. They are written from knowledge of each format, not copied, and filled with invented values. `npm run ml:checks` measures 21 of these products apart, because training never uses them.
 
 **Finish line:** about 1,500 real "hide this" examples that the rules miss, from about 100 products. This is a guide. Train after each batch, and stop collecting when a batch stops helping.
 
@@ -183,6 +185,14 @@ Targets on the check files at the end of the project:
 | 2026-12-26 | 2 | First filter at 0.02, 0.01 or 0.003, not 0.03 | 0, 3 or 6 fewer silent at 0.15, with 4, 8 or 12 more harmless parts hidden | Not used |
 | 2026-12-26 | 2 | **Finish line** | 1,234 hidden, 58 silent, 98 harmless suggestions, nothing newly visible | Passed, just below the limit of 100 harmless suggestions |
 | 2026-12-26 | 3 | Second marking by sub-agents that saw only the guide | They agree on 688 of 693 values to hide, and found no missed one | Locked. If either marker says "either is fine", it is |
+| 2026-12-26 | 4 | Layouts of 32, 60 and 81 products | 6, 8 to 12 and 13 more values hidden at the same number of harmless parts | Used |
+| 2026-12-26 | 4 | A fourth batch, for IDs, types and tables of places | Nothing more | Kept, because it repairs some losses. Collecting stops here |
+| 2026-12-26 | 5 | `EMB=12 H1=64`, `BUCKETS=16384 EMB=12`, `TREES=260` | +1.0, -1.0 and +0.5 | No difference. The model stays small |
+| 2026-12-26 | 4 | Less weight for the layouts (`W_LAYOUT` 0.6 and 0.3) | -4.1 and -4.0 | Not used |
+| 2026-12-26 | 5 | Skip the first filter when the field name is telling, such as `customerName` | Repairs values that the filter rejected and the model scored at 0.9. No more harmless parts | Used |
+| 2026-12-26 | 4 | Hide at 0.4 and suggest at 0.16 | 9 fewer harmless parts hidden, 2 fewer values | Used |
+| 2026-12-26 | 4 | Harmless training values that score high | 10 wrong or doubtful labels in `logs-train.txt`, such as a first name marked as harmless | Fixed |
+| 2026-12-26 | 4 | **Result** | 1,249 hidden, 50 silent, 131 harmless parts hidden, 97 harmless suggestions. In products that training never uses, 610 of 746 hidden, up from 509. Two usernames are now suggestions. No password or key newly visible | Passed |
 
 Silent misses by kind, in the active files: 52 usernames, 6 other IDs, 5 passwords or keys, 4 IP addresses or hosts, 2 emails, and 1 each of person name, phone and address.
 

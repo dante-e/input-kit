@@ -85,6 +85,8 @@ The current model masks 19 values that the previous model missed. It misses 12 t
 
 These locked sets have now been used to choose a model. [locked-test.txt](../ml/data/locked-test.txt) replaces them, with 178 products that no other file has. Score it only once, for the next final choice: `npm run ml:eval -- locked-test.txt --final`. A unit test checks that the file has not changed. Mark new examples with the rules in [MARKING.md](../ml/MARKING.md).
 
+[layouts.ts](../ml/layouts.ts) has the line layouts of about 110 kinds of software and logs, filled with invented values. One product in five is only for checking.
+
 Three more files hold training and tuning data. [logs-train.txt](../ml/data/logs-train.txt) has real log lines from openly licensed projects, with invented values. [log-templates.ts](../ml/log-templates.ts) writes everyday logs from templates. [logs-dev.txt](../ml/data/logs-dev.txt) has lines from other files of the same projects: compare versions on it, and never train on it. [gaps-dev.txt](../ml/data/gaps-dev.txt) has invented examples of values that earlier models missed. Use it in the same way.
 
 Use the public cases to catch regressions. They have been used to guide changes, and the stress tests repeat templates. For a release check, set aside whole sources from unfamiliar applications before tuning. Keep repeated lines and variations of one template on the same side of the split. Include both sensitive and ordinary inputs in the scripts and formats you expect to encounter. Report each group separately.
