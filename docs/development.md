@@ -61,6 +61,25 @@ Start each snippet with `###` and a filename. Surround every occurrence that sho
 {"product":{"name":"Rose"}}
 ```
 
+Surround a value with `⟦` and `⟧` when masking it and leaving it are both acceptable, such as a server name or a trace ID. The evaluator then counts neither result as a mistake.
+
+[public-test.txt](../ml/data/public-test.txt) and [commerce-test.txt](../ml/data/commerce-test.txt) are locked test sets. The first adapts log layouts from openly licensed projects, with the source and license named in each snippet. The second is written by hand in the formats that SAP Commerce, Tomcat, Solr and Kubernetes print. Every person, address, account and secret in them is invented. **Never train on these files, and never write a rule to fix one of their lines.** Write a similar case for `dev.txt` instead.
+
+Order and cart IDs are not marked, because they stay readable.
+
+| Test set | Version | Fully masked | Unmarked masks |
+|---|---|---|---|
+| public-test.txt | `94163a2` | 148 of 160 | 44 |
+| public-test.txt | Current rules, same model | 148 of 160 | 44 |
+| public-test.txt | Current rules, retrained model (not used) | 147 of 160 | 30 |
+| commerce-test.txt | `94163a2` | 87 of 107 | 44 |
+| commerce-test.txt | Current rules, same model | 87 of 107 | 34 |
+| commerce-test.txt | Current rules, retrained model (not used) | 86 of 107 | 28 |
+
+The retrained model used `EMB=8 POSW=1.8` and a threshold of 0.3. It masked less ordinary text, but it also missed a password and a session ID that the current model finds. The locked sets have now been used for this comparison, so use new logs for the next final check.
+
+Three more files hold training and tuning data. [logs-train.txt](../ml/data/logs-train.txt) has real log lines from openly licensed projects, with invented values. [log-templates.ts](../ml/log-templates.ts) writes everyday logs from templates. [logs-dev.txt](../ml/data/logs-dev.txt) has lines from other files of the same projects: compare versions on it, and never train on it.
+
 Use the public cases to catch regressions. They have been used to guide changes, and the stress tests repeat templates. For a release check, set aside whole sources from unfamiliar applications before tuning. Keep repeated lines and variations of one template on the same side of the split. Include both sensitive and ordinary inputs in the scripts and formats you expect to encounter. Report each group separately.
 
 Keep private examples local. Files matching `ml/data/real-*.txt` are ignored by Git. Run `npm run ml:eval -- real-test.txt` on a reserved file after choosing a version. Compare the exact cases gained and lost as well as totals. When you start tuning against those mistakes, reserve new examples for the next check.

@@ -18,6 +18,7 @@ Pipeline:
 import base64
 import csv
 import json
+import os
 import struct
 from pathlib import Path
 
@@ -32,11 +33,11 @@ WEIGHTS = HERE.parent / "src/core/detection/ml/weights.ts"
 NN_WEIGHTS = HERE.parent / "src/core/detection/ml/nn-weights.ts"
 PARITY = HERE.parent / "tests/fixtures/ml-parity.json"
 
-NUM_BUCKETS = 4096
+NUM_BUCKETS = int(os.environ.get("BUCKETS", 4096))
 BUCKET_MASK = NUM_BUCKETS - 1
-EMB_DIM = 4
-H1 = 32
-H2 = 16
+EMB_DIM = int(os.environ.get("EMB", 4))
+H1 = int(os.environ.get("H1", 32))
+H2 = int(os.environ.get("H2", 16))
 
 WIDE_BUCKETS = 16384
 WIDE_MASK = WIDE_BUCKETS - 1
@@ -381,26 +382,21 @@ def build_teacher_sparse(L_raw, V_raw, R_raw, Fn_arr):
     return hstack([X_sp, csr_matrix(Fn_arr * np.float32(0.25))]).tocsr()
 
 
-def bags_to_sparse(bag_list, idxs, n_buckets, rng=None, drop=0.0):
-    """Build sparse minibatch matrix (batch x n_buckets) for fast embedding lookups."""
-    indptr = [0]
-    indices = []
-    data = []
-    for idx in idxs:
-        b = bag_list[idx]
-        if len(b) == 0:
-            indptr.append(len(indices))
-            continue
-        if drop > 0.0 and rng is not None:
-            b = b[rng.random(len(b)) >= drop]
-            if len(b) == 0:
-                indptr.append(len(indices))
-                continue
-        w = float(1.0 / np.sqrt(len(b)))
-        indices.extend(b.tolist())
-        data.extend([w] * len(b))
-        indptr.append(len(indices))
-    return csr_matrix((data, indices, indptr), shape=(len(idxs), n_buckets), dtype=np.float32)
+def bags_to_csr(bag_list, n_buckets):
+    """One row of hashed buckets per bag. Values are filled in per batch."""
+    indptr = np.concatenate([[0], np.cumsum([len(b) for b in bag_list])])
+    indices = np.concatenate(bag_list) if len(bag_list) else np.zeros(0, dtype=np.int32)
+    return csr_matrix((np.ones(len(indices), dtype=np.float32), indices, indptr), shape=(len(bag_list), n_buckets))
+
+
+def batch_bags(bags, idxs, rng=None, drop=0.0):
+    """Take a minibatch, drop some buckets, and scale each row by 1/sqrt(buckets left)."""
+    m = bags[idxs]
+    keep = rng.random(len(m.indices)) >= drop if drop > 0.0 and rng is not None else np.ones(len(m.indices), dtype=bool)
+    left = np.concatenate([[0], np.cumsum(keep)])[m.indptr]
+    counts = np.diff(left)
+    data = np.repeat(1.0 / np.sqrt(np.maximum(counts, 1)), counts).astype(np.float32)
+    return csr_matrix((data, m.indices[keep], left), shape=m.shape)
 
 
 def load_csv(name):
@@ -442,6 +438,7 @@ def train_context_net(
         "W3": rng.normal(0, np.sqrt(2.0 / h2), (h2, 1)).astype(np.float32),
         "b3": np.zeros(1, dtype=np.float32),
     }
+    L_bags, V_bags, R_bags = (bags_to_csr(b, n_buckets) for b in (L_list, V_list, R_list))
     BATCH = 256
     m_opt = {k: np.zeros_like(v) for k, v in p.items()}
     v_opt = {k: np.zeros_like(v) for k, v in p.items()}
@@ -456,9 +453,9 @@ def train_context_net(
             if len(b_idx) < 8:
                 continue
             step += 1
-            ML = bags_to_sparse(L_list, b_idx, n_buckets, rng, emb_drop)
-            MV = bags_to_sparse(V_list, b_idx, n_buckets, rng, emb_drop)
-            MR = bags_to_sparse(R_list, b_idx, n_buckets, rng, emb_drop)
+            ML = batch_bags(L_bags, b_idx, rng, emb_drop)
+            MV = batch_bags(V_bags, b_idx, rng, emb_drop)
+            MR = batch_bags(R_bags, b_idx, rng, emb_drop)
             fb = Fn_mat[b_idx]
             yb = Y_targets[b_idx, None]
             wb = W_vec[b_idx, None]
@@ -505,9 +502,9 @@ def train_context_net(
 
 
 def eval_context_net_fp(p, L_list, V_list, R_list, Fn_mat, idxs, n_buckets=NUM_BUCKETS):
-    ML = bags_to_sparse(L_list, idxs, n_buckets)
-    MV = bags_to_sparse(V_list, idxs, n_buckets)
-    MR = bags_to_sparse(R_list, idxs, n_buckets)
+    ML = batch_bags(bags_to_csr([L_list[i] for i in idxs], n_buckets), slice(None))
+    MV = batch_bags(bags_to_csr([V_list[i] for i in idxs], n_buckets), slice(None))
+    MR = batch_bags(bags_to_csr([R_list[i] for i in idxs], n_buckets), slice(None))
     E = p["E"]
     X_in = np.concatenate([ML @ E, MV @ E, MR @ E, Fn_mat[idxs]], axis=1)
     a1 = np.maximum(0.0, X_in @ p["W1"] + p["b1"])
@@ -879,7 +876,7 @@ print(f"Born-Again Gen-2 transfer rows: {N_XFER} (gray-area 0.1<q<0.9 share: {mi
 # Step 3: Distill Regularized Leaf-Wise HistGB Student (weights.ts)
 # ==============================================================================
 HGB_STUDENT_KW = dict(
-    max_iter=110,
+    max_iter=int(os.environ.get("TREES", 110)),
     max_leaf_nodes=15,
     learning_rate=0.075,
     l2_regularization=4.0,
@@ -887,7 +884,7 @@ HGB_STUDENT_KW = dict(
     early_stopping=False,
 )
 LAMBDA_GBDT = 0.55
-POS_WEIGHT_LABELED = 1.0
+POS_WEIGHT_LABELED = float(os.environ.get("POSW", 1.0))
 W_tr_bal = W_tr * np.where(Y_tr > 0.5, POS_WEIGHT_LABELED, 1.0)
 q_tr_gb = (LAMBDA_GBDT * Y_tr + (1.0 - LAMBDA_GBDT) * p_teacher_oof[tr_idxs]).astype(np.float64)
 
@@ -1080,9 +1077,9 @@ def predict_nn_quantized_logit(idxs):
     fm = np.array([round(float(x), 6) for x in f_mean], dtype=np.float32)
     fs = np.array([round(float(x), 6) for x in f_std], dtype=np.float32)
 
-    ML = bags_to_sparse(L_all, idxs, NUM_BUCKETS)
-    MV = bags_to_sparse(V_all, idxs, NUM_BUCKETS)
-    MR = bags_to_sparse(R_all, idxs, NUM_BUCKETS)
+    ML = batch_bags(bags_to_csr([L_all[i] for i in idxs], NUM_BUCKETS), slice(None))
+    MV = batch_bags(bags_to_csr([V_all[i] for i in idxs], NUM_BUCKETS), slice(None))
+    MR = batch_bags(bags_to_csr([R_all[i] for i in idxs], NUM_BUCKETS), slice(None))
     Fn = (F_all[idxs] - fm) / fs
     X_in = np.concatenate([ML @ dE, MV @ dE, MR @ dE, Fn], axis=1)
     a1 = np.maximum(0.0, X_in @ dW1 + b1)

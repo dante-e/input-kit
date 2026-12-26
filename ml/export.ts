@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { FEATURE_NAMES, extractFeatures } from '../src/core/detection/ml/features.ts';
 import { boundaryCorpus, syntheticCorpus, TRAINING_LOGS } from './generate.ts';
+import { templateCorpus } from './log-templates.ts';
 import { labelSnippet, parseSnippets, type Snippet } from './snippets.ts';
 
 function toCsv(snippets: Snippet[]): string {
@@ -43,6 +44,10 @@ function toJsonlRows(
   return lines;
 }
 
+/** Real logs count for more. The large open-source set needs less help per line than the small local ones. */
+const LOG_WEIGHT: Record<string, number> = { 'logs-train.txt': Number(process.env.W_LOGS ?? 2) };
+const TEMPLATE_WEIGHT = Number(process.env.W_TPL ?? 1.25);
+
 const synSnippets = syntheticCorpus();
 const bndSnippets = boundaryCorpus();
 const devSnippets = parseSnippets(readFileSync(new URL('./data/dev.txt', import.meta.url), 'utf8'));
@@ -60,18 +65,23 @@ const bndRows = toJsonlRows(bndSnippets, nextSid, 1.25, 'bnd');
 jsonl.push(...bndRows);
 nextSid += bndSnippets.length;
 
+const tplSnippets = templateCorpus();
+const tplRows = toJsonlRows(tplSnippets, nextSid, TEMPLATE_WEIGHT, 'tpl');
+jsonl.push(...tplRows);
+nextSid += tplSnippets.length;
+
 let realCount = 0;
 for (const realFile of TRAINING_LOGS) {
   const url = new URL(`./data/${realFile}`, import.meta.url);
   if (!existsSync(url)) continue;
   const raw = readFileSync(url, 'utf8').replace(/^# from: .*\n/gm, '');
   const snips = parseSnippets(raw);
-  const rows = toJsonlRows(snips, nextSid, 4.0, realFile);
+  const rows = toJsonlRows(snips, nextSid, LOG_WEIGHT[realFile] ?? 4, realFile);
   jsonl.push(...rows);
   nextSid += snips.length;
   realCount += rows.length;
 }
 writeFileSync(new URL('./out/context-train.jsonl', import.meta.url), jsonl.join('\n') + '\n');
 console.log(
-  `Training rows: ${jsonl.length} (${jsonl.length - bndRows.length - realCount} synthetic, ${bndRows.length} boundary, ${realCount} real dev/check)`,
+  `Training rows: ${jsonl.length} (${jsonl.length - bndRows.length - tplRows.length - realCount} synthetic, ${bndRows.length} boundary, ${tplRows.length} template, ${realCount} real dev/check)`,
 );

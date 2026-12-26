@@ -1,4 +1,5 @@
 import type { RawFinding } from '../../types.ts';
+import { isOrderId } from '../order-ids.ts';
 import { isPlaceholderValue, type SearchRegion } from '../shared.ts';
 import {
   getKeyFlags,
@@ -622,6 +623,8 @@ function emitSpan(
       }
     }
   }
+
+  if (hasDigit && isOrderId(region, start, end, explicit ? key : '')) return;
 
   // 1-2 digit numbers (e.g. TIMEOUT=30, retries=12) are harmless unless under an explicit non-safe ID or card-expiry key.
   if (hasDigit && vlen < 3) {

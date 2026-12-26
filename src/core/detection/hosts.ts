@@ -36,11 +36,21 @@ export function isServerName(name: string): boolean {
 
 const DEVICE_NAME_RE =
   /(?<![\p{L}\p{N}_./@%-])(?=[\p{L}\p{N}_’'-]{0,40}(?:laptop|desktop|macbook|mbp|mba|imac|iphone|ipad|android|pixel|galaxy|thinkpad|surface|notebook|workstation|pc|phone|tablet|chromebook)(?![\p{L}]))[\p{L}\p{N}]+(?:[-_’'][\p{L}\p{N}]+){1,6}(?:\.(?:local|lan|home|internal|corp))?(?![\p{L}\p{N}_/=(-])/giu;
+/** `Noras-Air`: a short Mac name that does not say what the device is */
+const OWNED_MAC_RE = /(?<![\w.-])(\p{Lu}\p{Ll}{2,})s-(?:Air|Mini|Mac|MBP|Studio)(?:-\d+)?(?:\.(?:local|lan|home))?(?![\w.-])/gu;
 /** Where a machine name is expected: a syslog header, a host field, or a name with a local domain */
 const HOST_FIELD_BEFORE_RE = /(?:\b(?:host|hostname|host_name|device|device_name|computer|computer_name|machine|workstation|client_name|endpoint)\\*["']?[ \t]*[:=][ \t]*\\*["']?|(?:^|\n)(?:<\d{1,3}>)?[A-Z][a-z]{2}[ ]{1,2}\d{1,2} \d\d:\d\d:\d\d |(?:^|\n)(?:<\d{1,3}>\d? ?)?\d{4}-\d\d-\d\dT[\d:.]+(?:Z|[+-]\d\d:?\d\d) )$/i;
 
 /** Devices named after their user: `laptop-ppatel-09.local`, `hostname=Priyas-MacBook-Pro` */
 export function scanDeviceNames(text: string, out: TextSpanMatch[]): void {
+  for (const m of text.matchAll(OWNED_MAC_RE)) {
+    if (!HOST_FIELD_BEFORE_RE.test(text.slice(Math.max(0, m.index - 64), m.index)) || isEverydayWord(m[1]!) || isEverydayWord(`${m[1]}s`)) continue;
+    out.push({
+      start: m.index, end: m.index + m[0].length, category: 'hostname', severity: 'mask',
+      reason: 'Device named after a person detected', matchValue: m[0], lookupKey: m[0].toLowerCase(),
+      labelPrefix: 'HOST', userDefined: false,
+    });
+  }
   if (!DEVICE_WORD_RE.test(text)) return;
   for (const m of text.matchAll(DEVICE_NAME_RE)) {
     const value = m[0];

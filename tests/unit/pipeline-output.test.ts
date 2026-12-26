@@ -19,7 +19,7 @@ describe('pipeline: payment example acceptance test', () => {
   it('produces exact Markdown output with consistent labels across sections and stable reorder', () => {
     const [serviceLog, apiResponse] = createPaymentExampleSources();
     const rules = createEmptyReviewRules();
-    rules.valueDecisions[makeDecisionKey('identifier', 'ORD-8841')] = 'mask';
+    rules.valueDecisions[makeDecisionKey('identifier', 'CUST-8841')] = 'mask';
 
     const cleanup = { ...createDefaultCleanupOptions(), collapseRepeats: true };
 
@@ -35,13 +35,13 @@ describe('pipeline: payment example acceptance test', () => {
     const expected = [
       '## Service log',
       '```text',
-      'INFO retry order=ORDER_1 email=EMAIL_1  [2 occurrences]',
-      'ERROR order=ORDER_1 payment timeout',
+      'INFO retry customer=CUSTOMER_1 email=EMAIL_1  [2 occurrences]',
+      'ERROR customer=CUSTOMER_1 payment timeout',
       '```',
       '',
       '## API response',
       '```json',
-      '{"orderId":"ORDER_1","email":"EMAIL_1","payment":{"result":"timeout"}}',
+      '{"customerId":"CUSTOMER_1","email":"EMAIL_1","payment":{"result":"timeout"}}',
       '```',
     ].join('\n');
 
@@ -62,13 +62,13 @@ describe('pipeline: payment example acceptance test', () => {
     const expectedReordered = [
       '## API response',
       '```json',
-      '{"orderId":"ORDER_1","email":"EMAIL_1","payment":{"result":"timeout"}}',
+      '{"customerId":"CUSTOMER_1","email":"EMAIL_1","payment":{"result":"timeout"}}',
       '```',
       '',
       '## Service log',
       '```text',
-      'INFO retry order=ORDER_1 email=EMAIL_1  [2 occurrences]',
-      'ERROR order=ORDER_1 payment timeout',
+      'INFO retry customer=CUSTOMER_1 email=EMAIL_1  [2 occurrences]',
+      'ERROR customer=CUSTOMER_1 payment timeout',
       '```',
     ].join('\n');
 
@@ -426,17 +426,17 @@ describe('pipeline: custom label renaming and suggested outputHighlights', () =>
       replacementMap: createEmptyReplacementMap(),
     });
 
-    expect(result.outputText).toContain('INFO retry order=ORDER_1 email=CUSTOMER_EMAIL  [2 occurrences]');
-    expect(result.outputText).toContain('{"orderId":"ORDER_1","email":"CUSTOMER_EMAIL","payment":{"result":"timeout"}}');
+    expect(result.outputText).toContain('INFO retry customer=CUSTOMER_1 email=CUSTOMER_EMAIL  [2 occurrences]');
+    expect(result.outputText).toContain('{"customerId":"CUSTOMER_1","email":"CUSTOMER_EMAIL","payment":{"result":"timeout"}}');
     expect(result.outputText).not.toContain('maya@example.com');
     expect(result.outputText).not.toContain('EMAIL_1');
     expect(result.recheckFindings.some((r) => r.snippet.includes('CUSTOMER_EMAIL'))).toBe(false);
   });
 
-  it('emits masked and suggested outputHighlights with metadata in Payment Failure example after the user keeps ORD-8841', () => {
+  it('emits masked and suggested outputHighlights with metadata in Payment Failure example after the user keeps CUST-8841', () => {
     const [serviceLog, apiResponse] = createPaymentExampleSources();
     const rules = createEmptyReviewRules();
-    rules.valueDecisions[makeDecisionKey('identifier', 'ORD-8841')] = 'keep';
+    rules.valueDecisions[makeDecisionKey('identifier', 'CUST-8841')] = 'keep';
     const result = runPipeline({
       revision: 1,
       sources: [serviceLog!, apiResponse!],
@@ -446,10 +446,10 @@ describe('pipeline: custom label renaming and suggested outputHighlights', () =>
       replacementMap: createEmptyReplacementMap(),
     });
 
-    // maya@example.com is masked to EMAIL_1, ORD-8841 stays because the user kept it
+    // maya@example.com is masked to EMAIL_1, CUST-8841 stays because the user kept it
     expect(result.outputText).not.toContain('maya@example.com');
     expect(result.outputText).toContain('EMAIL_1');
-    expect(result.outputText).toContain('ORD-8841');
+    expect(result.outputText).toContain('CUST-8841');
 
     const maskedHighlights = result.outputHighlights.filter((h) => h.kind === 'masked');
     expect(maskedHighlights).toHaveLength(3);
@@ -462,9 +462,9 @@ describe('pipeline: custom label renaming and suggested outputHighlights', () =>
     const suggestedHighlights = result.outputHighlights.filter((h) => h.kind === 'suggested');
     expect(suggestedHighlights).toHaveLength(4);
     for (const h of suggestedHighlights) {
-      expect(h.lookupKey).toBe('ORD-8841');
-      expect(h.matchValue).toBe('ORD-8841');
-      expect(result.outputText.slice(h.start, h.end)).toBe('ORD-8841');
+      expect(h.lookupKey).toBe('CUST-8841');
+      expect(h.matchValue).toBe('CUST-8841');
+      expect(result.outputText.slice(h.start, h.end)).toBe('CUST-8841');
     }
   });
 });

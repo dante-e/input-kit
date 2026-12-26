@@ -58,6 +58,7 @@ import {
   type TextSpanMatch,
 } from './shared.ts';
 import { isServerName, scanDeviceNames } from './hosts.ts';
+import { withoutOrderIds } from './order-ids.ts';
 import { scanPhrases, scanPipeTables } from './phrases.ts';
 import { isCommonWord } from './word-lists.ts';
 import { isDirectoryGroup, scanProse } from './prose.ts';
@@ -240,7 +241,7 @@ export function collectRuleFindings(
   }
 
   addRepeatedCredentials(all, regions, rules);
-  return { findings: all, regions };
+  return { findings: withoutOrderIds(all, regions), regions };
 }
 
 /** `UPDATE users SET` looks like a field `users` with a value, `Mr` like the start of a name, and `server: envoy` like a host. */
@@ -299,7 +300,8 @@ export function detectAllFindings(
           .filter((f) => !NOT_A_VALUE_RE.test(f.matchValue) && !isOrdinaryWords(f, regionsByKey) && !(f.labelPrefix === 'HOST' && isServerName(f.matchValue)) && !(f.labelPrefix === 'NAME' && /^[A-Za-z]+-\d+$/.test(f.matchValue)) && !isMeasurement(f, regionsByKey) &&
             !isDirectoryGroup(regionsByKey.get(findingRegionKey(f))?.text ?? '', spanOf(f).start));
   askAboutUnsureModelFindings(modelFindings, sources);
-  let all = addFullNames(existing.concat(modelFindings, findModelValueCopies(modelFindings, regions)), regions);
+  const modelCopies = findModelValueCopies(modelFindings, regions);
+  let all = addFullNames(existing.concat(withoutOrderIds(modelFindings.concat(modelCopies), regions)), regions);
   if (depth < MAX_VIEW_DEPTH) all = addViewFindings(regions, plainSources, all, rules, nested);
   all = all.concat(findCompanions(all, regions));
   if (depth === 0) all = all.concat(findRelatedCopies(decoded, all, regions, rules));

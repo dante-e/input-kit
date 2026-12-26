@@ -4,17 +4,17 @@
 
 Input Kit prepares logs, JSON responses, and code for an AI assistant. You can mask sensitive values and copy the result as one message.
 
-[![Input Kit masks ORD-8841 in the service log and the API response. Copy the output, then paste a reply to change ORDER_1 back.](docs/input-kit-demo.gif)](https://d-e.dev/input-kit/#example)
+[![Input Kit masks CUST-8841 in the service log and the API response. Copy the output, then paste a reply to change CUSTOMER_1 back.](docs/input-kit-demo.gif)](https://d-e.dev/input-kit/#example)
 
-## Mask an order ID
+## Mask a customer ID
 
 1. Open the [payment example](https://d-e.dev/input-kit/#example).
 2. Select **Repeats**.
 3. Select **Copy output**.
 
-The clipboard now contains the log and the JSON response in Markdown. Both use `ORDER_1` for the order ID and `EMAIL_1` for the email address. The text `[2 occurrences]` shows that the retry message occurred twice. To see a value again, select its label in the **Output** pane.
+The clipboard now contains the log and the JSON response in Markdown. Both use `CUSTOMER_1` for the customer ID and `EMAIL_1` for the email address. The text `[2 occurrences]` shows that the retry message occurred twice. To see a value again, select its label in the **Output** pane.
 
-When the assistant answers, paste its reply into Input Kit. `ORDER_1` changes back to `ORD-8841`.
+When the assistant answers, paste its reply into Input Kit. `CUSTOMER_1` changes back to `CUST-8841`.
 
 To find the path of a value in a JSON response, use [JSON Grid](https://github.com/dante-e/json-grid#find-a-payment-error).
 

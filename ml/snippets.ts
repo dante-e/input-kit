@@ -38,21 +38,29 @@ export function parseSnippets(file: string): Snippet[] {
     });
 }
 
-/** Keep the full annotations for scoring even when the rules cover some of them. */
+/**
+ * Keep the full annotations for scoring even when the rules cover some of them.
+ * ⟦These marks⟧ surround a judgment call, such as a server name: masking it and leaving it both pass.
+ */
 export function readAnnotations({ name, text }: Snippet) {
   const spans: LabeledSnippet['missed'] = [];
+  const optional: Span[] = [];
   let content = '';
-  for (const [i, part] of text.split(/«([^«»]*)»/).entries()) {
-    if (/[«»]/.test(part)) throw new Error(`${name}: unmatched annotation`);
-    if (i % 2 === 1) {
-      if (!part.trim()) throw new Error(`${name}: empty annotation`);
-      spans.push({ start: content.length, end: content.length + part.length, value: part });
+  for (const part of text.split(/(«[^«»⟦⟧]*»|⟦[^«»⟦⟧]*⟧)/)) {
+    const marked = /^[«⟦]/.test(part) && /[»⟧]$/.test(part);
+    const value = marked ? part.slice(1, -1) : part;
+    if (/[«»⟦⟧]/.test(value)) throw new Error(`${name}: unmatched annotation`);
+    if (marked) {
+      if (!value.trim()) throw new Error(`${name}: empty annotation`);
+      const span = { start: content.length, end: content.length + value.length };
+      if (part[0] === '«') spans.push({ ...span, value });
+      else optional.push(span);
     }
-    content += part;
+    content += value;
   }
 
   const source = createSource({ id: 's', name, content, origin: 'paste' });
-  return { source, spans };
+  return { source, spans, optional };
 }
 
 export const overlaps = (a: Span, b: Span) => a.start < b.end && b.start < a.end;
@@ -83,7 +91,7 @@ export function findingSpan(content: string, finding: RawFinding): Span {
 
 /** Training labels are token overlaps. Use the pipeline evaluator for whole-value masking. */
 export function labelSnippet(snippet: Snippet): LabeledSnippet {
-  const { source, spans } = readAnnotations(snippet);
+  const { source, spans, optional } = readAnnotations(snippet);
   const { content, name } = source;
   const plain = source.jsonValid ? null : stripAnsiForScan(content);
   const input = plain ? { ...source, content: plain.text } : source;
@@ -94,10 +102,12 @@ export function labelSnippet(snippet: Snippet): LabeledSnippet {
 
   const candidates = extractCandidates(regions, findings)
     .filter((c) => c.region.target === 'content')
-    .map((candidate) => {
+    .flatMap((candidate) => {
       const { leaf } = candidate.region;
       const at = leaf ? jsonSpan(content, leaf, candidate) : original(candidate);
-      return { candidate, hit: missed.findIndex((s) => overlaps(s, at)) };
+      const hit = missed.findIndex((s) => overlaps(s, at));
+      // A judgment call teaches nothing either way.
+      return hit < 0 && optional.some((s) => overlaps(s, at)) ? [] : [{ candidate, hit }];
     });
   return { name, lines: content.split('\n').length, missed, candidates };
 }
