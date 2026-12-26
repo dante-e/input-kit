@@ -63,6 +63,11 @@ function groupFindings(findings: ResolvedFinding[]): FindingGroup[] {
       existing.count += 1;
       if (f.jsonTypeChanged) existing.jsonTypeChanged = true;
       if (f.userOverride) existing.userOverride = true;
+      else if (f.action === 'keep') {
+        // One copy is hidden and another waits for a decision: ask about the value.
+        existing.action = 'keep';
+        existing.severity = f.severity;
+      }
       if (f.action === 'mask' && !existing.replacementLabel && f.replacementLabel) {
         existing.replacementLabel = f.replacementLabel;
       }
@@ -476,11 +481,11 @@ export class ReviewBarComponent {
 
     const unresolved = state.result.recheckFindings.filter((r) => !r.keptByUser);
     if (unresolved.length > 0) {
+      const unresolvedGroups = groupUnresolved(unresolved);
       const warnBlock = createElement('div', 'fpop-recheck');
       warnBlock.append(
-        createElement('div', 'fpop-recheck-title', `${unresolved.length} unresolved in output`),
+        createElement('div', 'fpop-recheck-title', `${unresolvedGroups.length} unresolved in output`),
       );
-      const unresolvedGroups = groupUnresolved(unresolved);
       for (const group of unresolvedGroups.slice(0, MAX_UNRESOLVED_ROWS)) {
         const line = createElement('div', 'fpop-recheck-item');
         line.dataset.testid = 'unresolved-row';

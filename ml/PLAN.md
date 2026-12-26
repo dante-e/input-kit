@@ -73,14 +73,14 @@ The app drops every score between the two cutoffs, unless the value is in a JSON
 
 First fix how suggestions behave:
 
-- [ ] Count a repeated value once in the footer and on the Copy button.
-- [ ] Give one value one row, even when the model labels its copies differently.
-- [ ] After a click, hide every copy, including copies that the model did not flag.
+- [x] Count a repeated value once in the footer and on the Copy button.
+- [x] Give one value one row, even when the model labels its copies differently.
+- [x] After a click, hide every copy, including copies that the model did not flag.
 
 Then turn them on:
 
-- [ ] Keep the hide cutoff at 0.35. Compare suggest cutoffs of 0.1 and 0.2, together with the cutoff of the first quick filter. Nine of its 27 rejected values score between 0.1 and 0.35.
-- [ ] Add unit tests for each case, and one browser test for the click.
+- [x] Keep the hide cutoff at 0.35. Compare suggest cutoffs of 0.1 and 0.2, together with the cutoff of the first quick filter. Nine of its 27 rejected values score between 0.1 and 0.35.
+- [x] Add unit tests for each case, and one browser test for the click.
 
 A hide cutoff of 0.5 looked better at first, because it hid 94 harmless parts and not 133. It also left 16 more sensitive values visible until someone reviews them, so it is not used.
 
@@ -175,6 +175,9 @@ Targets on the check files at the end of the project:
 | 2026-12-26 | 1 | Current settings against themselves | 0.0 for each of three pairs | The comparison works |
 | 2026-12-26 | 1 | `POSW=5` | -3.1, 0.0 and +4.1 | No difference |
 | 2026-12-26 | 1 | Train all seeds in one process, and keep finished runs | Two ideas take 201 seconds, not 391. Repeats take none | Used |
+| 2026-12-26 | 2 | Suggest at 0.2, 0.15 or 0.1 | 63, 58 or 53 silent, with 62, 98 or 152 harmless suggestions | 0.15 used |
+| 2026-12-26 | 2 | First filter at 0.02, 0.01 or 0.003, not 0.03 | 0, 3 or 6 fewer silent at 0.15, with 4, 8 or 12 more harmless parts hidden | Not used |
+| 2026-12-26 | 2 | **Finish line** | 1,234 hidden, 58 silent, 98 harmless suggestions, nothing newly visible | Passed, just below the limit of 100 harmless suggestions |
 
 Silent misses by kind, in the active files: 52 usernames, 6 other IDs, 5 passwords or keys, 4 IP addresses or hosts, 2 emails, and 1 each of person name, phone and address.
 

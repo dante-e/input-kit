@@ -224,7 +224,12 @@ export function widenToWholeValues(findings: RawFinding[], regions: SearchRegion
     const from = finding.jsonInfo?.innerStart ?? finding.start;
     const to = finding.jsonInfo?.innerEnd ?? finding.end;
     // Already part of the value before it.
-    if (region === lastRegion && to <= lastEnd) continue;
+    if (region === lastRegion && to <= lastEnd) {
+      // A sure find inside an unsure one: hide all of it.
+      const outer = result[result.length - 1]!;
+      if (outer.needsReview && !finding.needsReview) result[result.length - 1] = { ...outer, needsReview: false };
+      continue;
+    }
 
     let span: Span = queryValueAround(text, from, to)
       ?? namedValueAround(region, from, to)

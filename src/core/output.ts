@@ -194,7 +194,7 @@ function isWithinGeneratedPlaceholder(
   return generatedSet.has(enclosingToken);
 }
 
-function toSafeSnippet(matchValue: string): string {
+export function toSafeSnippet(matchValue: string): string {
   const singleLine = matchValue.replace(/\r?\n|\r/g, ' ');
   if (singleLine.length <= MAX_SNIPPET_LENGTH) {
     return singleLine;
