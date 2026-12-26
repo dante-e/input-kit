@@ -71,19 +71,18 @@ Order and cart IDs are not marked, because they stay readable.
 
 [final-test.txt](../ml/data/final-test.txt) is a third locked set. Its layouts come from products that are not in the training or tuning files.
 
-Each set below was scored once with the retrained model. Both columns use the current rules, so they differ only in the model and its thresholds.
+[locked-test.txt](../ml/data/locked-test.txt) has 178 products that no other file has. It was scored once, to choose the current version:
 
-| Test set | Previous model, masked | Current model, masked | Previous model, harmless text masked | Current model, harmless text masked |
-|---|---|---|---|---|
-| final-test.txt | 251 of 268 | 252 of 268 | 43 | 25 |
-| public-test.txt | 148 of 160 | 150 of 160 | 44 | 23 |
-| commerce-test.txt | 87 of 107 | 93 of 107 | 34 | 20 |
-| Two private sets | 437 of 477 | 435 of 477 | 67 | 35 |
-| **Total** | **923 of 1012** | **930 of 1012** | **188** | **103** |
+| Result, of 689 values | Previous release | Current version |
+|---|---:|---:|
+| Hidden | 605 | 622 |
+| Missed without a suggestion | 76 | 47 |
+| Harmless parts hidden | 251 | 145 |
+| Needless suggestions to click | 10 | 63 |
 
-The current model masks 19 values that the previous model missed. It misses 12 that the previous model masked. Seven of the 19 come from one address import file. The 12 include a MySQL password in a Linux audit record, an all-digit key, and several usernames. The gain in masked values is small. The drop in masked harmless text is the clearer result.
+The current version hides 28 values that the previous release left visible. It leaves 11 visible that the previous release hid, none of them a password or key. [PLAN.md](../ml/PLAN.md) has every experiment behind this version.
 
-These locked sets have now been used to choose a model. [locked-test.txt](../ml/data/locked-test.txt) replaces them, with 178 products that no other file has. Score it only once, for the next final choice: `npm run ml:eval -- locked-test.txt --final`. A unit test checks that the file has not changed. Mark new examples with the rules in [MARKING.md](../ml/MARKING.md).
+All of these sets have now been used to choose a model, so the next final choice needs a new one. A unit test checks that the locked file has not changed. Mark new examples with the rules in [MARKING.md](../ml/MARKING.md).
 
 [layouts.ts](../ml/layouts.ts) has the line layouts of about 110 kinds of software and logs, filled with invented values. One product in five is only for checking.
 

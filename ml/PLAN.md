@@ -143,11 +143,11 @@ The parity test must pass before any result from ideas 4, 5 and 8 counts.
 
 ## Step 6: Finish once
 
-- [ ] Freeze three versions before opening the locked test: **A**, the released app. **B**, the released model with the new rules, fixes and suggestions. **C**, everything, with the new model.
-- [ ] Run the unit, browser, composition, stress and speed checks, and the build, on B and C.
-- [ ] Score A, B and C on the locked test in one run, and look only at the totals.
-- [ ] Choose C if it passes, or else B if it passes, or else keep A.
-- [ ] Update the scores in `docs/development.md` and the model size in `README.md`. Ask before pushing or opening a pull request.
+- [x] Freeze three versions before opening the locked test: **A**, the released app. **B**, the released model with the new rules, fixes and suggestions. **C**, everything, with the new model.
+- [x] Run the unit, browser, composition, stress and speed checks, and the build, on C. B was only a fallback, so it was scored but not tested further.
+- [x] Score A, B and C on the locked test in one run, and look only at the totals.
+- [x] Choose C if it passes, or else B if it passes, or else keep A.
+- [x] Update the scores in `docs/development.md` and the model size in `README.md`. Ask before pushing or opening a pull request.
 
 A version passes on the locked test if, compared with A:
 - silent misses drop by at least 25% for C, or drop at all for B,
@@ -156,6 +156,22 @@ A version passes on the locked test if, compared with A:
 - it adds at most one needless suggestion to click for every four snippets,
 - it exposes no password or key that A hides, and
 - no kind of value has clearly more silent misses.
+
+**Result: C passes.** Scored once, on 425 snippets with 689 values.
+
+| | A, released | B, released model with new rules | C, new model |
+|---|---:|---:|---:|
+| Fully hidden | 605 | 611 | **622** |
+| Missed silently | 76 | 59 | **47** |
+| Partly hidden | 6 | 6 | 6 |
+| Harmless parts hidden | 251 | 241 | **145** |
+| Needless suggestions to click | 10 | 198 | **63** |
+| Masks that cover too much | 21 | 21 | 24 |
+| Snippets with every value hidden | 205 | 208 | **215** |
+
+C hides 28 values that A does not, and no longer hides 11 that A does: 6 usernames, 4 names of people and 1 other ID. None is a password or key. Usernames missed silently fall from 65 to 34, and names of people rise from 1 to 3 of 76. In the 364 snippets with real layouts, silent misses fall from 35 to 23. In the 61 written by hand, they fall from 41 to 24.
+
+The locked test is now used. The next final choice needs a new one.
 
 Targets on the check files at the end of the project:
 
@@ -204,6 +220,7 @@ Targets on the check files at the end of the project:
 | 2026-12-26 | 5 | Hide at 0.4 to 0.8 and suggest at 0.03 to 0.2, with the new model | 0.7 hides 7 fewer harmless parts, but only suggests a user after `user=` | Hide at 0.5, suggest at 0.04 |
 | 2026-12-26 | 5 | Rules for names in links, bank codes, sessions, and Redis, game server and Kubernetes commands | | Used |
 | 2026-12-26 | 5 | **Result** | 1,255 hidden, 46 silent, 103 harmless parts hidden, 53 harmless suggestions, 293 snippets fully protected. In products that training never uses, 642 of 746 hidden. One username that was hidden at the start of step 4 is not now. 8% slower on mixed logs | Passed. Two targets are just missed: 103 harmless parts for 100, and 5 partly hidden values for 4 |
+| 2026-12-26 | 6 | Locked test, scored once | 76 to 47 silent misses, and 251 to 145 harmless parts hidden | C chosen |
 
 Silent misses by kind, in the active files: 52 usernames, 6 other IDs, 5 passwords or keys, 4 IP addresses or hosts, 2 emails, and 1 each of person name, phone and address.
 
