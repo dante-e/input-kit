@@ -128,7 +128,7 @@ describe('whole values', () => {
   });
 
   it('masks a whole encoded value in a URL query', () => {
-    expect(output('GET /a?contact=Nadia%20Al-Mansoor HTTP/1.1')).toBe('GET /a?contact=VALUE_1 HTTP/1.1');
+    expect(output('GET /a?contact=Nadia%20Al-Mansoor HTTP/1.1')).toBe('GET /a?contact=NAME_1 HTTP/1.1');
     expect(output('GET /a?name=Chlo%C3%A9%20O%27Sullivan&page=2')).toBe('GET /a?name=NAME_1&page=2');
     expect(output('GET /a?customerName=Nadia+Al-Mansoor&page=2')).toBe('GET /a?customerName=CUSTOMER_1&page=2');
     const text = 'GET /a?q=blue%20shoes&sort=price%20asc&status=in%20progress';

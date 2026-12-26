@@ -67,18 +67,23 @@ Surround a value with `⟦` and `⟧` when masking it and leaving it are both ac
 
 Order and cart IDs are not marked, because they stay readable.
 
-| Test set | Version | Fully masked | Unmarked masks |
-|---|---|---|---|
-| public-test.txt | `94163a2` | 148 of 160 | 44 |
-| public-test.txt | Current rules, same model | 148 of 160 | 44 |
-| public-test.txt | Current rules, retrained model (not used) | 147 of 160 | 30 |
-| commerce-test.txt | `94163a2` | 87 of 107 | 44 |
-| commerce-test.txt | Current rules, same model | 87 of 107 | 34 |
-| commerce-test.txt | Current rules, retrained model (not used) | 86 of 107 | 28 |
+[final-test.txt](../ml/data/final-test.txt) is a third locked set. Its layouts come from products that are not in the training or tuning files.
 
-The retrained model used `EMB=8 POSW=1.8` and a threshold of 0.3. It masked less ordinary text, but it also missed a password and a session ID that the current model finds. The locked sets have now been used for this comparison, so use new logs for the next final check.
+Each set below was scored once with the retrained model. Both columns use the current rules, so they differ only in the model and its thresholds.
 
-Three more files hold training and tuning data. [logs-train.txt](../ml/data/logs-train.txt) has real log lines from openly licensed projects, with invented values. [log-templates.ts](../ml/log-templates.ts) writes everyday logs from templates. [logs-dev.txt](../ml/data/logs-dev.txt) has lines from other files of the same projects: compare versions on it, and never train on it.
+| Test set | Previous model, masked | Current model, masked | Previous model, harmless text masked | Current model, harmless text masked |
+|---|---|---|---|---|
+| final-test.txt | 251 of 268 | 252 of 268 | 43 | 25 |
+| public-test.txt | 148 of 160 | 150 of 160 | 44 | 23 |
+| commerce-test.txt | 87 of 107 | 93 of 107 | 34 | 20 |
+| Two private sets | 437 of 477 | 435 of 477 | 67 | 35 |
+| **Total** | **923 of 1012** | **930 of 1012** | **188** | **103** |
+
+The current model masks 19 values that the previous model missed. It misses 12 that the previous model masked. Seven of the 19 come from one address import file. The 12 include a MySQL password in a Linux audit record, an all-digit key, and several usernames. The gain in masked values is small. The drop in masked harmless text is the clearer result.
+
+These locked sets have now been used to choose a model. Collect new logs for the next final check.
+
+Three more files hold training and tuning data. [logs-train.txt](../ml/data/logs-train.txt) has real log lines from openly licensed projects, with invented values. [log-templates.ts](../ml/log-templates.ts) writes everyday logs from templates. [logs-dev.txt](../ml/data/logs-dev.txt) has lines from other files of the same projects: compare versions on it, and never train on it. [gaps-dev.txt](../ml/data/gaps-dev.txt) has invented examples of values that earlier models missed. Use it in the same way.
 
 Use the public cases to catch regressions. They have been used to guide changes, and the stress tests repeat templates. For a release check, set aside whole sources from unfamiliar applications before tuning. Keep repeated lines and variations of one template on the same side of the split. Include both sensitive and ordinary inputs in the scripts and formats you expect to encounter. Report each group separately.
 

@@ -131,7 +131,8 @@ describe('experimental ML detector (ContextNet + GBDT hybrid)', () => {
   });
 
   it('keeps Unicode names whole, including combining marks and supplementary characters', () => {
-    expect(mlHits('a.json', '{"customerName":"𠮷田","familyName":"張","displayName":"山田・太郎"}'))
+    // A rule finds the first two by their field
+    expect(detectAllFindings([source('a.json', '{"customerName":"𠮷田","familyName":"張","displayName":"山田・太郎"}')], rules(), { experimentalMl: true }).map((f) => f.matchValue))
       .toEqual(['𠮷田', '張', '山田・太郎']);
     expect(mlHits('a.log', 'INFO user_name=Noe\u0308l locale=fr-CA\nINFO customer="Анна Смирнова" status=200'))
       .toEqual(['Noe\u0308l', 'Анна Смирнова']);

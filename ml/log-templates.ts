@@ -1,9 +1,10 @@
+import { GIVEN_NAMES, isCommonWord } from '../src/core/detection/word-lists.ts';
 import type { Snippet } from './snippets.ts';
 
 /**
  * Everyday log lines from many kinds of software, with invented values.
  * UPPERCASE slots hold values to hide and lowercase slots hold values to leave readable.
- * Do not copy lines from `public-test.txt` or `commerce-test.txt` here: they must stay unseen.
+ * Do not copy lines from a locked test file here: they must stay unseen.
  */
 const LOG_GROUPS: Record<string, string[]> = {
   auth: [
@@ -65,6 +66,17 @@ const LOG_GROUPS: Record<string, string[]> = {
     '{"device":"{DEVICE}","action":"{verb}","otp":"{NUMBER}"}',
     '{ts} INFO  GET /{path1}/{ACCOUNT}/{noun}s 200 {n}ms',
     '{ts} INFO  street={STREET} confirmed=true',
+    '{ts} DEBUG {verb} request street={STREET}',
+    '{"{idKey}" => "{ACCOUNT}", "born" => "{DOB}", "{key}" => "{status}"}',
+    '{ts} INFO  dob={DOB} {idKey}={ACCOUNT}',
+    '{ts} INFO  valid_from={date} exported_on={date}',
+    'const {idWord} = "{ACCOUNT}"; // {prose}',
+    'Workstation: {PC}  Logon type: {n}',
+    'Domain: {const}  Logon type: {n}',
+    'Computer Name = {PC}',
+    '{svc} host={svc}-{n} device={noun}-{adj}-{n}',
+    'User-Name = "{LOGIN}"',
+    'Filter-Name = "{adj}"',
     '{ts} INFO  recipient={NAME} city={CITY} postcode={NUMBER} weight={ratio}',
     '{"street":"{STREET}","city":"{CITY}","country":"NL","parcels":{n}}',
     'const {idWord} = "{ACCOUNT}";',
@@ -261,16 +273,172 @@ const LOG_GROUPS: Record<string, string[]> = {
     'X-Powered-By: {Class}/{version}',
     'Set-Cookie: sid={SECRET}; Path=/{svc}; HttpOnly',
   ],
+  access: [
+    '{IP} - {LOGIN} [{clf}] "GET /{svc}/{noun} HTTP/1.1" {code} {n}',
+    '{IP} - - [{clf}] "GET /{svc}/{noun} HTTP/1.1" {code} {n} "-" "{Browser}/{version}"',
+    '{epoch} {n} {IP} {const}/{code} {n} GET http://{svc}.example/{noun} {LOGIN} {const}/- text/html',
+    '{epoch} {n} {IP} {const}/{code} {n} GET http://{svc}.example/{noun} - {const}/- text/html',
+    '{date} {time} {LOGIN} {IP} {port} {svc} {code} {n}',
+    '{date} {time} {svc} {IP} {port} - {code} {n}',
+    '{ts} {daemon}[{pid}]: [{LOGIN}] {past} from {IP}',
+    '{ts} {daemon}[{pid}]: [{adj}] {noun} {past}',
+    '{ts} {daemon}[{pid}]: {LOGIN}@{svc} [{IP}] {past}',
+    '{ts} {daemon}[{pid}]: <{n}:{LOGIN}> {past}',
+    '{ts} {daemon}[{pid}]: <{n}:{noun}> {past}',
+    '{ts} {daemon}[{pid}]: {LOGIN} ({IP}) - {prose}',
+    '{ts} {daemon}[{pid}]: {noun} ({n}) - {prose}',
+    '{ts} {daemon}: {prose}',
+    '{ts} {daemon}[{pid}]: {verb} {noun} {past}, code {n}',
+    '# Client: {LOGIN}[{LOGIN}] via {svc} [{IP}]',
+    '# Pool: {svc}[{n}] via {noun} [{adj}]',
+    '{LOGIN}({n}) opened {noun} {n} on {svc}',
+    '{method}({n}) opened {noun} {n} on {svc}',
+    '[{date} {time}] ({LOGIN}) {verb} {noun}',
+    '[{date} {time}] ({daemon}) {verb} {noun}',
+    '{date} {time} - ({IP}) {LOGIN} - {prose}',
+    '{LOGIN} pts/{n} {IP} {time} still logged in',
+    '{LOGIN} {pid} {ratio} {ratio} {n} {n} pts/{n} S {time} {prog}',
+  ],
+  commands: [
+    '$ {tool} --host {svc} --user {LOGIN} --secret {PASSWORD} {noun}',
+    '$ {tool} -h {svc} -U {LOGIN} -W {PASSWORD}',
+    '$ {tool} -h {svc} -n {n} -o {noun}.txt --mode {adj}',
+    '$ {tool} {verb} {svc} --format {prog} --level {level}',
+    'type=EXECVE msg=audit({epoch}:{n}): argc=4 a0="{tool}" a1="-u" a2="{LOGIN}" a3="-w{PASSWORD}"',
+    'type=EXECVE msg=audit({epoch}:{n}): argc=3 a0="{tool}" a1="{verb}" a2="--{adj}"',
+    'type=EXECVE msg=audit({epoch}:{n}): argc=3 a0="{tool}" a1="-f{noun}.conf" a2="-v{n}"',
+    'CommandLine: {tool}.exe -k {PASSWORD} -x {verb}',
+    'CommandLine: {tool}.exe -k {adj} -x {verb}',
+    'process started: {tool} -t {n} -r {region} -c {path}',
+    'process started: {tool} --login={LOGIN} --passphrase={PASSWORD}',
+    '{ts} {daemon}[{pid}]: ({LOGIN}) CMD ({tool} -x{PASSWORD} {verb})',
+    '{ts} {daemon}[{pid}]: exec {tool} -m{n} -s{noun} -l{adj}',
+    '"login" "{PASSWORD}"',
+    '"{verb}" "{noun}:{adj}" "{n}"',
+    'args=["{tool}", "-p", "{PASSWORD}", "{verb}"]',
+    'args=["{tool}", "-p", "{port}", "{verb}"]',
+  ],
+  sessions: [
+    'GET /{svc}/{noun};{sessKey}={SECRET}?page={n} HTTP/1.1',
+    'GET /{svc}/{noun}?lang={locale}&{sessKey}={SECRET} HTTP/1.1',
+    'GET /{svc}/{noun};v={version}?page={n}&theme={adj} HTTP/1.1',
+    '{ts} INFO  http session {SECRET} {past} after {dur}',
+    '{ts} INFO  {sessKey}: {SECRET}, idle {dur}',
+    '{ts} INFO  asset /{svc}/{hex16}.js served, etag {hex8}',
+    '{ts} INFO  redirect to /{svc}?build={hex8}&rev={version}',
+    'Cookie: theme={adj}; {sessKey}={SECRET}',
+    'Cookie: theme={adj}; consent={n}; lang={locale}',
+  ],
+  alerts: [
+    '[{epoch}] {const}: {svc};{Product};{level};{n};{prose}',
+    '[{epoch}] PAGE SENT: {LOGIN};{svc};{Product};{level};{prose}',
+    '[{epoch}] ACK: {svc};{n};{n};{LOGIN};{prose}',
+    '[{epoch}] ACK: {svc};{n};{n};{NAME};ask {First} about the {noun}',
+    'ALERT {svc} {level}: {prose} (on call: {NAME}, {PHONE})',
+    'ALERT {svc} {level}: {prose} (threshold {n}, value {n})',
+    'Incident {n}: {First} is looking at the {noun}, {First} has the {noun} keys',
+    'Incident {n}: Grafana is looking at the {noun}, Jenkins has the {noun} logs',
+    'escalated to {NAME} after {dur}',
+    'escalated to {Product} after {dur}',
+    'maintenance {date} {time}, contact {First} on {PHONE}',
+    'maintenance {date} {time}, ticket {n}, window {dur}',
+    'please ring {First} at {PHONE} before {time}',
+    'callback number {PHONE} left by {NAME}',
+    'reference number {n} left by {Product}',
+    'CEF:0|{Product}|{Product}|{version}|{n}|{Product}|{n}|src={IP} suser={LOGIN} act={status}',
+    'CEF:0|{Product}|{Product}|{version}|{n}|{Product}|{n}|cat={noun} act={status} cnt={n}',
+  ],
+  rows: [
+    ';{ACCOUNT};{First};{Last};{STREET};{ZIP};{CITY};{PHONE}',
+    ';{sku};{Product};{adj};{price};{n};{status};{currency}',
+    '{Last};{First};{STREET};{CITY};{ZIP};{status}',
+    '{n};{LOGIN};{First} {Last};{role};{status}',
+    '{n};{Product};{svc};{noun};{status}',
+    'STREET: {STREET}  CITY: {CITY}  ZIP: {ZIP}  LAND: SE',
+    'WERKS: {n}  LGORT: {sku}  MENGE: {ratio}  EINHEIT: ST',
+    'TOWN={CITY} POSTCODE={ZIP} CARRIER={Class}',
+    'ZONE={adj} WAREHOUSE={svc} CARRIER={Class}',
+    '{First}|{Last}|{PHONE}|{CITY}|{date}',
+    '{Class}|{noun}|{n}|{region}|{date}',
+    'filter: { surname: "{Last}", postcode: "{ZIP}" }',
+    'filter: { status: "{status}", kind: "{const}" }',
+    'last_name={Last} first_name={First} zip={ZIP}',
+    'table_name={table} column_name={key} type={noun}',
+  ],
+  audit: [
+    '{"action":"{noun}.{verb}","actor":{"type":"User","displayName":"{NAME}","login":"{LOGIN}"},"outcome":"{enum}"}',
+    '{"action":"{noun}.{verb}","target":{"type":"{Class}","displayName":"{Product}","state":"{enum}"},"outcome":"{enum}"}',
+    '{"event_type":"{const}","user_name":"{NAME}","source_label":"{Product}","result":"{enum}"}',
+    '{"event_type":"{const}","app_name":"{Product}","policy":"{Product}","result":"{enum}"}',
+    '{"risk":{"level":"{enum}","reasons":"{prose}","velocity":"{enum}"},"client":{"os":"{Os}","browser":"{Browser}"}}',
+    '{"operator":"{LOGIN}","category_type":"{Product}","operation_detail":"{prose}"}',
+    '{"requestUri":"/api/v{n}/{noun}s/{hex8}/lifecycle/{verb}","threatSuspected":"false","behaviors":"{enum}"}',
+    '{"sender":{"login":"{LOGIN}","type":"User"},"repository":{"name":"{svc}","visibility":"{adj}"}}',
+    '{"user":{"username":"{LOGIN}","groups":["{role}","system:authenticated"]},"verb":"{verb}","objectRef":{"resource":"{noun}s","namespace":"{svc}"}}',
+    '{"objectRef":{"resource":"{noun}s","namespace":"{svc}","name":"{svc}-{noun}"},"stage":"ResponseComplete","verb":"{verb}"}',
+    '{"db_session":{"secret":"{SECRET}","issuer":"{svc}"},"grant":"{enum}"}',
+    '{"mfa_device":{"display_name":"{Product}","kind":"{mfa}"},"cluster":"{svc}"}',
+  ],
+  contrast: [
+    '{"filter":{"lastName":"{Last}","dob":"{DOB}"},"ns":"{svc}.{noun}"}',
+    '{"filter":{"lastState":"{status}","day":"{date}"},"ns":"{svc}.{noun}"}',
+    '{"customerName":"{ASIAN}","{idKey}":"{ACCOUNT}"}',
+    '{"displayName":"{ASIAN}","familyName":"{Last}"}',
+    '{"displayName":"{Company}","vendor":"{Company}"}',
+    '{"domainOwner":"{Company}","hits":{n}}',
+    '"first_name"=>"{First}", "last_name"=>"{Last}", "dob"=>"{DOB}"',
+    '"starts_on"=>"{date}", "state"=>"{status}"',
+    'Q: Which town are you in? A: {CITY}',
+    'Q: Which plan do you use? A: {Product}',
+    'Q: Your name? A: {NAME}',
+    '{tool} configure set secret_key {SLASHED}',
+    '{tool} configure set region {region}',
+    'export {idWord} = "{ACCOUNT}";',
+    'Check {idWord}={ACCOUNT} and reply to {EMAIL}.',
+    'dispatch to {NAME}, {STREET}, {CITY}',
+    'dispatch to {Product}, dock {n}, {adj}',
+    'GET /{noun}s?sort=session HTTP/1.1',
+    'GET /{noun}s?view=password&page={n} HTTP/2.0',
+    '"GET /{svc} HTTP/1.1" 200 {n} "-" "Mozilla/5.0 (X11; {Os}) AppleWebKit/{ratio} (KHTML, like Gecko) Chrome/{version} Mobile Safari/605.1.15"',
+    'TLSv1.3 {cipher} {curve} - {port}',
+    '{ts} {daemon}: login {status}, {prose}',
+    '{ts} FAILED {daemon}: {prose}',
+    '{ts} {daemon}[{pid}]: session {epoch} closed',
+    '{ts} {daemon}[{pid}]: login failure for {LOGIN}',
+    '{"expires":"0001-01-01T00:00:00Z","name":"{svc}-{noun}","login":"root"}',
+    '{"expires":"9999-12-31T23:59:59Z","session_recording":"{adj}","login":"{LOGIN}"}',
+    'assignees: [{LOGIN}, {LOGIN}]',
+    'labels: [{noun}, {adj}]',
+  ],
+  plain: [
+    '{ts} {foreign}',
+    '{ts} {level} {foreign}, {foreign}',
+    '{"status":"{foreign}","count":{n}}',
+    '{noun}: {foreign}; {noun}: {foreign}',
+    '{foreign}: {First} {Last}',
+    '{Phrase}: {Phrase} vs. {Phrase}, {Phrase} {n}-{n}',
+    '{Phrase}: {Phrase}, {Phrase}: {Phrase}, note: {prose}',
+    '{n}x {Product}, {n}x {Phrase}, {Phrase}: {Phrase}',
+    '{Phrase} {past}. {Phrase} {adj}, {Phrase}: {First} {Last}',
+    '{hex12}: Pull complete',
+    '{hex12}: {Phrase}',
+    'Status: {Phrase} for {pkg}:{version}',
+    'Starting {Class}. {Phrase} {past}. Quit the server with CONTROL-C.',
+    'resource {svc}store{n} in group {svc}-rg {status}',
+    '{"code":"{digits6}","type":"{noun}","ok":true}',
+    '{"pin":"{NUMBER}","type":"{noun}"}',
+  ],
 };
 
 const list = (words: string) => words.split(' ');
 const LOGIN_WORDS = list('skylark bluebird moose nightowl pixel gardener quasar biscuit tundra marlin cobbler zephyr noodle rocket sparrow captain wizard maverick');
 const FIRST = list('amina bruno carla dmitri elif femi greta hiro ines jonas kavya lars mirela nadia oskar paula quentin rosa stefan tuva umar vera wanda xenia yusuf zofia marek leila tomas ingrid mei kwame anneke rajesh siobhan pedro linh tariq bjorn chiara dale robin paige grant miles faith');
 const LAST = list('okafor lindgren moreau castillo novak haddad brandt sorensen petrov ferreira kowalska nakamura osei varga dimitrov reyes holm tanaka mbeki santoro iyer oconnell vandenberg achterberg rahman quist fontaine wood marsh field price small');
+const OTHER_FIRST = [...GIVEN_NAMES].filter((name) => /^\p{L}{3,}$/u.test(name) && !isCommonWord(name));
 const CITIES = list('Tilburg Aarhus Porto Gdansk Ravenna Leeds Uppsala Malaga Tampere Ghent Pune Fresno Boise Dayton Kisumu Osaka Lausanne Graz Halifax Toledo');
 const SLOT = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
 
-export function templateCorpus(count = 5000, seed = 77): Snippet[] {
+export function templateCorpus(count = 10000, seed = 77): Snippet[] {
   let state = seed;
   const random = () => {
     state = (state + 0x6d2b79f5) | 0;
@@ -284,6 +452,13 @@ export function templateCorpus(count = 5000, seed = 77): Snippet[] {
   const title = (word: string) => word[0]!.toUpperCase() + word.slice(1);
   const chars = (alphabet: string, n: number) => Array.from({ length: n }, () => alphabet[int(0, alphabet.length - 1)]).join('');
   const hex = (n: number) => chars('0123456789abcdef', n);
+  // Mostly names the model has not memorized, so it has to use the text around them
+  const first = () => random() < 0.35 ? pick(FIRST) : pick(OTHER_FIRST);
+  const last = () => {
+    if (random() < 0.35) return pick(LAST);
+    const syllables = Array.from({ length: int(1, 2) }, () => pick(list('ka lo mi ra ten bor sel vi du ha gre ol pe zan tor wil fe ju mar nor ba ri kos sha ty bel dra em gu ho')));
+    return syllables.join('') + pick(list('sen ström ski ez ova ini ard mann berg ides yan dze escu ley ton ford wala dottir ier aux ink sma ura moto oglu wicz ell man ner a'));
+  };
   const MIXED = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
   const svc = () => pick(list('billing catalog search checkout inventory notifier gateway scheduler media reports ledger sync mailer importer pricing storefront backoffice crawler metrics archive'));
@@ -360,7 +535,24 @@ export function templateCorpus(count = 5000, seed = 77): Snippet[] {
     idWord: () => pick(['customer', 'account', 'member', 'policy', 'subscriber', 'patient', 'device', 'invoice', 'contract', 'wallet']),
     idKey: () => pick(['customerId', 'account', 'account_no', 'memberNo', 'policy_number', 'loyaltyNo', 'userRef', 'device_id', 'invoice', 'contractId', 'acctRef', 'subscriber', 'patient_id', 'transactionId', 'cust_ref', 'merchantAccount']),
     path1: () => pick(['customers', 'accounts', 'members', 'devices', 'v1/users', 'patients', 'api/invoices']),
+    clf: () => `${pad(int(1, 28))}/${pick(list('Jan Feb Apr Jun Sep Nov'))}/${int(2009, 2026)}:${time()} +0${int(0, 9)}00`,
+    code: () => pick(['200', '204', '301', '302', '400', '401', '403', '404', '407', '500', '503']),
+    daemon: () => pick([
+      () => pick(list('snmpd rpcbind keepalived charon unbound named avahi-daemon collectd nscd autofs rsyslogd gpsd inetd telegraf monitd exim4 opendkim clamd spamd haproxy varnishd kubelet dockerd crond upsd nmbd winbindd accel-pppd iscsid multipathd lvmetad')),
+      () => `${pick(list('mail auth sync queue proxy relay watch log net disk time print vpn radius dns'))}${pick(['d', '-server', '-agent', 'daemon', 'mon', 'ctl'])}`,
+    ])(),
+    tool: () => pick(list('dbtool backupctl syncer pushcli archiver restic certtool exporter loadtest migrator filesync vaultcli')),
+    sessKey: () => pick(['jsessionid', 'JSESSIONID', 'PHPSESSID', 'sessionId', 'session', 'sess_id', 'connect.sid']),
+    enum: () => pick(list('ALLOW DENY UNKNOWN NEUTRAL SKIPPED CHALLENGE Inherited Enabled Disabled Computer Mobile LOW MEDIUM HIGH Default Standard Restricted Unverified Trusted NotApplicable Succeeded')),
+    Company: () => `${pick(['Google', 'Facebook', 'Oracle', 'Siemens', 'Contoso', 'Northwind', 'Adobe', 'Initech', 'Philips'])}${pick([' LLC', ', Inc.', ' GmbH', ' AB', ' Ltd', ''])}`,
+    cipher: () => pick(['TLS_AES_128_GCM_SHA256', 'TLS_CHACHA20_POLY1305_SHA256', 'ECDHE-RSA-AES256-GCM-SHA384']),
+    curve: () => pick(['X25519', 'P-256', 'secp384r1', 'X448']),
+    digits6: () => chars('0123456789', 6),
+    foreign: () => pick(['Rechnung erstellt', 'Zahlung eingegangen', 'inaktiv', 'Bestellung storniert', 'Lieferung unterwegs', 'zamówienie wysłane', 'płatność przyjęta', 'nieaktywny', 'faktura wystawiona', 'betalning mottagen', 'avslutad', 'pågår', 'Paiement accepté', 'Commande expédiée', 'en attente', 'pedido enviado', 'pago recibido', 'activo', 'consegna completata', 'in lavorazione', 'betaling ontvangen', 'afgerond', 'tilaus lähetetty', 'objednávka přijata', 'siparis tamamlandi']),
+    Phrase: () => `${pick(list('First Second Green Yellow Main Front Side Open Daily Total Half Upper Lower Fresh Grilled Corner Early Late Shared Static System Network Remote Local Pending'))} ${pick(list('Half Hall Court Table Round Stage League Division Salad Soup Coffee Check Layer Volume Cache Image Files Changes Issue Result Entry Group Side Stop Track'))}`,
     // Values to hide
+    ASIAN: () => pick(list('佐藤花子 鈴木・一郎 王小明 李娜 김민준 高橋健 陳美玲 박서연 渡辺・直美 張偉 𠮷村 林')),
+    SLASHED: () => `${chars(MIXED, int(8, 14))}/${chars(MIXED, int(5, 9))}/${chars(MIXED, int(10, 18))}`,
     ACCOUNT: () => pick([
       () => chars('0123456789', int(6, 12)), () => `${pick(['ACC', 'CU', 'MB', 'POL', 'D', 'KT'])}${pick(['', '-'])}${chars('0123456789', int(5, 11))}`,
       () => `${pick(['cust', 'acct', 'usr', 'dev', 'mbr'])}_${chars('0123456789abcdefghjkmnpqrstuvwxyz', int(6, 14))}`, () => hex(int(9, 24)), () => `C${int(1000, 99999)}`,
@@ -372,21 +564,24 @@ export function templateCorpus(count = 5000, seed = 77): Snippet[] {
     SERVICE: () => `${pick(['mailer', 'report', 'sync', 'svc', 'app', 'batch', 'crm'])}${pick(['-', '_'])}${pick(['bot', 'user', 'sender', 'runner', 'agent', 'writer'])}`,
     NUMBER: () => chars('123456789', int(5, 9)),
     HEX: () => hex(16),
+    ZIP: () => pick([chars('123456789', 5), `${int(1000, 9999)} ${chars('ABCDEFGHJK', 2)}`, `${chars('ABCDEFGH', 1)}${int(1, 9)}${chars('ABCDEFGH', 1)} ${int(1, 9)}${chars('ABCDEFGH', 2)}`]),
     TRACEPARENT: () => `00-${hex(32)}-${hex(16)}-01`,
     REQUEST: () => pick([`${chars(MIXED, 12)}`, `${hex(8)}-${hex(4)}-4${hex(3)}-a${hex(3)}-${hex(12)}`]),
-    DEVICE: () => pick([`d-${hex(10)}`, `${chars('ABCDEF0123456789', 12)}`, `${title(pick(FIRST))}s-${pick(['MacBook', 'iPhone', 'Air', 'laptop'])}`]),
+    DEVICE: () => pick([`d-${hex(10)}`, `${chars('ABCDEF0123456789', 12)}`, `${title(first())}s-${pick(['MacBook', 'iPhone', 'Air', 'laptop'])}`]),
+    DOB: () => `${int(1940, 2006)}-${pad(int(1, 12))}-${pad(int(1, 28))}`,
+    PC: () => `${(first()[0]! + last()).toUpperCase()}-${pick(['LT', 'PC', 'LAPTOP', 'WS2'])}`,
     LOGIN: () => pick([
-      () => pick(FIRST), () => pick(LAST), () => pick(FIRST)[0]! + pick(LAST), () => `${pick(FIRST)}.${pick(LAST)}`,
-      () => `${pick(FIRST)}${int(1, 99)}`, () => `${pick(LAST)}_${pick(FIRST)[0]}`, () => pick(LOGIN_WORDS), () => `${pick(LOGIN_WORDS)}${int(1, 2020)}`,
-      () => pick(LAST) + pick(FIRST)[0]!, () => `${pick(['u', 'emp', 'x', 'adm-'])}${int(10000, 999999)}`,
+      () => first(), () => last(), () => first()[0]! + last(), () => `${first()}.${last()}`,
+      () => `${first()}${int(1, 99)}`, () => `${last()}_${first()[0]}`, () => pick(LOGIN_WORDS), () => `${pick(LOGIN_WORDS)}${int(1, 2020)}`,
+      () => last() + first()[0]!, () => `${pick(['u', 'emp', 'x', 'adm-'])}${int(10000, 999999)}`,
     ])(),
-    First: () => title(pick(FIRST)), Last: () => title(pick(LAST)),
-    NAME: () => pick([`${title(pick(FIRST))} ${title(pick(LAST))}`, `${title(pick(FIRST))} ${title(pick(LAST))}`, `${title(pick(LAST))}, ${title(pick(FIRST))}`, `${title(pick(FIRST))} ${pick([...'ABJKLMRST'])}. ${title(pick(LAST))}`]),
+    First: () => title(first()), Last: () => title(last()),
+    NAME: () => pick([`${title(first())} ${title(last())}`, `${title(first())} ${title(last())}`, `${title(last())}, ${title(first())}`, `${title(first())} ${pick([...'ABJKLMRST'])}. ${title(last())}`]),
     CITY: () => pick(CITIES),
-    STREET: () => pick([`${int(1, 400)} ${title(pick(LAST))} ${pick(['Street', 'Lane', 'Road'])}`, `${title(pick(LAST))}${pick(['straat', 'gasse', 'weg'])} ${int(1, 200)}`]),
+    STREET: () => pick([`${int(1, 400)} ${title(last())} ${pick(['Street', 'Lane', 'Road'])}`, `${title(last())}${pick(['straat', 'gasse', 'weg'])} ${int(1, 200)}`]),
     PHONE: () => pick([`+${int(30, 49)} ${int(20, 99)} ${int(100, 999)} ${int(1000, 9999)}`, `(555) 01${int(0, 9)}-${int(1000, 9999)}`]),
     IP: () => pick(['203.0.113.', '198.51.100.', '10.4.7.', '192.168.12.']) + int(1, 254),
-    EMAIL: () => `${pick(FIRST)}.${pick(LAST)}@${pick(['harbor', 'maple'])}.example`,
+    EMAIL: () => `${first()}.${last()}@${pick(['harbor', 'maple'])}.example`,
     PASSWORD: () => pick([`${title(pick(LOGIN_WORDS))}${int(10, 9999)}${pick(['!', '#', '$', ''])}`, `${chars(MIXED, int(9, 16))}`, `${pick(LOGIN_WORDS)}-${pick(LOGIN_WORDS)}-${int(1, 99)}`]),
     SECRET: () => pick([() => chars(MIXED, int(18, 40)), () => hex(32), () => `${chars(MIXED, 20)}.${chars(MIXED, 24)}`])(),
     MAC: () => Array.from({ length: 6 }, () => hex(2)).join(':'),
