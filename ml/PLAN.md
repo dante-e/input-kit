@@ -1,0 +1,169 @@
+# Model improvement plan
+
+Goal: fewer sensitive values that go unnoticed, in any kind of log, without exposing anything that is hidden today and without hiding more harmless text.
+
+This version follows the [audit](PLAN-AUDIT.md). The audit has the evidence, and this file has the work. Work through the steps in order, except that step 3 can run beside steps 0 to 2. Each step has a finish line. Record results in the log at the end.
+
+## Where we start
+
+Current model (`b3de6f2`) on the ten check files: 435 snippets with 1,317 marked values.
+
+| Result | Rules only | Rules and model |
+|---|---:|---:|
+| **Fully hidden** | 1,004 | **1,214** |
+| Partly hidden | 2 | 5 |
+| Only suggested | 0 | 8 |
+| **Missed silently** | 311 | **90** |
+| Harmless parts hidden | 33 | 133 |
+| Harmless parts suggested | 0 | 3 |
+| Masks that cover too much | 22 | 23 |
+| Snippets with every value hidden | 187 | 276 |
+
+Where the 90 silent misses happen:
+
+| Stage | Misses | Fix |
+|---|---:|---|
+| The model never looks at the value | 12 | Code, step 0 |
+| The first quick filter rejects it | 27 | Filter and data, steps 4 and 5 |
+| The model scores it too low | 49 | Suggestions, data and context, steps 2, 4 and 5 |
+| A later filter throws it away | 2 | Code, step 0 |
+
+`dev.txt`, `challenge.txt` and `complex.txt` are already solved. They only guard against regressions, and are reported separately from the seven active files. `logs-dev.txt` shares projects with `logs-train.txt`, so it does not show how the model handles unfamiliar products.
+
+## Rules for every step
+
+1. **Hidden stays hidden.** At least 1,214 values stay fully hidden on the check files. No password or key that is hidden today becomes visible, whatever the total says.
+2. **Count hidden and suggested values separately.** A suggestion stays visible until someone clicks it, and copying never waits for that.
+3. **Change one thing at a time**, and judge it with `npm run ml:quick`.
+4. **Compare runs in pairs.** Use the same three seeds for the old and new settings. Report each difference, the average and the worst. Keep an idea if the average improves and no pair gets clearly worse, at the same number of harmless parts hidden. Use more seeds only for close finalists.
+5. **Keep the locked test locked.** Do not train on it, read its misses, or write a rule for one of its lines.
+6. **Record every experiment**, including the ones that fail.
+
+## Step 0: Fix what is broken
+
+These need no new data. They come first because they affect every later measurement.
+
+- [ ] **Two values are found and then thrown away.** A Swedish postal code (`903 26`) and a city in a SAP field (`ORT01=Madrid`) score high, and `isOrdinaryWords` drops them. Fix the general cause, and keep ordinary words readable.
+- [ ] **The model never looks at 12 values.** Find why `forEachCandidate` skips each one, and fix the ones with a general cause.
+- [ ] **The trainer and the app disagree about what the rules find.** `labelSnippet` runs only part of the rules, so it counts 411 values missed where the app misses 313. Make it use the same steps as the app without the model.
+- [ ] **Validation contains no real logs.** `train.py` calls a row real when its weight is above 1.5, and keeps every real row in training. Use the group name instead, and hold out some real products.
+- [ ] **The speed test hardly uses the model.** Add a log with many formats to `tests/bench/benchmark.ts`.
+- [ ] **The model is downloaded twice**, for the page and for the worker. Load it once, and unpack it on the first scan. The masking must still work offline and must send nothing.
+
+**Finish line:** `labelSnippet` and the app agree on the missed values, or each remaining difference is explained. All tests pass. At least 1,214 values stay hidden, and no more than 133 harmless parts are hidden. Record a new baseline.
+
+## Step 1: Make the measurements trustworthy
+
+- [ ] Report for each run: values hidden, values hidden or suggested, silent misses, snippets fully protected, harmless parts hidden, harmless suggestions, partial masks, and masks that cover too much.
+- [ ] Report suggestions as groups to click, the number of snippets with a needless one, and the worst snippet.
+- [ ] Split results by kind of value (username, person name, email, address, password, key or token, other ID), by file, and by the stage that failed.
+- [ ] Show the solved files and the active files separately.
+- [ ] Check that a suggestion covers the whole value. The evaluator now accepts any overlap.
+- [ ] In `ml:quick`: paired seeds, cutoffs passed as settings and not edited into the code, and comparison at the same number of harmless parts hidden.
+- [ ] Stop with an error when a file is missing. Save each result with the commit and a hash of its inputs.
+- [ ] Make `SEED` change every random part of training, or write down which parts it leaves fixed.
+
+**Finish line:** comparing the current settings with themselves reports no difference, and one command prints everything needed to decide.
+
+## Step 2: Suggest what the model is unsure about
+
+The app drops every score between the two cutoffs, unless the value is in a JSON `name` field.
+
+First fix how suggestions behave:
+
+- [ ] Count a repeated value once in the footer and on the Copy button.
+- [ ] Give one value one row, even when the model labels its copies differently.
+- [ ] After a click, hide every copy, including copies that the model did not flag.
+
+Then turn them on:
+
+- [ ] Keep the hide cutoff at 0.35. Compare suggest cutoffs of 0.1 and 0.2, together with the cutoff of the first quick filter. Nine of its 27 rejected values score between 0.1 and 0.35.
+- [ ] Add unit tests for each case, and one browser test for the click.
+
+A hide cutoff of 0.5 looked better at first, because it hid 94 harmless parts and not 133. It also left 16 more sensitive values visible until someone reviews them, so it is not used.
+
+**Finish line:** 80 or fewer silent misses, at least 1,214 values still hidden, 100 or fewer harmless suggestions, and no password or key newly visible.
+
+## Step 3: Build a new locked test
+
+All current test sets have been used to choose models. They are check files now.
+
+- [ ] Write a short marking guide first, with the unclear cases. Order and cart IDs stay readable. Server names are "either is fine".
+- [ ] Collect logs from products that appear in none of our files: web servers, databases, cloud services, security tools, mail, desktop and mobile apps, payments, Kubernetes and SAP Commerce.
+- [ ] Use only sources whose license allows it, and record both. Replace every person, address and secret with an invented one of a similar shape.
+- [ ] Mark each file twice: once by the main agent, and once by a sub-agent that sees only the guide. Settle the differences, and check a sample by hand, because two agents can make the same mistake.
+- [ ] Keep a list of the products in training, checking and the locked test, and test that they do not overlap.
+- [ ] Leave the locked file out of ordinary training, evaluation and experiment copies. Lock it with a checksum.
+
+**Finish line:** 250 to 300 values that the rules miss at a fixed commit, 30 to 40 new products, 100 to 200 harmless snippets, and no product above 5% of the values.
+
+## Step 4: Collect examples of what we miss
+
+About 98% of the "hide this" examples are made up. The largest real file has 17,480 examples, and only 203 are values to hide.
+
+- [ ] Give each current miss a kind and a reason before collecting, so that code problems are not treated as data problems.
+- [ ] Collect real layouts by gap: usernames without a clear field name, passwords in commands and audit records, addresses in tables, names in free text.
+- [ ] Pair each one with a similar harmless line: `User alice.smith authenticated` beside `User authentication failed`.
+- [ ] Collect hard harmless values: service accounts, packages, classes, file paths, table and column names, settings, product and order IDs, build numbers.
+- [ ] Hold out 1 in 5 products for checking. Never split a product.
+- [ ] Turn fixed patterns, such as `user "x"`, into rules, and test them on harmless lines.
+- [ ] Look for wrong labels: list "harmless" training values that the model scores above 0.7.
+- [ ] Track products, layouts, kinds of value and near-copies, not only the number of rows.
+
+**Finish line:** about 1,500 real "hide this" examples that the rules miss, from about 100 products. This is a guide. Train after each batch, and stop collecting when a batch stops helping.
+
+## Step 5: Test ideas from a fixed list
+
+Test everything on this list, even if several fail in a row. Add an idea only by writing it here first. Each idea gets one quick run with three seeds, and one follow-up at most.
+
+| Order | Idea | Why |
+|---|---|---|
+| 1 | The examples from step 4 | Real examples are the largest gap |
+| 2 | 100%, 50%, 25%, 10% and 0% of the made-up examples | They may teach layouts that real logs do not have |
+| 3 | Quick recipe, quick recipe with learned calibration, and full recipe | Shows whether the helper networks help. Remove them if not |
+| 4 | Let the network read more words around the value | It reads 3 words and 14 characters before, and 2 words and 14 characters after. A wider window alone changes nothing, so change the hashing in `context-net.ts` and `train.py` together |
+| 5 | Table headers, column position, separators and nearby fields | A username in a table often has its only clue in the header line |
+| 6 | Set the first quick filter again, using real logs | It rejects 27 of the 90 misses |
+| 7 | Lower cutoffs for passwords and keys | They matter most |
+| 8 | A model up to about twice the size | A model five times the size hid 5 to 10 more values |
+
+The parity test must pass before any result from ideas 4, 5 and 8 counts.
+
+**Limits:** 200 KB compressed for the model, downloaded once, and at most 10% slower on both speed tests.
+
+## Step 6: Finish once
+
+- [ ] Freeze three versions before opening the locked test: **A**, the released app. **B**, the released model with the new rules, fixes and suggestions. **C**, everything, with the new model.
+- [ ] Run the unit, browser, composition, stress and speed checks, and the build, on B and C.
+- [ ] Score A, B and C on the locked test in one run, and look only at the totals.
+- [ ] Choose C if it passes, or else B if it passes, or else keep A.
+- [ ] Update the scores in `docs/development.md` and the model size in `README.md`. Ask before pushing or opening a pull request.
+
+A version passes on the locked test if, compared with A:
+- silent misses drop by at least 25% for C, or drop at all for B,
+- it fully hides at least as many values,
+- it hides no more harmless parts,
+- it adds at most one needless suggestion to click for every four snippets,
+- it exposes no password or key that A hides, and
+- no kind of value has clearly more silent misses.
+
+Targets on the check files at the end of the project:
+
+| Result | Now | Target |
+|---|---:|---:|
+| Silent misses | 90 | 67 or fewer |
+| Fully hidden | 1,214 | 1,214 or more |
+| Partly hidden | 5 | 5 or fewer |
+| Harmless parts hidden | 133 | 100 or fewer |
+| Harmless suggestions | 3 | 100 or fewer |
+| Masks that cover too much | 23 | 23 or fewer |
+| Snippets with every value hidden | 276 | 276 or more |
+
+## Log
+
+| Date | Step | What was tried | Result | Decision |
+|---|---|---|---|---|
+| 2026-12-26 | Before | Keep examples that the rules catch (`COVERED=1`) | More values hidden, but about 35 more harmless parts too | Not used |
+| 2026-12-26 | Before | `W_TPL=0.4`, `W_LOGS=6` | Within luck | Not used |
+| 2026-12-26 | Before | `BUCKETS=32768 EMB=16`, with and without wider layers | 5 to 10 more values hidden | Try a smaller increase in step 5 |
+| 2026-12-26 | Before | Hide cutoff 0.5, suggest cutoff 0.2 | 90 to 80 silent misses, but 16 fewer values hidden | Not used |
