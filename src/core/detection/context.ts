@@ -4,6 +4,8 @@ import { makeDecisionKey } from '../review.ts';
 import type { FindingCategory, RawFinding, ReviewRules } from '../types.ts';
 import { makeRawFindingFromJsonLeaf } from './json.ts';
 import { isEverydayWord } from './ml/features.ts';
+import { scanFullNames, scanJoinedNames } from './names.ts';
+import { isDirectoryGroup } from './prose.ts';
 import {
   NON_SECRET_KV_LITERALS,
   PLACEHOLDER_TOKEN_RE,
@@ -82,6 +84,27 @@ function createEmitter(prefix: string, known: SpanIndex, out: RawFinding[]) {
     const id = `${prefix}:${out.length}`;
     out.push(leaf ? makeRawFindingFromJsonLeaf(id, sourceId, target, leaf, match) : { ...match, id, sourceId, target });
   };
+}
+
+/** Names that the rules and the model missed or found only a part of. The parts are replaced. */
+export function addFullNames(all: RawFinding[], regions: SearchRegion[]): RawFinding[] {
+  const known = new SpanIndex(all.filter((f) => !f.needsReview));
+  const names: RawFinding[] = [];
+  const emit = createEmitter('name', new SpanIndex([]), names);
+  for (const region of regions) {
+    const matches: TextSpanMatch[] = [];
+    scanFullNames(region.text, matches);
+    scanJoinedNames(region.text, matches);
+    for (const m of matches) {
+      if (!known.contains(regionKeyOf(region), m.start, m.end) && !isDirectoryGroup(region.text, m.start)) emit(region, m);
+    }
+  }
+  if (names.length === 0) return all;
+  const wider = new SpanIndex(names);
+  return all.filter((f) => {
+    const { start, end } = spanOf(f);
+    return f.userDefined || !wider.contains(findingRegionKey(f), start, end);
+  }).concat(names);
 }
 
 const SECRET_CATEGORIES = new Set<FindingCategory>(['credential', 'json_secret', 'api_key', 'private_key', 'email']);

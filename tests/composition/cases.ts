@@ -55,6 +55,14 @@ export const PAYLOADS: Case[] = [
     name: 'yaml', text: 'env: staging\nsmtp:\n  username: mailer\n  password: "k9#Lm2@vQx"\ncontact:\n  name: Chiara Bellandi\n  email: chiara@example.it',
     leaks: ['Lm2@vQx', 'Bellandi', 'chiara@example.it'], keeps: ['staging'],
   },
+  {
+    name: 'ldap', text: 'bind failed dn="cn=Priya Venkataraman,ou=Finance,dc=corp,dc=example" group="cn=Domain Admins,ou=Groups,dc=corp"',
+    leaks: ['Priya', 'Venkataraman'], keeps: ['ou=Finance', 'Domain Admins'],
+  },
+  {
+    name: 'prose', text: 'Card 4000-0012-3456-7890 declined for Amina El-Mansouri (DOB: 1988-11-03). Rent 221B Baker St, Apt 2 - ref 88419204',
+    leaks: ['4000', '0012', 'Mansouri', '1988-11-03', 'Baker'], keeps: ['declined'],
+  },
 ];
 
 export const BENIGN: Case[] = [

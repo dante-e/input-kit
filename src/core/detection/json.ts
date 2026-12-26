@@ -6,6 +6,7 @@ import type {
   RawFinding,
 } from '../types.ts';
 import { passesAbaRouting, scanCardNumbers } from './identifiers.ts';
+import { scanPhrases } from './phrases.ts';
 import { getIdentifierKeyPrefix, getSensitiveKeyPrefix, isSensitiveJsonKey } from './rules.ts';
 import {
   PLACEHOLDER_TOKEN_RE,
@@ -143,6 +144,21 @@ export function makeRawFindingFromJsonLeaf(
   };
 }
 
+const PHRASE_KEY_RE =
+  /salary|wage|compensation|hetu|fiscale|^nif$|curp|bsn|cedula|personnummer|passport|^(?:dni|nie|nino|cpf|pesel)$|birth|^dob$|plate|licen[cs]e|policy|employee|member|insurance|loyalty|code|passcode|otp|mnemonic|seed|recovery/i;
+const PERSONAL_KEY_RE = /^(?:email|emailaddress|phone|phonenumber|mobile|dob|birthdate|dateofbirth|ssn|sin|password|username|surname)$/;
+
+function hasPersonalSibling(leaves: JsonValueNode[], index: number): boolean {
+  const parent = leaves[index]!.parentKey;
+  for (let i = Math.max(0, index - 5); i < Math.min(leaves.length, index + 6); i++) {
+    const other = leaves[i]!;
+    // Only strings know their parent key.
+    if (i === index || other.type !== 'string' || other.parentKey !== parent || other.keyName === undefined) continue;
+    if (PERSONAL_KEY_RE.test(normalizeFieldKey(other.keyName))) return true;
+  }
+  return false;
+}
+
 export function detectJsonFindings(params: {
   sourceId: string;
   target: FindingTarget;
@@ -157,7 +173,7 @@ export function detectJsonFindings(params: {
   if (!parsed.valid) return null;
 
   const findings: RawFinding[] = [];
-  for (const leaf of parsed.leaves) {
+  for (const [index, leaf] of parsed.leaves.entries()) {
     if (leaf.type === 'null') continue;
     if (leaf.type === 'string' && leaf.decodedValue.length === 0) continue;
 
@@ -310,6 +326,16 @@ export function detectJsonFindings(params: {
       }
     }
 
+    // 2d. A `name` beside an email, a phone or a birth date in the same object is a person's
+    if (normKey === 'name' && leaf.type === 'string' && /^\p{L}[\p{L}\p{M} .,'’-]{1,63}$/u.test(leaf.decodedValue) &&
+        hasPersonalSibling(parsed.leaves, index)) {
+      findings.push({
+        id: nextId(), sourceId, target, start: leaf.rawStart, end: leaf.rawEnd, category: 'identifier', severity: 'mask',
+        reason: 'Name beside contact details detected', matchValue: leaf.decodedValue, lookupKey: leaf.decodedValue,
+        labelPrefix: 'NAME', userDefined: false, jsonInfo: wholeJsonInfo,
+      });
+    }
+
     // 3. Identifier JSON key (suggest only)
     const idPrefix = leaf.keyName !== undefined ? getIdentifierKeyPrefix(leaf.keyName) : undefined;
     if (
@@ -332,6 +358,28 @@ export function detectJsonFindings(params: {
         userDefined: false,
         jsonInfo: wholeJsonInfo,
       });
+    }
+
+    if (/^(?:gps|geo|home|user|current|start|end|origin|pickup|dropoff)?(?:lat|lng|lon|latitude|longitude)$/.test(normKey) &&
+        /^-?\d{1,3}\.\d{3,}$/.test(leaf.decodedValue)) {
+      findings.push({
+        id: nextId(), sourceId, target, start: leaf.rawStart, end: leaf.rawEnd, category: 'identifier', severity: 'mask',
+        reason: 'Coordinate detected', matchValue: leaf.decodedValue, lookupKey: leaf.decodedValue,
+        labelPrefix: 'LOCATION', userDefined: false, jsonInfo: wholeJsonInfo,
+      });
+    }
+
+    // Rules for running text also need the key: {"licensePlate": "CK 471 ZT"}
+    if (leaf.keyName !== undefined && leaf.keyName.length <= 40 && leaf.decodedValue.length <= 160 && PHRASE_KEY_RE.test(leaf.keyName)) {
+      const label = `${leaf.keyName.replace(/(?<=\p{Ll})(?=\p{Lu})|[_-]+/gu, ' ').toLowerCase()}: `;
+      const matches: TextSpanMatch[] = [];
+      scanPhrases(label + leaf.decodedValue, matches);
+      for (const m of matches) {
+        if (m.start < label.length) continue;
+        findings.push(makeRawFindingFromJsonLeaf(nextId(), sourceId, target, leaf, {
+          ...m, start: m.start - label.length, end: m.end - label.length,
+        }));
+      }
     }
 
     // A card number stored as a JSON number

@@ -1,0 +1,822 @@
+### windows-security-event
+An account failed to log on. Subject: Security ID: S-1-5-18 Account Name: «jkowalski» Account Domain: CORP Logon Type: ‹3› Workstation Name: «JKOWALSKI-PC» Source Network Address: «203.0.113.44» Status: ‹0xC000006D›
+### sudo-auditd
+Dec 26 09:14:02 db01 sudo: «mhernandez» : TTY=pts/0 ; PWD=/home/«mhernandez» ; USER=root ; COMMAND=‹/usr/bin/systemctl restart postgres›
+type=USER_AUTH msg=audit(1766740442.311:9912): pid=4411 uid=0 acct="«mhernandez»" exe="/usr/sbin/sshd" hostname=«198.51.100.7» res=‹failed›
+### ssh
+Dec 26 09:15:11 bastion-1 sshd[812]: Failed password for invalid user «tnguyen» from «198.51.100.9» port 51022 ssh2
+Dec 26 09:15:19 bastion-1 sshd[812]: Accepted publickey for «r.oduya» from «198.51.100.9» port ‹51024› ssh2: RSA SHA256:«uNiVztksCsDhcc0u9e8BgrJXVGDozeW3ek5rbMYmUcQ»
+### git-log
+commit 8f4e2a1c9b3d4e7a8c1f2d5b6a9e0c3f11223344
+Author: «Siobhan Gallagher» <«siobhan.g@example.ie»>
+Date:   Fri Dec 25 18:28:10 2026 +0000
+
+    ‹Fix race in invoice exporter›
+
+    Co-authored-by: «Dmitri Volkov» <«dvolkov@example.com»>
+    Reviewed-by: «Siobhan Gallagher» <«siobhan.g@example.ie»>
+### sip
+INVITE sip:«+14165550123»@sip.example.com SIP/2.0
+From: "«Yusuf Demir»" <sip:«yusuf.demir@voip.example.com»>;tag=1928301774
+CSeq: ‹314159 INVITE›
+User-Agent: ‹Zoiper›
+### radius
+rad_recv: Access-Request packet from host «10.20.30.40» port 1645, id=‹112›, length=88
+	User-Name = "«bkapoor»"
+	User-Password = "«Mango-Lassi-88»"
+	NAS-Port = ‹3›
+### cef
+CEF:0|Acme|Gateway|4.1|100|‹Login blocked›|7|src=«203.0.113.8» suser=«ofarrell.d» duser=«Dervla O'Farrell» cs1Label=Reason cs1=‹geo mismatch› outcome=failure
+### docker-run
+$ docker run -d --name api -e DB_PASSWORD='«t0p$ecret-DB»' -e STRIPE_KEY=«sk_live_51HxYz9Qw8Er7Ty6Ui5Op4» -e ‹NODE_ENV=production› -p 8080:80 acme/api:‹1.4.2›
+### curl-verbose
+* Connected to localhost port 443
+> GET /me HTTP/1.1
+> Authorization: Basic «YWRtaW46U3VwZXJTM2NyZXQh»
+> X-CSRF-Token: «b7d1f0c2a94e4f6d8e21»
+< HTTP/1.1 ‹200 OK›
+< Set-Cookie: remember_me=«Zm9vYmFyOjEyMzQ1»; Path=/; ‹HttpOnly›
+### curl-user
+curl -u «deploy»:«Gr33n-Turtle!» -T build.tar.gz https://localhost/upload --retry ‹3›
+### otpauth
+Provisioning URI: otpauth://totp/Acme:«wen.li@example.com»?secret=«JBSWY3DPEHPK3PXP»&issuer=‹Acme›&digits=6
+### magic-link
+Sent login link http://localhost:3000/auth/callback?token_hash=«pkce_9a8b7c6d5e4f3a2b1c0d»&type=‹magiclink›
+### ruby-inspect
+[ActionController::Parameters] {"utf8"=>"✓", "user"=>{"first_name"=>"«Oluwadamilola»", "last_name"=>"«Bankole»", "password"=>"[FILTERED]", "dob"=>"«1979-02-28»"}, "commit"=>"‹Save changes›"}
+### rust-debug
+DEBUG checkout: Customer { id: 991, full_name: "«Matilde Ferreira»", contact: Contact { email: Some("«matilde@example.pt»"), phone: Some("«+351 912 345 678»") }, tier: ‹Gold› }
+### csharp-exception
+System.ArgumentException: Customer '«Bartholomew Finch»' has no payment method (Parameter '‹customer›')
+   at Acme.Billing.Charge(Customer c) in C:\Users\«bfinch»\src\Billing.cs:line ‹88›
+### php-print-r
+Array
+(
+    [name] => «Zeynep Kaya»
+    [email] => «zeynep@example.com.tr»
+    [plan] => ‹enterprise›
+    [address] => Array
+        (
+            [street] => «Bağdat Caddesi 114»
+            [city] => «Istanbul»
+        )
+)
+### elixir
+[info] params: %{"card" => %{"number" => "«5105105105105100»", "cvc" => "«314»"}, "holder" => "«Aleksander Nowak»", "currency" => "‹PLN›"}
+### vcard
+BEGIN:VCARD
+VERSION:‹3.0›
+N:«Okonkwo»;«Chidinma»;;Dr.;
+FN:«Chidinma Okonkwo»
+TEL;TYPE=CELL:«+234 803 555 0142»
+EMAIL:«chidinma@example.ng»
+ADR;TYPE=HOME:;;«17 Marina Road»;«Lagos»;;;Nigeria
+BDAY:«1985-06-14»
+END:VCARD
+### ical
+BEGIN:VEVENT
+SUMMARY:‹Quarterly sync›
+ORGANIZER;CN="«Henrike Vogel»":mailto:«henrike@example.de»
+ATTENDEE;CN=«Pavel Novák»;PARTSTAT=‹ACCEPTED›:mailto:«pavel@example.cz»
+END:VEVENT
+### gps
+{"device":"tracker-7","lat":«43.653226»,"lng":«-79.383184»,"battery":‹0.82›,"speed_kmh":‹41.5›}
+### exif
+GPS Position : «43 deg 39' 11.61" N, 79 deg 22' 59.46" W»
+Exposure Time : ‹1/250›
+### crypto
+withdrawal to «bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh» amount ‹0.05 BTC› from «0x742d35Cc6634C0532925a3b844Bc454e4438f44e»
+### seed-phrase
+wallet import: mnemonic="«legal winner thank year wave sausage worth useful legal winner thank yellow»" path=‹m/44'/60'/0'/0/0›
+### mrz
+OCR result: «P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<»
+«L898902C36UTO7408122F1204159ZE184226B<<<<<10» confidence=‹0.97›
+### vehicle
+claim 5521: vin=«1HGCM82633A004352» plate=«CBKT 482» driver_licence=«N2510-40706-90915» status=‹open›
+### azure
+DefaultEndpointsProtocol=https;AccountName=‹acmestore›;AccountKey=«Zm9vYmFyYmF6cXV4Zm9vYmFyYmF6cXV4Zm9vYmFyYmF6cXV4Zm9vYmFyYmF6cXV4Zm9vYmFyYmF6cXV4Zg==»;EndpointSuffix=core.windows.net
+### azure-sas
+GET http://localhost/container/report.csv?sv=2022-11-02&se=2026-12-31&sr=b&sp=r&sig=«aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5bC7dE9f%3D» ‹200›
+### mongo-uri
+MongoServerError: auth failed mongodb+srv://«appuser»:«p%40ssW0rd%21»@localhost/orders?‹retryWrites=true›
+### chat-export
+[25/12/2026, 18:04] «Nneka»: hey can you resend the invoice to «nneka.obi@example.com»
+[25/12/2026, 18:05] «Tomás Rivera»: sure, my new number is «647 555 0133» btw
+[25/12/2026, 18:06] «Nneka»: ‹thanks!›
+### support-ticket
+Customer «Gwendolyn Pryce» says her date of birth is «14 March 1962» and her SIN is «130 692 544». ‹Refund issued.›
+### medical-note
+Pt «Rajesh Iyer», 54M, MRN «00482913», seen by Dr. «Helena Strand» for ‹hypertension›. Rx: ‹lisinopril 10 mg›.
+### french
+2026-12-25 ERREUR paiement refusé pour le client «Jean-Baptiste Lefèvre», né le «03/11/1988», téléphone «06 12 34 56 78», motif: ‹fonds insuffisants›
+### spanish
+El usuario «Joaquín Etxeberria» (DNI «12345678Z») no pudo iniciar sesión: ‹contraseña incorrecta›
+### german
+Kunde «Friederike Baumgärtner», geb. «12.04.1971», Steuer-ID «86095742719», ‹Mahnung verschickt›
+### japanese
+お客様名: «佐藤 花子» 電話番号: «090-1234-5678» ステータス: ‹処理済み›
+### proto-text
+user { name: "«Anneke de Vries»" email: "«anneke@example.nl»" age: ‹34› ssn: "«536-22-8194»" }
+### edn
+{:user/name "«Caoimhe Byrne»" :user/email "«caoimhe@example.ie»" :user/role ‹:admin› :api-key "«ak_7f6e5d4c3b2a19087f6e»"}
+### toml
+[owner]
+name = "«Thandiwe Mokoena»"
+dob = «1990-05-27»
+[database]
+password = "«c0rrect-horse»"
+enabled = ‹true›
+### windows-registry
+"DefaultUserName"="«agrabowski»"
+"DefaultPassword"="«Winter2026!»"
+"AutoAdminLogon"="‹1›"
+### powershell
+$cred = New-Object PSCredential("«CORP\lbianchi»", (ConvertTo-SecureString "«Espresso#19»" -AsPlainText -Force)); ‹Get-Service›
+### ansible
+fatal: [web01]: FAILED! => {"changed": ‹false›, "cmd": "mysql -u root -p«Pl4ybook!» -e 'show tables'", "msg": "‹non-zero return code›"}
+### kerberos
+AS-REQ from «jkowalski»@CORP.EXAMPLE.COM: ‹KDC_ERR_PREAUTH_FAILED›
+### dhcp
+DHCPACK on «10.1.2.33» to «a4:83:e7:1f:00:9c» (‹lobby-printer›) via eth0
+### slack-webhook
+posting to https://hooks.slack.com/services/«T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX» ‹ok›
+### twilio
+{"to":"«+12125550187»","body":"Your code is «482913». ‹Do not share it.›","sid":"«SM1234567890abcdef1234567890abcdef»"}
+### otp
+sms sent: ‹Your verification code› is «773120», pin reset temp password «Kiwi-4471»
+### kv-pipe
+evt=signup|name=«Ngozi Umeh»|email=«ngozi@example.ng»|plan=‹pro›|src=«203.0.113.77»
+### fixed-table
+ id | full_name         | email                | status
+----+-------------------+----------------------+--------
+  1 | «Svetlana Orlova»   | «s.orlova@example.ru»  | ‹active›
+  2 | «Kwabena Asante»    | «kwabena@example.gh»   | ‹closed›
+### markdown-table
+| Name | Phone | Role |
+|---|---|---|
+| «Birgitta Holm» | «+46 70 123 45 67» | ‹viewer› |
+### html-table
+<tr><th>Name</th><td>«Ignacio Fuentes»</td></tr><tr><th>Status</th><td>‹Pending›</td></tr>
+### jest-diff
+    -   "customerName": "«Leocadia Prieto»",
+    +   "customerName": "«Leo Prieto»",
+        "total": ‹42.5›,
+### k8s-env-dump
+Environment:
+      POSTGRES_PASSWORD:  «hunter2-prod»
+      SMTP_USER:          «mailer-bot»
+      LOG_FORMAT:         ‹json›
+### js-object
+{ userId: 'u_8812', displayName: '«Persephone Adair»', emailVerified: ‹true›, accessToken: '«ya29.a0AfH6SMBx7yQ9kLmN»' }
+### email-reply
+On Fri, Dec 25, 2026 at 6:28 PM «Marguerite Duval» <«m.duval@example.fr»> wrote:
+> ‹The export still fails.›
+> Regards,
+> «Marguerite Duval»
+> «+33 6 12 34 56 78»
+### signature
+Best regards,
+«Alasdair McTavish»
+‹Senior Account Manager›
+### benign-build
+‹[4/9] RUN npm ci --omit=dev› ‹sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08› ‹12.4s›
+‹added 1184 packages in 22s› ‹webpack 5.91.0 compiled successfully in 8214 ms›
+### benign-go-panic
+‹goroutine 17 [running]:›
+‹main.(*Server).handleCharge(0xc0001a4000, {0x7f3a1c, 0xc0000b2000})›
+‹	/app/server.go:214 +0x1d›
+### benign-k8s
+‹Warning  BackOff  3m (x12 over 9m)  kubelet  Back-off restarting failed container›
+‹Limits: cpu: 500m memory: 512Mi› ‹Readiness probe failed: HTTP probe failed with statuscode: 503›
+### benign-git
+‹On branch feature/checkout-retry› ‹Your branch is ahead of 'origin/main' by 2 commits.›
+### benign-prose
+‹The Checkout Service retries three times. March and May releases were delayed. See Release Notes and Grand Central Dispatch docs.›
+### benign-sql-plan
+‹Seq Scan on orders  (cost=0.00..35.50 rows=2550 width=4) (actual time=0.011..0.312 rows=2550 loops=1)›
+### benign-metrics
+‹http_request_duration_seconds_bucket{method="POST",route="/charge",le="0.25"} 129389›
+### b2-teams-transcript
+«Farida Rahimi»   0:03
+‹Can everyone see my screen?›
+«Magnus Eklund»   0:07
+‹Yes, looks good.›
+### b2-call-notes
+Called «Roisin Doyle» at «416-555-0162», left voicemail. Husband «Declan» will call back. Policy no. «HX-4410928». ‹Follow up Tuesday.›
+### b2-hr-email
+Hi team, please welcome «Bronwen Llewellyn» who starts Monday. Her employee ID is «E-004512» and salary is «$92,500». ‹Laptop is ordered.›
+### b2-resume-json
+{"basics":{"name":"«Ximena Paredes»","label":"‹Backend developer›","phone":"«(604) 555-0171»","url":"http://localhost","location":{"address":"«2190 Yukon Street»","postalCode":"«V5Y 3P1»","city":"«Vancouver»"}}}
+### b2-shopify
+{"order":{"id":820982911946154508,"shipping_address":{"first_name":"«Bram»","last_name":"«Hoekstra»","address1":"«Prinsengracht 263»","zip":"«1016 GV»"},"line_items":[{"title":"‹Wool Scarf›","quantity":‹2›}]}}
+### b2-stripe-event
+{"type":"‹charge.failed›","data":{"object":{"id":"ch_3Pq","billing_details":{"name":"«Wolfgang Pichler»","email":"«w.pichler@example.at»"},"payment_method_details":{"card":{"brand":"‹visa›","fingerprint":"«Xt5EWLLDS7FJjR1c»","last4":"‹4242›"}},"client_secret":"«pi_3Pq_secret_Yx8Kq2Lm»"}}}
+### b2-airline
+PNR «K7QX2M» pax «MENDOZA/ALEJANDRA MS» flight ‹AC 834› seat ‹14C› ticket «0142398471120»
+### b2-hotel
+Reservation for «Tadeusz Wrona», room 412, arriving 2026-12-28, ‹2 nights›, loyalty «8830021947»
+### b2-insurance
+Claim opened: insured «Philippa Hargreaves», policy «POL-99120-A», incident at «55 Bloor St W, Toronto, ON M4W 1A5»
+### b2-java-tostring
+User{id=42, username='«kpetrov»', email='«kpetrov@example.bg»', address=Address{street='«ul. Vitosha 15»', city='«Sofia»'}, active=‹true›}
+### b2-kotlin
+Profile(firstName=«Saoirse», lastName=«Kinsella», dateOfBirth=«1993-04-02», newsletter=‹false›)
+### b2-swift
+Optional(App.User(name: "«Itziar Agirre»", token: "«eyJ0b2tlbiI6IjEyMyJ9abc»", age: ‹29›))
+### b2-go-spew
+(main.User) { Name: (string) (len=13) "«Kaveh Tehrani»", Email: (string) (len=17) "«kaveh@example.com»", Admin: (bool) ‹false› }
+### b2-perl-dumper
+$VAR1 = { 'fullname' => '«Ragnhild Berg»', 'pass' => '«fjord-77-lava»', 'role' => '‹editor›' };
+### b2-erlang
+{user,<<"«Zofia Lewandowska»">>,<<"«zofia@example.pl»">>,‹active›}
+### b2-graphql-response
+{"data":{"viewer":{"login":"«obrienk»","bio":"‹likes trains›","repositories":{"totalCount":‹14›}}}}
+### b2-github-actions
+Run echo "deploying as $‹GITHUB_ACTOR›"
+env: NPM_TOKEN: «npm_9sK2mXq7Lw3Rt8Vb5Nc1Zy6Pd4Hf0Jg2Ka8» ‹Node: 20.11.0›
+### b2-ssh-key
+ssh-ed25519 «AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl» «lotte@thinkpad»
+### b2-wifi
+wpa_supplicant: network={ ssid="‹CoffeeShop›" psk="«espresso-macchiato-9»" }
+### b2-snmp
+snmpwalk -v2c -c «pr1vateC0mm» 10.0.0.1 ‹sysDescr›
+### b2-ldap-search
+ldapsearch -D "cn=«Ottoline Fitzgerald»,ou=Staff,dc=example" -w '«Orch1d-House»' ‹objectClass=person›
+### b2-rdp
+xfreerdp /v:10.4.4.2 /u:«CORP\hnakamura» /p:«Sakura!2026» ‹/f›
+### b2-net-use
+net use Z: \\files01\share «Blue-Kettle-5» /user:«CORP\dkowalczyk» ‹/persistent:yes›
+### b2-smtp-dialog
+S: 220 mx ready
+C: RCPT TO:<«ilse.vandijk@example.nl»>
+S: ‹250 OK›
+C: Subject: ‹Your invoice›
+### b2-imap-log
+imap-login: Info: Login: user=<«ilse.vandijk@example.nl»>, method=‹PLAIN›, rip=«203.0.113.99»
+### b2-postgres-log
+LOG:  connection authorized: user=«nkiplagat» database=‹orders› SSL enabled
+FATAL:  password authentication failed for user "«nkiplagat»"
+### b2-mysql-log
+[Note] Access denied for user '«wbrennan»'@'«198.51.100.61»' (using password: ‹YES›)
+### b2-redis
+1766740442.123 [0 «10.8.0.3:51422»] "SET" "session:«a91f3c77e2d04b58»" "{\"uid\":‹551›,\"name\":\"«Esperanza Quintero»\"}"
+### b2-elastic
+{"_index":"‹users›","_source":{"fullName":"«Tuomas Virtanen»","mobile":"«+358 40 123 4567»","hetu":"«131052-308T»","tags":["‹beta›"]}}
+### b2-brazil
+Cliente «Thiago Nascimento», CPF «529.982.247-25», telefone «(11) 91234-5678», ‹pedido enviado›
+### b2-italy
+Utente «Fiorella Mancini» nata il «05/09/1980», codice fiscale «MNCFLL80P45H501X», ‹pagamento rifiutato›
+### b2-india
+Customer «Lakshmi Narayanan», PAN «ABCPL1234F», Aadhaar «2345 6789 0124», ‹KYC pending›
+### b2-korea
+이름: «김민준» 전화번호: «010-1234-5678» 상태: ‹완료›
+### b2-china
+姓名：«王小明» 身份证号：«11010519491231002X» 手机：«13812345678» 状态：‹成功›
+### b2-arabic
+العميل «محمد الفارسي» هاتف «+971 50 123 4567» الحالة ‹مكتمل›
+### b2-russian
+Клиент: «Екатерина Соколова», паспорт «4509 123456», телефон «+7 916 123-45-67», статус: ‹оплачено›
+### b2-allcaps
+SHIP TO: «MARGARET OKAFOR», «88 LAKESHORE DR», «OAKVILLE ON L6K 1G4» ‹STATUS OK›
+### b2-lowercase-prose
+customer «agnieszka zielinska» called about ‹late delivery›
+### b2-hash-inline
+user «svenja.k» changed password hash «$argon2id$v=19$m=65536,t=3,p=4$c29tZXNhbHQ$RdescudvJCsgt3ub1b7dWRWJTmaaJObG» ‹ok›
+### b2-ip-in-host
+https://«ip-10-3-4-5».ec2.internal/health ‹200›
+### b2-uuid-user
+GET /users/«0b9f7c1e-53d2-4a1c-9f0e-2b7d5a6c8e11»/avatar ‹304›
+### b2-ok-marketing
+‹Black Friday deals: save 20% on Wool Scarf and Leather Wallet. Call to action clicked 1204 times.›
+### b2-ok-docs
+‹Contact support if the Payment Gateway fails. Customer Portal and Account Settings are linked under Help Center.›
+### b2-ok-table
+| ‹Name› | ‹Type› | ‹Default› |
+|---|---|---|
+| ‹retryCount› | ‹number› | ‹3› |
+### b2-ok-psql
+ ‹table_name› | ‹row_estimate›
+------------+--------------
+ ‹orders›     |  ‹1200345›
+### b2-ok-codes
+‹error code 404, status code: 5021, exit code 137, zip code required, country code: 44, your code is invalid›
+### b2-ok-lat
+‹latency: 43.653 ms p50, lat_p99=12.5, flat=1.2345›
+### b2-ok-address
+‹address: 0x7ffeefbff5c8 at 3 connections close to 5 retry drive full; listening on address ›0.0.0.0
+### b2-ok-thanks
+‹Thanks,›
+‹The Billing Team›
+### b2-ok-plate
+‹license: MIT, template plate rendered, boilerplate v2, driver: pg 8.11›
+### b2-ok-react
+‹const [user, setUser] = useState(null); <Button label="Save Changes" onClick={handleSave} />›
+### b2-ok-python
+‹assert result.name == "Default Profile"; logger.info("Customer Success Team notified")›
+### b2-ok-css
+‹.card-number { color: #4532aa; margin: 0 1234px; font-family: "Helvetica Neue" }›
+### b2-ok-sql
+‹CREATE TABLE customer (name VARCHAR(80), password_hash TEXT NOT NULL, created_at TIMESTAMP);›
+### b2-ok-seed
+‹random seed: 42, seed = 1337, seeding database with 20 rows, recovery phrase required›
+### b2-ok-dates
+‹Released: 12/11/2026, next maintenance on 14 March 2027, uptime since 2026-01-02›
+
+### b3-datadog-apm
+2026-03-04T10:22:31.118Z ERROR [‹checkout-worker-7d9f›] trace_id=4bf92f3577b34da6a3ce929d0e0e4736 user.name="«Oluwaseun Adebayo»" user.email=«seun.adebayo@fastmail.com» msg="‹payment declined›" amount=‹129.99›
+### b3-rails
+Started POST "/members" for «81.103.44.17» at 2026-03-04 10:22:31 +0000
+Processing by ‹MembersController#create› as HTML
+  Parameters: {"utf8"=>"✓", "member"=>{"first_name"=>"«Siobhan»", "last_name"=>"«Gallagher»", "phone"=>"«07911 123456»", "postcode"=>"«SW1A 2AA»"}, "commit"=>"‹Create Member›"}
+### b3-hibernate
+DEBUG ‹o.h.type.descriptor.sql.BasicBinder› - binding parameter [1] as [VARCHAR] - [«Marguerite Delacroix»]
+DEBUG ‹o.h.type.descriptor.sql.BasicBinder› - binding parameter [2] as [VARCHAR] - [«marguerite.delacroix@orange.fr»]
+### b3-java-tostring
+INFO ‹c.a.OrderService› - Saving Customer{id=8841, firstName='«Kwabena»', lastName='«Osei-Mensah»', email='«kwabena.om@gmail.com»', tier=‹GOLD›}
+### b3-kotlin-data
+User(id=‹42›, fullName=«Ingrid Bjørnstad», birthDate=«1984-07-19», active=‹true›)
+### b3-python-dataclass
+Patient(mrn='«MRN-0098812»', name='«Tendai Moyo»', dob=datetime.date(«1991, 4, 12»), ward='‹B3›')
+### b3-go-struct
+main.Account{ID:‹91›, Owner:"«Yevgeny Sokolov»", Phone:"«+7 916 555-01-22»", Balance:‹1200›}
+### b3-rust-debug
+Employee { id: ‹7›, name: "«Chiamaka Eze»", ssn: Some("«512-44-9921»"), team: "‹platform›" }
+### b3-postgres-detail
+ERROR:  duplicate key value violates unique constraint "‹customers_email_key›"
+DETAIL:  Key (email)=(«r.villanueva@proton.me») already exists.
+### b3-postgres-failing-row
+DETAIL:  Failing row contains (‹118›, «Rosalind Whitcombe», «14 Larkspur Close, Bath», null, ‹active›).
+### b3-mysql-insert
+INSERT INTO `customers` (`id`,`name`,`phone`,`city`) VALUES (‹17›,'«Beatriz Figueiredo»','«+351 912 345 678»','«Lisboa»');
+### b3-sql-where
+SELECT * FROM ‹patients› WHERE last_name = '«Achterberg»' AND dob = '«1970-11-02»' LIMIT ‹10›;
+### b3-redis-monitor
+1709547751.223344 [0 «10.2.3.4»:51234] "‹SET›" "‹session:user›" "{\"n\":\"‹4›\",\"email\":\"«li.wei88@qq.com»\"}"
+### b3-smtp
+250 2.1.0 «<dimitra.pappas@otenet.gr>» sender ok
+RCPT TO:<«j.okonkwo@example.org»> 250 ‹Accepted›
+### b3-email-headers
+From: "«Dr. Hyacinth Obuya»" <«h.obuya@kemri.org»>
+To: «Lars Petersson» <«lars@petersson.se»>
+Subject: ‹Quarterly results›
+Received: from mail.example.com by mx1.example.com
+### b3-sip
+INVITE sip:«+14165550188»@sip.voip.example.com SIP/2.0
+From: "«Naveen Subramaniam»" <sip:«nsubramaniam»@voip.example.com>;tag=‹1928301774›
+### b3-voicemail
+‹New voicemail› from «(604) 555-0147» (‹32 seconds›): "Hi, this is «Gwendolyn Pratt» calling about the ‹broken heater›."
+### b3-hl7
+PID|1||«7788123»^^^HOSP^MR||«OYELARAN^FOLASADE^M»||«19790314»|F|||«221 Cedar Hollow Rd^^Durham^NC^27701»||«(919)555-0133»
+### b3-edi
+NM1*IL*1*«HOLLOWAY»*«DESMOND»*R***MI*«W199234567»~
+DMG*D8*«19660218»*M~
+### b3-fix
+8=FIX.4.4|35=‹D›|49=‹BUYSIDE›|1=«ACC-7781920»|55=‹AAPL›|38=‹100›|
+### b3-swift-mt103
+:50K:/«DE89370400440532013000»
+«HENRIETTE VOGEL»
+:59:/«GB29NWBK60161331926819»
+«TOBIAS ASHWORTH»
+:70:INVOICE 7712
+### b3-ansible
+ok: [‹web-01›] => {"changed": ‹false›, "ansible_facts": {"admin_password": "«Tr0ub4dor&3x»"}}
+### b3-terraform
++ resource "‹aws_db_instance›" "‹main›" {
+    + password = "«hunter2-Prod-99»"
+    + username = "«dbmaster_kim»"
+    + engine   = "‹postgres›"
+### b3-dockerfile
+Step 4/9 : ENV NPM_TOKEN=«npm_aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5» NODE_ENV=‹production›
+### b3-gitlog
+commit ‹9f3c2ab81e›
+Author: «Priyanka Raghunathan» <«priyanka.r@corp.io»>
+Date:   ‹Tue Mar 3 14:02:11 2026›
+    ‹Fix retry loop in queue consumer›
+### b3-gitblame
+‹a81be3f2› («Mateusz Kowalczyk» ‹2025-11-02 12:00:14 +0100› 88) ‹return total;›
+### b3-jenkins
+Started by user «Annelise Verhoeven»
+[Pipeline] ‹stage›
+### b3-jira
+[OPS-2231] Assignee: «Callum Drummond» | Reporter: «Xiomara Benitez» | Priority: ‹High› | Status: ‹In Progress›
+### b3-slack
+«@tomasz.wrobel» please reset the VPN for «Fatoumata Diallo», her badge is «B-448120»
+### b3-zoom
+«Ignacio Barrientos» joined the meeting (‹3 participants›)
+«Saoirse Kinsella» has left the meeting
+### b3-door
+‹2026-03-04 07:58:12› DOOR ‹MAIN-ENTRANCE› badge=«00448120» holder=«VERHOEVEN, ANNELISE» result=‹GRANTED›
+### b3-radius
+Access-Request User-Name = "«cdrummond»", Calling-Station-Id = "«a4:83:e7:1f:22:9b»", NAS-Port = ‹12›
+### b3-windows-event
+Account Name:		«mkowalczyk»
+Account Domain:		‹CORP›
+Logon Type:		‹3›
+Workstation Name:	«MKOWALCZYK-LT»
+### b3-dhcp
+DHCPACK on «192.168.1.44» to «3c:22:fb:9a:10:4e» («Gwens-iPhone») via ‹eth0›
+### b3-android
+I/‹AccountManager›: Account {name=«chiamaka.eze@gmail.com», type=‹com.google›}
+D/‹Telephony›: IMEI «490154203237518» IMSI «310150123456789»
+### b3-ios
+‹CNContact›: givenName=«Leocadia», familyName=«Marchetti», phoneNumbers=(«"+39 347 555 0192"»)
+### b3-csv-semicolon
+id;nachname;vorname;strasse;plz;ort
+‹1›;«Brandstätter»;«Liesl»;«Lindenweg 14»;«80331»;«München»
+### b3-csv-plain
+name,email,role
+«Adwoa Boateng»,«adwoa@boateng.gh»,‹editor›
+«Ruairi Campbell»,«ruairi@campbell.scot»,‹viewer›
+### b3-tsv
+full_name	dob	plan
+«Zsófia Horváth»	«1988-02-29»	‹premium›
+### b3-yaml
+customer:
+  name: «Emeka Nwosu»
+  address:
+    line1: «77 Harbour View Rd»
+    city: «Halifax»
+  plan: ‹basic›
+### b3-toml
+[database]
+host = "db.internal"
+password = "«s3cr3t-Pa55»"
+[owner]
+name = "«Thandiwe Khumalo»"
+### b3-ini-french
+nom=«Beauséjour»
+prenom=«Clothilde»
+adresse=«12 rue des Lilas»
+statut=‹actif›
+### b3-german-letter
+Sehr geehrte Frau «Achterberg», Ihre Bestellung ‹Nr. 7712› wurde versandt. Mit freundlichen Grüßen
+«Jürgen Pfeiffer»
+### b3-spanish-ticket
+La clienta «Xiomara Benítez» con DNI «48392017K» llamó desde el «612 345 678» por una ‹factura duplicada›.
+### b3-japanese
+顧客「«佐藤 健一»」様よりお問い合わせ。電話番号：«090-1234-5678»
+### b3-hindi
+ग्राहक: «आरव शर्मा», फ़ोन: «+91 98765 43210»
+### b3-stack-trace
+java.lang.IllegalArgumentException: Invalid user: «Ottoline Fairweather»
+	at ‹com.acme.users.UserValidator.validate(UserValidator.java:88)›
+	at ‹com.acme.api.UserController.save(UserController.java:41)›
+### b3-assert
+AssertionError: expected '«Peregrine Ashdown»' to equal '«Persephone Ashdown»'
+### b3-prompt
+{"role":"user","content":"‹Write a letter› to my landlord «Horatio Blackwood» at «9 Mill Lane, Ludlow». My name is «Delphine Ruiz»."}
+### b3-llm-answer
+Dear Mr. «Blackwood»,\n\n‹I am writing about the leak in the kitchen.›\n\nSincerely,\n«Delphine Ruiz»
+### b3-uber
+Driver «Mahmoud» arriving in ‹3 min› · ‹Toyota Prius› · «7XKB221» · pickup at «418 Orchard Ave»
+### b3-courier
+Parcel ‹1Z999AA10123456784› signed for by «T. HOLLOWAY» at ‹14:22›
+### b3-bank-sms
+Acct «XX4471» debited ‹Rs 2,500.00› on ‹04-Mar› to VPA «ramesh.k@okhdfcbank». Avl bal Rs 18,220.15
+### b3-kv-odd
+who=>«Benedikta Lund»;;where=>«Storgata 5, 0155 Oslo»;;what=>‹password reset›
+### b3-cookie
+Set-Cookie: remember_token=«eyJfcmFpbHMiOnsibWVzc2FnZSI6Ik1UST»; path=‹/›; ‹HttpOnly›; SameSite=‹Lax›
+### b3-curl
+curl -u «deploy:Zk9-vault!» -H "X-Api-Key: «9f8e7d6c5b4a39281706f5e4d3c2b1a0»" https://api.example.com‹/v2/items›
+### b3-psql-url
+psql "host=db.example.com port=‹5432› user=«reporting_anna» password=«pl3ase-R0tate»"
+### b3-resume
+«Cressida Vane» · «cressida@vane.dev» · «+44 20 7946 0958» · ‹Staff Engineer› · ‹10 years of experience›
+### b3-minutes
+Attendees: «Bartholomew Quill», «Anneke de Vries», «Hiroshi Tanaka»
+Action: «Anneke» to send ‹the budget› by ‹Friday›
+### b3-ok-k8s
+‹Warning  BackOff  3m (x12 over 9m)  kubelet  Back-off restarting failed container api in pod api-7c9d8b6f5-x2x9k›
+### b3-ok-npm
+‹added 1284 packages, and audited 1285 packages in 41s›
+‹found 0 vulnerabilities›
+### b3-ok-webpack
+‹asset main.4f2a.js 412 KiB [emitted] [minimized] (name: main)›
+### b3-ok-pytest
+‹tests/test_orders.py::test_refund_total PASSED [ 42%]›
+‹E       assert 14 == 15›
+### b3-ok-java
+‹INFO  org.apache.kafka.clients.consumer.ConsumerConfig - ConsumerConfig values: auto.offset.reset = latest›
+### b3-ok-prose
+‹The Customer Success team will review Pull Request 14 on Monday morning. Release Manager approval is required for Production Deploy.›
+### b3-ok-cities
+‹Region: Europe West, zone b, latency 14 ms, provider Google Cloud, plan Business Plus›
+### b3-ok-config
+‹log_level: debug, retries: 3, driver: overlay2, name: my-app, owner: platform-team›
+### b3-ok-titles
+‹Song: Bohemian Rhapsody, Page: Terms And Conditions, Button: Sign In, Error: Not Found›
+### b3-ok-names-tech
+‹Merged branch feature/new-login into main. Apache Tomcat started. Visual Studio Code opened. Amazon Web Services status OK.›
+### b3-ok-metrics
+‹cpu=0.42 mem=1312MiB p99=212ms code=200 bytes=48120 build=20260304.7 version=4.12.0›
+### b3-ok-called
+‹Function called Twice. Handler called Before Hook. Guest Network enabled. Patient Portal is down. Employee Handbook updated.›
+### b3-ok-codes
+‹exit code: 137, error code: 10061, status code: 404, zip code format invalid, country code: 1›
+### b3-ok-json
+{"name":"‹Pro Plan›","employee_count":‹4200›,"policy":"‹AdministratorAccess›","member_since":"‹2019›","error_code":‹50012›,"seed":‹123456›}
+
+### b4-elixir
+[info] Sent 200 in 12ms user=%User{id: ‹7›, name: "«Milagros Etxeberria»", email: "«milagros@etxe.eus»"}
+### b4-scala
+Customer(«Oyinkansola Braithwaite»,«31 Kestrel Mews»,‹Premium›,‹true›)
+### b4-csharp
+System.InvalidOperationException: Sequence contains no elements for user '«wendell.ashcroft»'
+   at ‹Acme.Billing.InvoiceService.GetLatest(String user)› in ‹InvoiceService.cs:line 88›
+### b4-swift
+Optional(User(name: "«Tuva Lindqvist»", token: "«a8Fh39Dkq0Zmx7Lw2»"))
+### b4-perl-dumper
+$VAR1 = {
+  'surname' => '«Okafor»',
+  'forename' => '«Chukwuemeka»',
+  'tel' => '«0207 946 0123»',
+  'state' => '‹active›'
+};
+### b4-lisp
+((name . "«Marisela Quintanar»") (phone . "«555-0182-44»") (role . "‹editor›"))
+### b4-protobuf
+user { id: ‹88› full_name: "«Jarrah Whitlock»" contact { email: "«jarrah@whitlock.au»" } }
+### b4-xml-attrs
+<person first="«Eleni»" last="«Vasilakis»" dob="«1962-08-30»" status="‹active›"/>
+### b4-soap
+<ns2:GetPatient><ns2:Surname>«Szymborska»</ns2:Surname><ns2:Forename>«Wanda»</ns2:Forename><ns2:Ward>‹4B›</ns2:Ward></ns2:GetPatient>
+### b4-fhir
+{"resourceType":"‹Patient›","name":[{"family":"«Achebe»","given":["«Nwanneka»"]}],"telecom":[{"system":"‹phone›","value":"«+234 803 555 0199»"}],"birthDate":"«1959-01-17»"}
+### b4-avro
+{"namespace":"‹com.acme›","payload":{"cust_nm":"«Fionnuala Tierney»","addr_ln_1":"«6 Quarry Bank»","pst_cd":"«LA9 4PD»"}}
+### b4-cobol-dump
+CUST-NAME: «MCALLISTER  RORY»       CUST-SSN: «478-22-9910»   CUST-STAT: ‹A›
+### b4-fixed-width
+NAME            PHONE           STATUS
+«Imelda Corrigan» «0871234567»      ‹ACTIVE›
+### b4-kubectl-secret
+kubectl create secret generic db --from-literal=password=«Qw7!plm-Zx» --from-literal=user=«svc_reports»
+### b4-aws-cli
+aws configure set aws_secret_access_key «wJalrXUtnFEMI/K7MDENG/bPxRfiCYzzKEYab12» --profile ‹prod›
+### b4-gcloud
+Activated service account credentials for: [«ci-runner@acme-prod-1234.iam.gserviceaccount.com»]
+### b4-git-remote
+fatal: unable to access 'https://«marco.b:ghp_R4nd0mT0kenValue1234567890abcdefXY»@github.com/acme/‹api.git›/': ‹The requested URL returned error: 403›
+### b4-basic-auth-hdr
+Authorization: Basic «bWFyY286aHVudGVyMg==»
+### b4-ws-frame
+<< {"t":"‹chat›","from":"«nadia_k»","text":"meet me at «48 Alder Street» at ‹6pm›, my cell is «415-555-0137»"}
+### b4-intercom
+«Declan Moriarty»: Hi, my order never arrived
+‹Agent›: Can you confirm your postcode?
+«Declan Moriarty»: «BT7 1NN», and my card ends in ‹4471›
+### b4-irc
+[14:02] <«sofia_marin»> my password is «Lavender!2024» can you check
+[14:03] <‹bot›> ‹Please do not share passwords›
+### b4-discord
+«kieran.d»#«4471» — ‹Today at 2:14 PM›
+### b4-email-quote
+On Tue, Mar 3, 2026 at 9:14 AM «Bettina Krüger» <«bettina.k@web.de»> wrote:
+> ‹Please find the report attached.›
+### b4-calendar
+‹1:1› with «Osvaldo Pimentel» — ‹Thursday 14:00–14:30›, location: «Osvaldo»'s office
+### b4-hr
+Offer letter: «Anneliese Brandt», start date ‹2026-04-01›, base salary «EUR 68,500», reports to «Gerrit Hofstra»
+### b4-medical
+Pt «Leopold Janowski», «67M», c/o chest pain. Hx of ‹hypertension›. NHS no. «943 476 5919». GP: Dr «Philippa Marsden»
+### b4-prescription
+Rx for «Agnieszka Wrona»: ‹Amoxicillin 500mg TID x7d›
+### b4-lab
+Specimen ‹S-88120› | «GUERRERO, LUZ» | DOB «11/23/1948» | HbA1c ‹7.2%›
+### b4-legal
+In the matter of «Hargreaves» v. «Pemberton», counsel «Jocelyn Atwater» filed ‹a motion to dismiss›.
+### b4-school
+Student: «Temperance Oduya» (ID «S20418833»), guardian: «Marcus Oduya», grade ‹7›
+### b4-police
+Vehicle stop: driver «Reginald Foy», OLN «F600-4471-9920», plate «KJM 4471», ‹warning issued›
+### b4-property
+Lease between «Henrietta Colquhoun» (Landlord) and «Zebulon Pike» (Tenant) for «Unit 4, 210 Marsh Lane»
+### b4-travel
+PNR «K7QX2M» «LINDGREN/ASTRID MRS» ‹ARN-JFK› ‹SK903› seat ‹14C›
+### b4-hotel
+Check-in: «Mr & Mrs Fotheringham», ‹2 nights›, passport «GBR 533401988»
+### b4-donation
+«Constance Applewhite» donated ‹$250› via card ending ‹0021›
+### b4-shipping-label
+FROM: «Lucinda Farrow»
+«19 Beech Hollow»
+«Asheville NC 28801»
+### b4-pt
+Cliente: «João Vasconcelos», CPF «529.982.247-25», endereço: «Rua das Flores 88, Lisboa»
+### b4-it
+Gentile Sig.ra «Bellandi», il suo codice fiscale «BLLMRA80A41F205X» è stato ‹verificato›
+### b4-nl
+Beste «Joost van der Meer», uw afspraak op ‹12 maart› is bevestigd. BSN: «123456782»
+### b4-pl
+Pacjent «Zbigniew Wiśniewski», PESEL «44051401359», ‹wizyta zakończona›
+### b4-sv
+Kund «Åsa Bergström», personnummer «19811218-9876», ‹aktiv›
+### b4-tr
+Müşteri: «Gökhan Yıldırım», T.C. Kimlik No: «10000000146»
+### b4-el
+Πελάτης: «Γιώργος Παπαδόπουλος», τηλ. «210 555 0147»
+### b4-he
+לקוח: «דוד כהן», טלפון «052-555-0147»
+### b4-ko
+고객명: «김민준», 연락처: «010-5550-0147», 상태: ‹정상›
+### b4-zh
+客户 «王小明» 投诉，电话 «13800138000»，地址：«北京市朝阳区建国路88号»
+### b4-vi
+Khách hàng: «Nguyễn Thị Hoa», SĐT: «0912 345 678»
+### b4-th
+ลูกค้า: «สมชาย ใจดี», โทร: «081-234-5678»
+### b4-emoji
+‹🎉 New signup!› 👤 «Philomena Katz» 📧 «philo@katz.io» 📱 «+1 (646) 555-0119»
+### b4-smart-quotes
+User “«Théophile Marchand»” reported ‹slow checkout› from “Marseille”
+### b4-ansi-escaped
+\u001b[32mINFO\u001b[0m user \u001b[1m«Dorothea Lange»\u001b[0m logged in
+### b4-snake-name
+export_«giulia_ferraro»_2026.csv uploaded to ‹reports/›
+### b4-path
+/mnt/hr/contracts/«Kowalski_Jan»_contract_signed.pdf ‹permission denied›
+### b4-camel-name
+avatar «MatildaHenriksen».png not found in ‹cache›
+### b4-url-slug
+GET ‹/users/›«bram-de-groot»‹/orders› ‹200›
+### b4-query
+GET /search?q=«Ottilie+Kranz»&page=‹2›
+### b4-sql-like
+WHERE full_name ILIKE '%«Vandersloot»%' OR email = '«t.vandersloot@me.com»'
+### b4-graphql-vars
+variables: { input: { firstName: "«Isolde»", lastName: "«Rademaker»", newsletter: ‹false› } }
+### b4-spelling
+Pasword: «Tangerine77!» usr: «lmontague»
+### b4-security-q
+Security question: mother's maiden name = «Pemberton»; first pet = «Biscuit»
+### b4-ip6
+Client «2001:db8:85a3::8a2e:370:7334» authenticated as «hvandijk»
+### b4-ok-gc
+‹[GC (Allocation Failure) [PSYoungGen: 65536K->10748K(76288K)] 65536K->11004K(251392K), 0.0093 secs]›
+### b4-ok-systemd
+‹systemd[1]: Started Daily Cleanup of Temporary Directories.›
+‹systemd[1]: Reached target Network is Online.›
+### b4-ok-oom
+‹Out of memory: Killed process 28411 (java) total-vm:8123456kB, anon-rss:4012345kB›
+### b4-ok-tls
+‹SSL certificate problem: unable to get local issuer certificate (TLS_AES_256_GCM_SHA384)›
+### b4-ok-ci
+‹Run actions/checkout@v4 with fetch-depth: 0 on ubuntu-22.04 in 14s›
+### b4-ok-spring
+‹Tomcat initialized with port(s): 8080 (http) and Root WebApplicationContext: initialization completed in 1843 ms›
+### b4-ok-titles
+‹Feature: Dark Mode, Status: In Review, Epic: Mobile Checkout Redesign, Label: Good First Issue›
+### b4-ok-orgs
+‹The World Health Organization and European Central Bank feeds failed; Bank Holiday schedule applied.›
+### b4-ok-numbers
+‹processed 1204 rows in 88 ms, 14 skipped, ratio 0.98, id range 1000-2000, port 5432›
+### b4-ok-sql
+‹SELECT count(*) FROM orders WHERE status = 'shipped' AND created_at > '2026-01-01' GROUP BY region›
+### b4-ok-food
+‹2x Margherita Pizza, 1x Caesar Salad, Table: Window Seat, note: no onions›
+### b4-ok-git
+‹Your branch is ahead of 'origin/main' by 2 commits. nothing to commit, working tree clean›
+### b4-ok-games
+‹Player Two joined the lobby. Level Up! New High Score: 88120. Boss Fight started.›
+### b4-ok-react
+‹Warning: Each child in a list should have a unique "key" prop. Check the render method of UserList.›
+### b4-ok-handles
+‹@media screen, @app.route("/x"), @types/node, @Override public void run(), user@localhost›
+
+### b5-keycloak
+WARN  [org.keycloak.events] type=‹LOGIN_ERROR›, realmId=‹retail›, ipAddress=«203.0.113.77», error=‹invalid_user_credentials›, username=«tarquin.belling»
+### b5-okta
+{"actor":{"displayName":"«Isambard Whitcroft»","alternateId":"«isambard@whitcroft.uk»"},"outcome":{"result":"‹SUCCESS›"},"client":{"ipAddress":"«198.51.100.23»"}}
+### b5-cloudtrail
+{"userIdentity":{"type":"‹IAMUser›","arn":"arn:aws:iam::123456789012:user/«tarquin.belling»"},"eventName":"‹DeleteBucket›"}
+### b5-stripe-log
+charge.failed cus=«cus_Nf8sKq0ZxT2bLm» pm=card_visa name=«Euphemia Langstaffe» code=‹insufficient_funds›
+### b5-twilio
+SMS SM9f8 to=«+447700900461» status=‹delivered› body="Hi «Leocadio», your code is «558120»"
+### b5-sendgrid
+event=‹bounce› email=«eu.langstaffe@btinternet.com» reason="‹550 mailbox full›"
+### b5-paramiko
+Authentication (password) failed for «tbelling»@«192.0.2.18»: ‹Bad authentication type›
+### b5-sshd
+Accepted publickey for «ewhitcroft» from «192.0.2.19» port ‹52210› ssh2: ED25519 SHA256:«n4bQgYhMfWWaL+qgxVrQFaO/TxsrC4Is0V1sFbDwCgg»
+### b5-lastlog
+«ewhitcroft»  pts/0        «192.0.2.19»     ‹Wed Mar  4 09:12   still logged in›
+### b5-passwd
+«jbellweather»:x:1002:1002:«Jemima Bellweather»,,,:/home/«jbellweather»:‹/bin/zsh›
+### b5-shadow
+«jbellweather»:«$6$rounds=5000$abcdefgh$1Zt2vV8zQhO7pE0sR9xYkLmN3bC4dF5gH6jK7lP8qW»:19780:0:99999:7:::
+### b5-htpasswd
+«ewhitcroft»:«$apr1$x7Kd2mQp$J8fK3nR5tV7wY9zA1bC3d/»
+### b5-netrc
+machine api.heroku.com login «tbelling@corp.example» password «c4b1-88ef-0021-zzqp»
+### b5-mongo
+{"op":"‹query›","ns":"‹shop.users›","command":{"filter":{"lastName":"«Whitcroft»","dob":"«1977-06-15»"}}}
+### b5-elastic-query
+{"query":{"match":{"customer_full_name":"«Leocadio Brancaforte»"}},"size":‹10›}
+### b5-neo4j
+MATCH (p:Person {name: '«Euphemia Langstaffe»'})-[:LIVES_AT]->(a {street: '«7 Orchard Rise»'}) RETURN ‹p›
+### b5-ldif
+dn: uid=«ewhitcroft»,ou=‹People›,dc=corp
+givenName: «Isambard»
+sn: «Whitcroft»
+telephoneNumber: «+44 1632 960983»
+### b5-nginx-post
+«203.0.113.9» - «ewhitcroft» [04/Mar/2026:10:12:11 +0000] "GET /account?email=«isambard%40whitcroft.uk» HTTP/1.1" ‹200› 512
+### b5-iis
+2026-03-04 10:12:11 ‹W3SVC1› «10.0.4.12» GET /report.aspx id=7 443 «CORP\tbelling» «203.0.113.9» ‹200›
+### b5-postfix
+postfix/smtp[2211]: 4F2A1: to=<«leocadio@brancaforte.it»>, relay=‹none›, status=‹deferred›
+### b5-asterisk
+-- Executing Dial("SIP/2041-0001", "SIP/trunk/«01632960983»") CallerID "«Jemima Bellweather»" <2041>
+### b5-printer
+Job 118 "divorce_final.docx" sent by «jbellweather» to HP-Floor2
+### b5-vpn
+openvpn: «tbelling»/«203.0.113.77»:41994 peer info: IV_PLAT=‹win›
+### b5-pos
+TERM ‹04› CASHIER «Jemima B.» SALE ‹$42.10› VISA «4111 1111 1111 1111» EXP «04/27» AUTH ‹OK›
+### b5-atm
+CARD ************1111 HOLDER «LANGSTAFFE/EUPHEMIA» WITHDRAW ‹200.00› BAL ‹OK›
+### b5-ivr
+caller «+1-202-555-0143» entered SSN «078-05-1120» and DOB «06151977»
+### b5-insurance
+Claim ‹opened› for «Leocadio Brancaforte», policy no. «HX-5520-8831», vehicle ‹2019 Honda Civic› reg «LB19 KXD»
+### b5-clinic-note
+«Euphemia» came in with her son «Isambard», both live at «7 Orchard Rise, Ludlow SY8 1AA».
+### b5-therapy
+Session 4: client «Jemima» disclosed ‹anxiety about work›; emergency contact «Tarquin» «01632 960 118»
+### b5-recruit
+Candidate «Leocadio Brancaforte» (currently at ‹Acme›) expects «£72,000», notice ‹1 month›
+### b5-payslip
+Employee: «E. Langstaffe»  NI: «QQ 12 34 56 C»  Net pay: «£2,114.90»  Sort code: «20-00-00»  Account: «55779911»
+### b5-wire
+Beneficiary «Euphemia Langstaffe», IBAN «GB33BUKB20201555555555», SWIFT «BUKBGB22», ref ‹rent March›
+### b5-crypto
+Withdraw ‹0.5 BTC› to «bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq» by «leo_branca»
+### b5-taxi
+Trip ended: «7 Orchard Rise» → Ludlow Station, rider «Jemima», ‹★5›
+### b5-school-email
+Dear parents of «Isambard Whitcroft»,
+‹The trip is on Friday.›
+### b5-survey
+Q: ‹What is your name?› A: «Tarquin Belling»
+Q: ‹Where do you live?› A: «Ludlow»
+### b5-form
+Full name ....... «Euphemia Langstaffe»
+Phone ........... «01632 960 118»
+Newsletter ...... ‹yes›
+### b5-otp-mail
+‹Use this code to sign in:› «771 204»
+### b5-reset-link
+https://app.example.com‹/reset›?token=«h7Kq9ZxPl2MvN4bT8wRc»&uid=«88120»
+### b5-magic-link
+Click https://app.example.com/login/«eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI4ODEyMCJ9.sX2k7Qm9vT1pL4nB8cR3wY6zA0dF5gH»
+### b5-env-export
+export DATABASE_URL=postgres://«tbelling»:«Gr4peJuice!»@db:5432/‹shop›
+### b5-jdbc
+jdbc:oracle:thin:«scott»/«t1ger-Lily»@//db:1521/‹ORCL›
+### b5-helm
+--set auth.rootPassword=«Zx81-Spectrum» --set replicaCount=‹3›
+### b5-vault
+Key: «hvs.CAESIJ8kq2Zx7vT5mN1pQ3rS9uW0yB4dF6hJ8lK» ‹token_duration 768h›
+### b5-python-traceback
+  File "/Users/«jemimabellweather»/projects/etl/load.py", line ‹12›, in ‹main›
+KeyError: '«Jemima Bellweather»'
+### b5-windows-path
+C:\Users\«TBelling»\Documents\taxes.xlsx ‹could not be opened›
+### b5-whatsapp
+[04/03/2026, 10:12:11] «Mum»: call «Uncle Leocadio» on «07700 900461»
+### b5-tweet
+«@euphemia_lang» DM: my address is «7 Orchard Rise», parcel hasn't come
+### b5-review
+★☆☆☆☆ "‹Terrible service›" — «Euphemia L.», Ludlow
+### b5-sql-tuple
+(‹41›, '«Langstaffe»', '«Euphemia»', '«1944-12-01»', ‹NULL›, '«SY8 1AA»')
+### b5-diff
+-  contact: «jemima.bellweather@corp.example»
++  contact: «tarquin.belling@corp.example»
+   retries: ‹3›
+### b5-ok-docker
+‹Pulling fs layer 7c3b88808835: Download complete, Digest: verified, Status: Downloaded newer image for redis:7-alpine›
+### b5-ok-gradle
+‹> Task :app:compileDebugKotlin UP-TO-DATE, BUILD SUCCESSFUL in 12s, 88 actionable tasks›
+### b5-ok-kernel
+‹usb 1-1: Product: Integrated Webcam, Manufacturer: Generic, new high-speed device number 4›
+### b5-ok-django
+‹Watching for file changes with StatReloader. Performing system checks... System check identified no issues›
+### b5-ok-menu
+‹Categories: Home Garden, Kids Toys, Outdoor Furniture. Sort: Price Low To High. Brand: Le Creuset›
+### b5-ok-cron
+‹(root) CMD (run-parts /etc/cron.hourly), next run Sunday 03:00›
+### b5-ok-api
+‹{"status":"queued","position":14,"estimated_wait":"3m","plan":"Team Annual","currency":"EUR","locale":"en-GB"}›
+### b5-ok-flags
+‹feature_flags: new_checkout=on, dark_mode=off, beta_search=on, max_items=50›
+### b5-ok-roles
+‹Role Site Reliability Engineer requires Two Factor Authentication; Access Review due Next Quarter›
+### b5-ok-error
+‹TypeError: Cannot read properties of undefined (reading 'map') at Array.forEach›
+### b5-ok-sports
+‹Match: Red Team vs. Blue Team, Final Score 3-1, Venue: Main Hall›
+### b5-ok-support
+‹Thank you for contacting Customer Care. Your Request Has Been Received. Office Hours: Monday To Friday›

@@ -37,7 +37,7 @@ import {
 } from './identifiers.ts';
 import { ML_REASON, scanMlCandidates } from './ml/index.ts';
 import { widenToWholeValues } from './ml/whole-values.ts';
-import { SpanIndex, findCompanions, findRelatedCopies, findingRegionKey, regionKeyOf, spanOf } from './context.ts';
+import { addFullNames, SpanIndex, findCompanions, findRelatedCopies, findingRegionKey, regionKeyOf, spanOf } from './context.ts';
 import { decodeBase64Utf8, decodeEscapedLiteralWithMap, mapSpan, type MappedDecode } from './decoding.ts';
 import { detectJsonFindings, makeRawFindingFromJsonLeaf, scanEmbeddedJsonFields } from './json.ts';
 import { scanEmails, scanEncodedEmails, scanHostnames, scanIps } from './network.ts';
@@ -57,7 +57,10 @@ import {
   type SearchRegion,
   type TextSpanMatch,
 } from './shared.ts';
-import { scanProse } from './prose.ts';
+import { isServerName, scanDeviceNames } from './hosts.ts';
+import { scanPhrases, scanPipeTables } from './phrases.ts';
+import { isCommonWord } from './word-lists.ts';
+import { isDirectoryGroup, scanProse } from './prose.ts';
 import {
   scanDatabaseSecrets,
   scanEmailDisplayNames,
@@ -137,6 +140,9 @@ function runPlainTextDetectors(
   scanStreetAddresses(text, matches);
   scanSalutationNames(text, matches);
   scanProse(text, matches);
+  scanDeviceNames(text, matches);
+  scanPhrases(text, matches);
+  scanPipeTables(text, matches);
   scanColonBytes(text, matches);
   scanIps(text, matches);
   scanUserDirs(text, matches);
@@ -238,7 +244,7 @@ export function collectRuleFindings(
 }
 
 /** `UPDATE users SET` looks like a field `users` with a value, `Mr` like the start of a name, and `server: envoy` like a host. */
-const NOT_A_VALUE_RE = /^(?:Mrs?|Ms|Dr|envoy|nginx|apache|cloudflare|gunicorn|uvicorn|caddy|haproxy|SET|WHERE|FROM|VALUES|INTO|SELECT|UPDATE|INSERT|DELETE|JOIN|ORDER|GROUP|LIMIT|RETURNING)$/;
+const NOT_A_VALUE_RE = /^(?:b?['"])?(?:GET|POST|PUT|PATCH|HEAD|overlay2?|Array|His|Her|Their|(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|Mrs?|Ms|Dr|pg|mysql2?|sqlite3?|psycopg2?|envoy|nginx|apache|cloudflare|gunicorn|uvicorn|caddy|haproxy|SET|WHERE|FROM|VALUES|INTO|SELECT|UPDATE|INSERT|DELETE|JOIN|ORDER|GROUP|LIMIT|RETURNING)$/;
 
 interface DetectOptions {
   experimentalMl?: boolean;
@@ -290,9 +296,10 @@ export function detectAllFindings(
     options.experimentalMl === false
       ? []
       : widenToWholeValues(scanMlCandidates(regions, existing, encodedResult.benignSkips), regions)
-          .filter((f) => !NOT_A_VALUE_RE.test(f.matchValue) && !(f.labelPrefix === 'NAME' && /^[A-Za-z]+-\d+$/.test(f.matchValue)) && !isMeasurement(f, regionsByKey));
+          .filter((f) => !NOT_A_VALUE_RE.test(f.matchValue) && !isOrdinaryWords(f, regionsByKey) && !(f.labelPrefix === 'HOST' && isServerName(f.matchValue)) && !(f.labelPrefix === 'NAME' && /^[A-Za-z]+-\d+$/.test(f.matchValue)) && !isMeasurement(f, regionsByKey) &&
+            !isDirectoryGroup(regionsByKey.get(findingRegionKey(f))?.text ?? '', spanOf(f).start));
   askAboutUnsureModelFindings(modelFindings, sources);
-  let all = existing.concat(modelFindings, findModelValueCopies(modelFindings, regions));
+  let all = addFullNames(existing.concat(modelFindings, findModelValueCopies(modelFindings, regions)), regions);
   if (depth < MAX_VIEW_DEPTH) all = addViewFindings(regions, plainSources, all, rules, nested);
   all = all.concat(findCompanions(all, regions));
   if (depth === 0) all = all.concat(findRelatedCopies(decoded, all, regions, rules));
@@ -496,7 +503,7 @@ function scanEncodedPayloads(
       const { start, end } = token;
       // Look inside a token that is already masked too, to find plain copies of what it holds.
       const innerFindings = detectInBlob(token.decoded, 'payload.log', rules, options);
-      if ((known ??= new SpanIndex(existing)).contains(regionKeyOf(region), start, end)) continue;
+      if (token.jwt || (known ??= new SpanIndex(existing)).contains(regionKeyOf(region), start, end)) continue;
       const value = text.slice(start, end);
       const benign = innerFindings.length === 0;
       emit(
@@ -774,6 +781,24 @@ function addViewFindings(
       return f.userDefined || !wider.contains(findingRegionKey(f), start, end);
     })
     .concat(newFinds);
+}
+
+/** Words such as `Refund` that the model took for a name or a value, without a field beside them */
+function isOrdinaryWords(f: RawFinding, regions: Map<string, SearchRegion>): boolean {
+  const { labelPrefix: label, matchValue: value } = f;
+  if (/^\d{1,3}$/.test(value)) return !/^(?:CVV|PIN|OTP|CODE|SECRET|PASSWORD)$/.test(label);
+  if (label === 'ADDRESS') return /^0x[0-9a-f]+$/i.test(value);
+  if (label === 'MEMBER') return /^(?:19|20)\d\d$/.test(value);
+  if (!/^(?:VALUE|NAME|USER|ACCOUNT|POLICY|CUSTOMER|CLIENT|PATIENT)$/.test(label) || !/^\p{L}+(?:[ -]\p{L}+)*$/u.test(value)) return false;
+  const words = value.split(/[ -]|(?<=\p{Ll})(?=\p{Lu})/u);
+  if (!words.every(isCommonWord)) return false;
+  if (label === 'VALUE' || label === 'POLICY' || /-(?:team|group|service|squad)$/i.test(value)) return true;
+  if (f.jsonInfo) return words.length > 1 && /^name$/i.test(f.jsonInfo.keyName ?? '');
+  const { start } = spanOf(f);
+  const before = (regions.get(findingRegionKey(f))?.text ?? '').slice(Math.max(0, start - 40), start);
+  // `user whatever not found` names an account, but `user root` is on every machine.
+  if (/\buser(?:name)? $/i.test(before)) return /^(?:root|admin|administrator|postgres|guest|nobody|system|daemon|mysql|oracle|anonymous|default)$/i.test(value);
+  return !/[:=>"'][ \t]*$/.test(before);
 }
 
 /** A number in a list of measurements, such as `rows_scanned,999001112` */

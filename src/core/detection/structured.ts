@@ -44,6 +44,11 @@ function pushSecret(
 
 const TABULAR_PII_COLUMNS: Record<string, string> = {
   applicant: 'NAME',
+  nachname: 'NAME', vorname: 'NAME', nom: 'NAME', prenom: 'NAME', prénom: 'NAME', nombre: 'NAME', apellido: 'NAME', apellidos: 'NAME',
+  cognome: 'NAME', voornaam: 'NAME', achternaam: 'NAME', imie: 'NAME', nazwisko: 'NAME', employeename: 'NAME', contactname: 'NAME',
+  strasse: 'ADDRESS', straße: 'ADDRESS', adresse: 'ADDRESS', direccion: 'ADDRESS', indirizzo: 'ADDRESS', adres: 'ADDRESS', anschrift: 'ADDRESS',
+  plz: 'POSTAL', codepostal: 'POSTAL', cap: 'POSTAL', codigopostal: 'POSTAL', ort: 'CITY', ville: 'CITY', ciudad: 'CITY', stadt: 'CITY',
+  geburtsdatum: 'DOB', datenaissance: 'DOB', fechanacimiento: 'DOB',
   fullname: 'NAME',
   firstname: 'NAME',
   lastname: 'NAME',
