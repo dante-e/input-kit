@@ -21,7 +21,7 @@ const output = (content: string, name?: string) => run([source(content, name)]).
 describe('mask first', () => {
   it('masks the example without a decision', () => {
     const { outputText, summary } = run(createPaymentExampleSources());
-    expect(outputText).not.toMatch(/ORD-8841|maya/);
+    expect(outputText).not.toMatch(/CUST-8841|maya/);
     expect(summary.unresolvedCount).toBe(0);
   });
 
@@ -43,7 +43,8 @@ describe('mask first', () => {
       source('{"note":"see cust_92a8f1b","n":1}', 'note.json'),
     ]);
     expect(outputText.match(/CUSTOMER_1/g)).toHaveLength(3);
-    expect(outputText).toContain('xcust_92a8f1b');
+    // A longer value that contains the copy is another value.
+    expect(outputText).not.toContain('xCUSTOMER');
   });
 
   it('keeps addresses of this machine', () => {
@@ -128,7 +129,7 @@ describe('whole values', () => {
   });
 
   it('masks a whole encoded value in a URL query', () => {
-    expect(output('GET /a?contact=Nadia%20Al-Mansoor HTTP/1.1')).toBe('GET /a?contact=VALUE_1 HTTP/1.1');
+    expect(output('GET /a?contact=Nadia%20Al-Mansoor HTTP/1.1')).toBe('GET /a?contact=NAME_1 HTTP/1.1');
     expect(output('GET /a?name=Chlo%C3%A9%20O%27Sullivan&page=2')).toBe('GET /a?name=NAME_1&page=2');
     expect(output('GET /a?customerName=Nadia+Al-Mansoor&page=2')).toBe('GET /a?customerName=CUSTOMER_1&page=2');
     const text = 'GET /a?q=blue%20shoes&sort=price%20asc&status=in%20progress';

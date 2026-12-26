@@ -37,7 +37,7 @@ import {
 } from './identifiers.ts';
 import { ML_REASON, scanMlCandidates } from './ml/index.ts';
 import { widenToWholeValues } from './ml/whole-values.ts';
-import { addFullNames, SpanIndex, findCompanions, findRelatedCopies, findingRegionKey, regionKeyOf, spanOf } from './context.ts';
+import { addFullNames, alignSuggestions, findChosenCopies, SpanIndex, findCompanions, findRelatedCopies, findingRegionKey, regionKeyOf, spanOf } from './context.ts';
 import { decodeBase64Utf8, decodeEscapedLiteralWithMap, mapSpan, type MappedDecode } from './decoding.ts';
 import { detectJsonFindings, makeRawFindingFromJsonLeaf, scanEmbeddedJsonFields } from './json.ts';
 import { scanEmails, scanEncodedEmails, scanHostnames, scanIps } from './network.ts';
@@ -58,6 +58,7 @@ import {
   type TextSpanMatch,
 } from './shared.ts';
 import { isServerName, scanDeviceNames } from './hosts.ts';
+import { withoutOrderIds } from './order-ids.ts';
 import { scanPhrases, scanPipeTables } from './phrases.ts';
 import { isCommonWord } from './word-lists.ts';
 import { isDirectoryGroup, scanProse } from './prose.ts';
@@ -240,14 +241,16 @@ export function collectRuleFindings(
   }
 
   addRepeatedCredentials(all, regions, rules);
-  return { findings: all, regions };
+  return { findings: withoutOrderIds(all, regions), regions };
 }
 
 /** `UPDATE users SET` looks like a field `users` with a value, `Mr` like the start of a name, and `server: envoy` like a host. */
-const NOT_A_VALUE_RE = /^(?:b?['"])?(?:GET|POST|PUT|PATCH|HEAD|overlay2?|Array|His|Her|Their|(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|Mrs?|Ms|Dr|pg|mysql2?|sqlite3?|psycopg2?|envoy|nginx|apache|cloudflare|gunicorn|uvicorn|caddy|haproxy|SET|WHERE|FROM|VALUES|INTO|SELECT|UPDATE|INSERT|DELETE|JOIN|ORDER|GROUP|LIMIT|RETURNING)$/;
+const NOT_A_VALUE_RE = /^(?:b?['"])?(?:GET|POST|PUT|PATCH|HEAD|overlay2?|Array|His|Her|Their|(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|Mrs?|Ms|Dr|pg|mysql2?|sqlite3?|psycopg2?|generic|W3SVC\d*|docker-registry|envoy|nginx|apache|cloudflare|gunicorn|uvicorn|caddy|haproxy|SET|WHERE|FROM|VALUES|INTO|SELECT|UPDATE|INSERT|DELETE|JOIN|ORDER|GROUP|LIMIT|RETURNING|asc|desc)$/;
 
 interface DetectOptions {
   experimentalMl?: boolean;
+  /** Gets what the model would read, so that training sees the same text and rule finds as the app */
+  _onModelInput?: (regions: SearchRegion[], existing: RawFinding[]) => void;
   /** Layers of encoding around this text */
   _decodeDepth?: number;
   /** Collects what was found inside encoded parts, at every depth */
@@ -285,24 +288,32 @@ export function detectAllFindings(
   });
 
   const { findings, regions } = collectRuleFindings(plainSources, rules);
-  const nested: DetectOptions = { ...options, _decodeDepth: depth + 1, _decoded: decoded, _blobs: options._blobs ?? new Map() };
+  const nested: DetectOptions = { ...options, _onModelInput: undefined, _decodeDepth: depth + 1, _decoded: decoded, _blobs: options._blobs ?? new Map() };
   const encodedResult =
     depth < MAX_VIEW_DEPTH
       ? scanEncodedPayloads(regions, findings, rules, nested)
       : { findings: [], benignSkips: [] };
   const existing = encodedResult.findings.length > 0 ? findings.concat(encodedResult.findings) : findings;
+  options._onModelInput?.(regions, existing.concat(encodedResult.benignSkips));
   const regionsByKey = new Map(regions.map((r) => [regionKeyOf(r), r]));
+  const notLogs = codeSources(sources);
+  const isPlace = placesInTables(regionsByKey);
   const modelFindings =
     options.experimentalMl === false
       ? []
-      : widenToWholeValues(scanMlCandidates(regions, existing, encodedResult.benignSkips), regions)
-          .filter((f) => !NOT_A_VALUE_RE.test(f.matchValue) && !isOrdinaryWords(f, regionsByKey) && !(f.labelPrefix === 'HOST' && isServerName(f.matchValue)) && !(f.labelPrefix === 'NAME' && /^[A-Za-z]+-\d+$/.test(f.matchValue)) && !isMeasurement(f, regionsByKey) &&
+      : widenToWholeValues(scanMlCandidates(regions, existing, encodedResult.benignSkips, (id) => !notLogs.has(id)), regions)
+          .filter((f) => !NOT_A_VALUE_RE.test(f.matchValue) && !isOrdinaryWords(f, regionsByKey) && !(f.labelPrefix === 'HOST' && isServerName(f.matchValue)) && !(f.labelPrefix === 'NAME' && /^[A-Za-z]+-\d+$/.test(f.matchValue)) && !isMeasurement(f, regionsByKey) && !isPlace(f) &&
             !isDirectoryGroup(regionsByKey.get(findingRegionKey(f))?.text ?? '', spanOf(f).start));
-  askAboutUnsureModelFindings(modelFindings, sources);
-  let all = addFullNames(existing.concat(modelFindings, findModelValueCopies(modelFindings, regions)), regions);
+  askAboutUnsureModelFindings(modelFindings, notLogs);
+  const modelCopies = findModelValueCopies(modelFindings, regions);
+  let all = addFullNames(existing.concat(withoutOrderIds(modelFindings.concat(modelCopies), regions)), regions);
   if (depth < MAX_VIEW_DEPTH) all = addViewFindings(regions, plainSources, all, rules, nested);
   all = all.concat(findCompanions(all, regions));
-  if (depth === 0) all = all.concat(findRelatedCopies(decoded, all, regions, rules));
+  if (depth === 0) {
+    all = all.concat(findRelatedCopies(decoded, all, regions, rules));
+    all = alignSuggestions(all, rules);
+    all = all.concat(findChosenCopies(all, regions, rules));
+  }
   if (plainTexts.size === 0) return all;
   return all.map((finding) => {
     const plain = finding.target === 'content' ? plainTexts.get(finding.sourceId) : undefined;
@@ -786,7 +797,9 @@ function addViewFindings(
 /** Words such as `Refund` that the model took for a name or a value, without a field beside them */
 function isOrdinaryWords(f: RawFinding, regions: Map<string, SearchRegion>): boolean {
   const { labelPrefix: label, matchValue: value } = f;
-  if (/^\d{1,3}$/.test(value)) return !/^(?:CVV|PIN|OTP|CODE|SECRET|PASSWORD)$/.test(label);
+  // A country or a language, such as `DK`
+  if (label === 'VALUE' && /^[A-Z]{2}$/.test(value)) return true;
+  if (/^\d{1,3}$/.test(value)) return !/^(?:CVV|PIN|OTP|CODE|SECRET|PASSWORD|POSTAL)$/.test(label);
   if (label === 'ADDRESS') return /^0x[0-9a-f]+$/i.test(value);
   if (label === 'MEMBER') return /^(?:19|20)\d\d$/.test(value);
   if (!/^(?:VALUE|NAME|USER|ACCOUNT|POLICY|CUSTOMER|CLIENT|PATIENT)$/.test(label) || !/^\p{L}+(?:[ -]\p{L}+)*$/u.test(value)) return false;
@@ -797,7 +810,7 @@ function isOrdinaryWords(f: RawFinding, regions: Map<string, SearchRegion>): boo
   const { start } = spanOf(f);
   const before = (regions.get(findingRegionKey(f))?.text ?? '').slice(Math.max(0, start - 40), start);
   // `user whatever not found` names an account, but `user root` is on every machine.
-  if (/\buser(?:name)? $/i.test(before)) return /^(?:root|admin|administrator|postgres|guest|nobody|system|daemon|mysql|oracle|anonymous|default)$/i.test(value);
+  if (/\buser(?:name)? \\*["'<]?$/i.test(before)) return /^(?:root|admin|administrator|postgres|guest|nobody|system|daemon|mysql|oracle|anonymous|default)$/i.test(value);
   return !/[:=>"'][ \t]*$/.test(before);
 }
 
@@ -809,7 +822,41 @@ function isMeasurement(f: RawFinding, regions: Map<string, SearchRegion>): boole
   if (f.jsonInfo?.keyName && MEASURE_LEFT_RE.test(`${f.jsonInfo.keyName}:`)) return true;
   const { start } = spanOf(f);
   const text = regions.get(findingRegionKey(f))?.text ?? '';
-  return MEASURE_LEFT_RE.test(text.slice(Math.max(0, start - 40), start));
+  const before = text.slice(Math.max(0, start - 40), start);
+  return MEASURE_LEFT_RE.test(before) || /\b(?:batch|build|job|step) #?$/i.test(before);
+}
+
+/**
+ * A city in a table about places, such as `city,population,area`.
+ * In a table that also describes people, the rules have already hidden the column.
+ */
+function placesInTables(regions: Map<string, SearchRegion>) {
+  // The finds of one region come in order, so each line is read about once.
+  const last = new Map<string, { line: number; header: string[] }>();
+  const cellsOf = (line: string) => line.split(/[,;\t]/);
+  return (f: RawFinding): boolean => {
+    if (f.jsonInfo || !/^\p{L}/u.test(f.matchValue)) return false;
+    const key = findingRegionKey(f);
+    const text = regions.get(key)?.text ?? '';
+    const { start } = spanOf(f);
+    const line = text.lastIndexOf('\n', start - 1) + 1;
+    const column = cellsOf(text.slice(line, start)).length - 1;
+    const width = cellsOf(text.slice(line, (text.indexOf('\n', start) + 1 || text.length + 1) - 1)).length;
+    if (width < 2) return false;
+    let header: string[] = [];
+    const known = last.get(key);
+    for (let at = line; ; ) {
+      if (known?.line === at && known.header.length === width) { header = known.header; break; }
+      if (at === 0) break;
+      const previous = at === 1 ? 0 : text.lastIndexOf('\n', at - 2) + 1;
+      const cells = cellsOf(text.slice(previous, at - 1));
+      if (cells.length !== width) break;
+      header = cells;
+      at = previous;
+    }
+    if (header.length > 0) last.set(key, { line, header });
+    return /^["']?(?:city|town|country|region|province|state)["']?$/i.test(header[column]?.trim() ?? '');
+  };
 }
 
 /** Code and settings beside a sensitive name: `password = await prompt()`, `PASSWORD_ENABLED=yes` */
@@ -818,17 +865,19 @@ const PLAIN_WORD_RE = /^(?:async|await|function|new|return|typeof|yield|yes|no|o
 /** Config and structured data extensions that are NOT source code, so ML auto-masks them. */
 const DATA_CONFIG_EXT_RE = /\.(?:ya?ml|toml|xml|properties|ini|conf|cfg|env)$/i;
 
+const codeSources = (sources: SourceItem[]): Set<string> =>
+  new Set(
+    sources
+      .filter((s) => (s.format === 'code' || s.format === 'markdown') && !DATA_CONFIG_EXT_RE.test(s.name))
+      .map((s) => s.id),
+  );
+
 /**
  * The model learned from logs. In code and Markdown it often flags ordinary names, such as
  * `text.slice`, and a mask there would break the code. Ask first, unless the same value is
  * masked elsewhere. Structured data/config files (YAML, TOML, XML, properties) stay auto-masked.
  */
-function askAboutUnsureModelFindings(modelFindings: RawFinding[], sources: SourceItem[]): void {
-  const notLogs = new Set(
-    sources
-      .filter((s) => (s.format === 'code' || s.format === 'markdown') && !DATA_CONFIG_EXT_RE.test(s.name))
-      .map((s) => s.id),
-  );
+function askAboutUnsureModelFindings(modelFindings: RawFinding[], notLogs: Set<string>): void {
   const isUnsure = (f: RawFinding) =>
     (f.target === 'content' && notLogs.has(f.sourceId)) || PLAIN_WORD_RE.test(f.matchValue);
   const masked = new Set(modelFindings.filter((f) => !isUnsure(f) && !f.needsReview).map((f) => f.matchValue));
@@ -859,7 +908,7 @@ function findModelValueCopies(modelFindings: RawFinding[], regions: SearchRegion
   if (byPrefix.size === 0) return copies;
   const location = (f: RawFinding) =>
     JSON.stringify([f.sourceId, f.target, f.jsonInfo?.rawStart, f.jsonInfo?.innerStart ?? f.start]);
-  const found = new Set(modelFindings.map(location));
+  const found = new Set(modelFindings.filter((f) => !f.needsReview).map(location));
 
   for (const { sourceId, target, text, leaf } of regions) {
     for (const word of text.matchAll(/\w+/g)) {

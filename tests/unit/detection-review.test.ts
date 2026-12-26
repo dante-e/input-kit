@@ -38,7 +38,7 @@ describe('detection: helpers', () => {
     expect(isSensitiveJsonKey('tokenCount')).toBe(false);
     expect(isSensitiveJsonKey('hasPassword')).toBe(false);
     expect(isSensitiveJsonKey('isSecret')).toBe(false);
-    expect(isSensitiveJsonKey('orderId')).toBe(false);
+    expect(isSensitiveJsonKey('customerId')).toBe(false);
   });
 
   it('normalizes email lookup keys to lowercase while keeping secrets case-sensitive', () => {
@@ -179,7 +179,7 @@ describe('detection: suggested categories & negative tests', () => {
       'win=C:\\Users\\carol\\project\\main.ts',
       'host=db-prod-01.internal svc=payments.svc.cluster.local url=https://api.corp.example.com/v1',
       'phone=+1-555-234-5678 alt=(555) 234-5678',
-      'order=ORD-8841 uuid=550e8400-e29b-41d4-a716-446655440000',
+      'customer=CUST-8841 uuid=550e8400-e29b-41d4-a716-446655440000',
     ].join('\n');
 
     const findings = resolveOverlaps(
@@ -194,7 +194,7 @@ describe('detection: suggested categories & negative tests', () => {
     expect(byCat('hostname')).toContain('api.corp.example.com');
     expect(byCat('phone')).toContain('+1-555-234-5678');
     expect(byCat('phone')).toContain('(555) 234-5678');
-    expect(byCat('identifier')).toContain('ORD-8841');
+    expect(byCat('identifier')).toContain('CUST-8841');
     expect(byCat('identifier')).toContain('550e8400-e29b-41d4-a716-446655440000');
     expect(findings.every((f) => f.severity === 'suggest')).toBe(true);
   });
@@ -221,21 +221,21 @@ describe('detection: suggested categories & negative tests', () => {
     const log = createSource({
       id: 'log',
       name: 'Service log',
-      content: 'INFO retry order=ORD-8841 email=maya@example.com',
+      content: 'INFO retry customer=CUST-8841 email=maya@example.com',
       origin: 'example',
     });
     const json = createSource({
       id: 'json',
       name: 'API response',
-      content: '{"orderId":"ORD-8841","email":"maya@example.com","payment":{"result":"timeout"}}',
+      content: '{"customerId":"CUST-8841","email":"maya@example.com","payment":{"result":"timeout"}}',
       origin: 'example',
     });
 
     const findings = resolveOverlaps(detectAllFindings([log, json], rules));
     expect(findings.map((f) => [f.sourceId, f.category, f.severity, f.labelPrefix, f.lookupKey])).toEqual([
-      ['json', 'identifier', 'suggest', 'ORDER', 'ORD-8841'],
+      ['json', 'identifier', 'suggest', 'CUSTOMER', 'CUST-8841'],
       ['json', 'email', 'mask', 'EMAIL', 'maya@example.com'],
-      ['log', 'identifier', 'suggest', 'ORDER', 'ORD-8841'],
+      ['log', 'identifier', 'suggest', 'CUSTOMER', 'CUST-8841'],
       ['log', 'email', 'mask', 'EMAIL', 'maya@example.com'],
     ]);
   });

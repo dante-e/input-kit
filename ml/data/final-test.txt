@@ -1,0 +1,1045 @@
+LOCKED TEST SET, collected before the model was retrained. Never train on this file and never write a rule to
+fix one line of it. Layouts come from the openly licensed sources named in each snippet. People, addresses,
+accounts and secrets were replaced with invented ones.
+«…» must be hidden. ⟦…⟧ is a judgment call: hiding it and leaving it are both fine. Everything else must stay.
+
+### clearpass.cef
+# from: https://github.com/solzimer/nsyslog-parser (license: MIT)
+<143>Sep 12 2018 15:32:19 «10.67.3.37» CEF:0|Aruba Networks|ClearPass|6.7.5.108264|2000|Logged in users|1|cat=Session Logs dvc=«10.67.3.37» duser=CORP\«o.adeyemi» destinationServiceName=Wireless_802.1x_Corporate dpriv=Corporate_Machine, [Machine Authenticated] dmac=⟦b0e23596f602⟧ dst=«192.168.40.18»
+<143>Sep 12 2018 15:32:21 «10.67.3.37» CEF:0|Aruba Networks|ClearPass|6.7.5.108264|2000|Logged in users|1|cat=Session Logs dvc=«10.67.3.37» duser=«niamh.gallagher» destinationServiceName=Wireless_MAC_STAFF dpriv=[Employee], [MAC Caching], [User Authenticated] dmac=⟦b49d0b950026⟧ dst=«192.168.40.77»
+
+### deep-security.cef
+# from: https://github.com/solzimer/nsyslog-parser (license: MIT)
+<166>Nov  6 13:07:13 ⟦DSM-VDS1⟧ CEF:0|Trend Micro|Deep Security Manager|11.0.249|720|Policy Sent|3|src=«172.22.225.30» suser=System target=⟦app-web-07⟧ msg=The policy was successfully sent to the agent.
+<166>Nov  6 13:11:40 ⟦DSM-VDS1⟧ CEF:0|Trend Micro|Deep Security Manager|11.0.249|600|User Signed In|3|src=«172.22.225.31» suser=«rvirtanen» target=«rvirtanen» msg=User signed in from «172.22.225.31»
+
+### fortigate-traffic.log
+# from: https://github.com/solzimer/nsyslog-parser (license: MIT)
+date=2018-09-13 time=10:12:18 devname=⟦FW-310B-01⟧ devid=⟦FG300B3911601588⟧ logid=0000000013 type=traffic subtype=forward level=notice vd=root srcip=«10.13.179.169» srcport=55386 srcintf="port7" dstip=«10.67.24.16» dstport=7680 dstintf="WIFI_STAFF" sessionid=⟦4733609⟧ proto=6 action=close user="«saoirse.byrne»" group="Remote-Staff" policyid=41 service="HTTPS" sentbyte=1840
+date=2018-09-13 time=10:12:19 devname=⟦FW-310B-01⟧ devid=⟦FG300B3911601588⟧ logid=0100032002 type=event subtype=system level=alert vd="root" logdesc="Admin login failed" user="«bpopescu»" ui="https(«10.13.179.12»)" action="login" status="failed" reason="name_invalid" msg="Administrator «bpopescu» login failed from https(«10.13.179.12») because of invalid user name"
+
+### iis-w3c.log
+# from: https://github.com/vjeantet/grok (license: Apache-2.0)
+2018-02-02 00:01:32 W3SVC1 ⟦UKAPPSVR⟧ «172.18.131.173» GET /123/I/Home/PLConstants - 80 «Lerato+Dlamini» «172.18.17.185» HTTP/1.1 Mozilla/5.0+(Windows+NT+6.1;+Trident/7.0;+rv:11.0)+like+Gecko https://⟦portal.fernhill.example⟧/live/app/reports localhost 200 0 0 3393 2644 90
+2018-02-02 00:02:07 W3SVC1 ⟦UKAPPSVR⟧ «172.18.131.173» POST /123/I/Home/Save - 80 CORP\«tpham» «172.18.17.190» HTTP/1.1 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64) - localhost 302 0 0 511 1820 46
+
+### cloudfront-ftp.log
+# from: https://github.com/vjeantet/grok (license: Apache-2.0)
+2023-04-08T11:55:00+0200 «ruggero.bianchi@tidewater.example» send 230 bytes from «198.51.100.65»:2342
+2023-04-08T11:55:09+0200 «samira» send 1204 bytes from «198.51.100.66»:2345
+
+### cisco-asa.log
+# from: https://github.com/logstash-plugins/logstash-patterns-core (license: Apache-2.0)
+%ASA-5-304001: «10.20.30.40»(CORP\«zahra.r») Accessed URL «10.11.12.13»:http://⟦intranet.fernhill.example⟧/
+%ASA-6-302013: Built outbound TCP connection 11757 for outside:«100.66.205.104»/80 («100.66.205.104»/80)(«t.rahman») to inside:«172.31.98.44»/1772 («172.31.98.44»/1772)
+%ASA-4-106023: Deny tcp src outside:«192.168.1.1»/50240 dst inside:«192.168.1.2»/23 by access-group "S_OUTSIDE_TO_INSIDE" [0x54c7fa80, 0x0]
+%ASA-6-113004: AAA user authentication Successful : server =  «10.20.1.8» : user = «mateja.zupan»
+%ASA-4-722051: Group <StaffVPN> User <«cbrennan»> IP <«203.0.113.88»> IPv4 Address <«10.99.4.17»> IPv6 address <::> assigned to session
+
+### netscreen.log
+# from: https://github.com/logstash-plugins/logstash-patterns-core (license: Apache-2.0)
+sample-host ⟦isg1000-A2⟧: NetScreen device_id=⟦0000011001000011⟧ [Root]system-notification-00257(traffic): start_time="2006-04-09 19:52:18" duration=0 policy_id=320000 service=udp/port:17210 proto=17 src zone=Null dst zone=self action=Deny sent=0 rcvd=0 src=«203.0.113.61» dst=«192.0.2.99» src_port=1732 dst_port=443
+
+### nagios-notes.log
+# from: https://github.com/logstash-plugins/logstash-patterns-core (license: Apache-2.0)
+[1427925689] SERVICE ALERT: ⟦varnish⟧;Varnish Backend Connections;CRITICAL;SOFT;1;Current value: 154.0, warn threshold: 10.0, crit threshold: 20.0
+[1427950229] SERVICE NOTIFICATION: «yewande»;⟦varnish⟧;Varnish Backend Connections;CRITICAL;notify-service-by-email;Current value: 337.0, warn threshold: 10.0, crit threshold: 20.0
+[1334609999] EXTERNAL COMMAND: SCHEDULE_HOST_DOWNTIME;⟦sputnik⟧;1334665800;1334553600;1;0;120;«eino.laaksonen»;disk swap, call «Pirkko» on «+358 40 555 0147»;
+
+### squid-native.log
+# from: https://github.com/logstash-plugins/logstash-patterns-core (license: Apache-2.0)
+1525334330.556      3 «10.40.8.21» TCP_DENIED/407 3891 GET http://⟦updates.example.net⟧/feed.xml - HIER_NONE/- text/html
+1525334344.031    122 «10.40.8.21» TCP_MISS/200 48210 CONNECT ⟦logs.ap-southeast-2.amazonaws.com⟧:443 «anh.nguyen» HIER_DIRECT/«203.0.113.77» -
+1525334351.877     61 «10.40.8.35» TCP_TUNNEL/200 9120 CONNECT ⟦chat.example.net⟧:443 «sipho» HIER_DIRECT/«203.0.113.80» -
+
+### redis-monitor.log
+# from: https://github.com/logstash-plugins/logstash-patterns-core (license: Apache-2.0)
+1470637867.953466 [0 «10.3.0.14»:39404] "auth" "«tide-Walnut-88»"
+1470637875.777457 [0 «10.3.0.14»:39404] "hset" "profile:⟦7731⟧" "name" "«Folake Okonkwo»" "tz" "Africa/Lagos"
+1470637925.186681 [0 127.0.0.1:39406] "rpush" "jobs:export" "{\"data\":\"cdr\",\"payload\":\"json\"}"
+1470637931.002114 [0 127.0.0.1:39406] "get" "feature:new-checkout"
+
+### haproxy-http.log
+# from: https://github.com/logstash-plugins/logstash-patterns-core (license: Apache-2.0)
+Dec  9 13:01:26 ⟦edge-2⟧ haproxy[28029]: «203.0.113.39»:38599 [09/Dec/2013:12:59:46.633] loadbalancer default/⟦instance8⟧ 0/51536/1/48082/99627 200 83285 - - ---- 87/87/87/1/0 0/67 {⟦shop.fernhill.example⟧|«203.0.113.40»} "GET /basket/image HTTP/1.1"
+Dec  9 13:01:27 ⟦edge-2⟧ haproxy[28029]: «203.0.113.39»:38601 [09/Dec/2013:12:59:47.011] loadbalancer default/⟦instance8⟧ 0/0/1/88/89 200 1204 JSESSIONID=«6C1E0A7D94F2B853C0D7E1A2».n8 - ---- 87/87/87/1/0 0/0 "GET /account;jsessionid=«6C1E0A7D94F2B853C0D7E1A2».n8 HTTP/1.1"
+
+### httpd-access.log
+# from: https://github.com/logstash-plugins/logstash-patterns-core (license: Apache-2.0)
+«10.0.0.1» - «quang.t@bramblework.example» [07/Apr/2016:18:42:24 +0000] "GET /bar/foo/users/1/«quang.t%40bramblework.example»/authenticate?token=«k3vq81zjx0w2»&client_id=15 HTTP/1.1" 400 75 "" "Mozilla/5.0 (iPad; CPU OS 9_3_1 like Mac OS X) AppleWebKit/601.1.46"
+«203.0.113.216» - «thandiwe.k» [11/Jan/2020:23:05:27 +0100] "OPTIONS /remote.php/ HTTP/1.1" - 7908 "-" "monitoring-client (v2.2)"
+
+### rails-params.log
+# from: https://github.com/wvanbergen/request-log-analyzer (license: MIT)
+Processing AccountController#update (for «203.0.113.14» at 2008-12-24 07:36:49) [POST]
+  Session ID: «7be02c5519cd4f0e8a6b3d2c91f7e046»
+  Parameters: {"action"=>"update", "controller"=>"account", "user"=>{"first_name"=>"«Ottavia»", "last_name"=>"«Marchetti»", "phone"=>"«+39 347 555 0192»", "password"=>"[FILTERED]"}, "id"=>"⟦5171⟧"}
+Logged in as «ottavia@kestrelmail.example»
+Using locale: it-IT, http-accept: ["it-IT"], session: , det browser: it-IT, det domain:
+Rendered shared/_analytics (0.2ms)
+Completed in 614ms (View: 120, DB: 31) | 302 Found [http://⟦www.example.com⟧/account]
+
+### mysql-slow-query.log
+# from: https://github.com/wvanbergen/request-log-analyzer (license: MIT)
+# Time: 091112 18:13:56
+# User@Host: «aukusti»[«aukusti»] @ ⟦db1⟧ [«10.0.0.1»]
+# Query_time: 10  Lock_time: 0  Rows_sent: 1191307  Rows_examined: 1191307
+SELECT /*!40001 SQL_NO_CACHE */ * FROM `events` WHERE owner='«Bilal Siddiqui»';
+# Time: 091112 18:14:44
+# User@Host: ⟦reporting⟧[⟦reporting⟧] @ ⟦db1⟧ [«10.0.0.1»]
+# Query_time: 6  Lock_time: 0  Rows_sent: 603732  Rows_examined: 603732
+SELECT /*!40001 SQL_NO_CACHE */ * FROM `clients`;
+
+### postgresql-statements.log
+# from: https://github.com/wvanbergen/request-log-analyzer (license: MIT)
+2010-10-10 13:52:04 GMT [38747]: [1-1] LOG:  00000: connection received: host=«10.8.3.21» port=60020
+2010-10-10 13:52:04 GMT [38747]: [3-1] LOG:  00000: connection authorized: user=«ilinca» database=demonstration
+2010-10-10 13:52:09 GMT [38747]: [21-1] LOG:  00000: duration: 0.973 ms  statement: UPDATE contacts SET city = '⟦Tampere⟧', street = '«Hämeenkatu 14 B 22»' WHERE last_name = '«Virtanen»' AND id = ⟦5512⟧
+2010-10-10 13:52:11 GMT [38747]: [22-1] LOG:  00000: duration: 1.120 ms  statement: SELECT tablename FROM pg_tables WHERE schemaname IN (E'public')
+
+### mongod.log
+# from: https://github.com/rueckstiess/mtools (license: Apache-2.0)
+2016-08-14T14:36:30.641-0500 I CONTROL  [initandlisten] MongoDB starting : pid=78886 port=28000 dbpath=/Users/«ruggero»/Documents/data_3_2/db 64-bit host=«Ruggeros-MBP-2».attlocal.net
+2016-08-14T14:37:02.114-0500 I ACCESS   [conn5] Successfully authenticated as principal «noor.dijkstra» on admin from client «10.4.1.18»:58440
+2016-08-14T14:37:02.391-0500 I ACCESS   [conn9]  authenticate db: $external { authenticate: 1, mechanism: "MONGODB-X509", user: "⟦CN=client1,OU=MyClients,O=MongoDB,L=Phoenix,ST=AZ,C=US⟧", $db: "$external" }
+2016-08-14T14:37:05.004-0500 I COMMAND  [conn9] command shop.customers command: find { find: "customers", filter: { lastName: "«Brennan»", postcode: "«D04 X2K8»" } } planSummary: COLLSCAN keysExamined:0 docsExamined:10000 nreturned:1 reslen:512 protocol:op_query 14ms
+
+### postfix-smtpd.log
+# from: https://github.com/whyscream/postfix-grok-patterns (license: BSD-3-Clause)
+postfix/smtp[2201]: ⟦25F2E5E061⟧: to=<«pirkko.aaltonen@nordpost.example»>, relay=none, delay=0.05, delays=0.05/0/0/0, dsn=2.0.0, status=sent (⟦nordpost.example⟧)
+postfix/smtpd[2207]: warning: ⟦unknown⟧[«203.0.113.19»]: SASL LOGIN authentication failed: ⟦UGFzc3dvcmQ6⟧, sasl_username=«gvermeulen»
+postfix/smtpd[2207]: NOQUEUE: reject: RCPT from ⟦mail.example.net⟧[«203.0.113.86»]: 504 5.5.2 <«aap@henk»>: Sender address rejected: need fully-qualified address; from=<«aap@henk»> to=<«niamh@tidewater.example»> proto=SMTP helo=<⟦test⟧>
+postfix/cleanup[2210]: ⟦D95341E50350⟧: info: header Subject: Invoice for «Sanna Laaksonen» from local; from=<«billing@bramblework.example»> to=<«sanna@nordpost.example»>
+postfix/anvil[2212]: statistics: max connection count 1 for (smtpd:«203.0.113.86») at Oct 26 18:13:50
+postfix/postsuper[2213]: Placed on hold: 67 messages
+
+### auth0_user_invitation_created.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/auth0_rules (license: Apache-2.0)
+{
+  "data": {
+    "client_id": "⟦0DFHWEGe1Fr1ZQ7RmZqtKQqsjpFq8zne⟧",
+    "client_name": "",
+    "date": "2023-05-15 16:13:53.609000000",
+    "description": "Create tenant invitations for a given client",
+    "details": {
+      "request": {
+        "auth": {
+          "credentials": {
+            "jti": "⟦fa3048fca576a6de5b450554e5610578⟧",
+            "scopes": [
+              "create:actions",
+              "create:actions_log_sessions"
+            ]
+          },
+          "strategy": "jwt",
+          "user": {
+            "email": "«brennann@nordpost.example»",
+            "name": "«brennann@nordpost.example»",
+            "user_id": "⟦gnfs6|6018338a824579u1g56ch441⟧"
+          }
+        },
+        "body": null,
+        "channel": "https://⟦manage.auth0.com⟧/",
+        "ip": "«198.51.100.127»",
+        "method": "post",
+        "path": "/api/v2/tenants/invitations",
+        "query": {},
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/113.0.0.0 Safari/537.36"
+      },
+      "response": {
+        "body": [
+          {
+            "email": "«siddi52@tidewater.example»",
+            "expires_at": "2023-05-18T16:13:53.600Z",
+            "invitation_id": "⟦cxx_KJkqfrlN157ERbeP⟧"
+          }
+        ],
+        "statusCode": 201
+      }
+    },
+    "ip": "«198.51.100.127»",
+    "log_id": "⟦06414990804459951109846782818882840318612797120751850455⟧",
+    "type": "sapi",
+    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/113.0.0.0 Safari/537.36",
+    "user_id": "⟦gnfs6|6018338a824579u1g56ch441⟧"
+  },
+  "log_id": "⟦06414990804459951109846782818882840318612797120751850455⟧"
+}
+
+### auth0_push_notification_fatigue.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/auth0_rules (license: Apache-2.0)
+{"data": {"client_id": "⟦8LOWMGQb5Et0ET8NaVlaZFctigDi6gli⟧", "client_name": "", "date": "2025-10-03 14:09:32.149000000", "description": "Push notification for MFA successfully sent", "details": {"request": {"auth": {"credentials": {"jti": "⟦1562630244dedd6aecafa55401e50830⟧"}, "strategy": "jwt", "user": {"email": "«virtanent@kestrelmail.example»", "name": "«Quang Siddiqui»", "user_id": "⟦hemrmr-pwmds8|098585875611692172218⟧"}}, "body": {"enabled": true}, "channel": "https://⟦manage.auth0.com⟧/", "ip": "«203.0.113.12»", "method": "post", "path": "/v2/attack-protection/push-notification", "query": {}, "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/1.2.3.4 Safari/537.36"}, "response": {"body": [], "statusCode": 200}}, "ip": "«203.0.113.12»", "log_id": "⟦22148981202406229100746784629975246983503509372818648937⟧", "type": "gd_send_pn", "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/1.2.3.4 Safari/537.36", "user_id": "⟦hemrmr-pwmds8|098585875611692172218⟧"}, "log_id": "⟦22148981202406229100746784629975246983503509372818648937⟧"}
+
+### auth0_same_phone_mfa_multiple_users.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/auth0_rules (license: Apache-2.0)
+{"data": {"client_id": "⟦7RPRTIQr5Zq7SI9TjYsiOErtxvVo4hst⟧", "client_name": "", "date": "2025-10-03 14:09:32.149000000", "description": "Guardian - Enrollment complete (voice)", "details": {"authenticator": {"phone_number": «0846769505»}, "request": {"auth": {"credentials": {"jti": "⟦8605574488cdff6dffafc32940b52905⟧"}, "strategy": "jwt", "user": {"email": "«bastiaano@tidewater.example»", "name": "«Matteo Brennan»"}}, "channel": "https://⟦manage.auth0.com⟧/", "ip": "«198.51.100.87»"}, "response": {"body": [], "statusCode": 200}}, "ip": "«198.51.100.87»", "log_id": "⟦87303577513489082402181891180065216133482893239929338055⟧", "type": "gd_enrollment_complete", "user_id": "⟦yrsloh-dyxrm3|102973633115752614485⟧"}}
+
+### auth0_attack_protection_disabled.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/auth0_rules (license: Apache-2.0)
+{
+  "data": {
+    "client_id": "⟦5XQJGGLb8Dm4SX9IlUmsFAfzbxAl5mdf⟧",
+    "client_name": "",
+    "date": "2025-10-03 14:09:32.149000000",
+    "description": "Update Suspicious IP Throttling settings",
+    "details": {
+      "request": {
+        "auth": {
+          "credentials": {
+            "jti": "⟦3353281941cbce7ebffec97334c64448⟧"
+          },
+          "strategy": "jwt",
+          "user": {
+            "email": "«rmoretti@tidewater.example»",
+            "name": "«Yewande Popescu»",
+            "user_id": "⟦whzaid-ihlec3|222475000679326930507⟧"
+          }
+        },
+        "body": {
+          "enabled": true
+        },
+        "channel": "https://⟦manage.auth0.com⟧/",
+        "ip": "«198.51.100.168»",
+        "method": "post",
+        "path": "/v2/attack-protection/suspicious-ip-throttling",
+        "query": {},
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/1.2.3.4 Safari/537.36"
+      },
+      "response": {
+        "body": {
+          "enabled": false
+        },
+        "statusCode": 200
+      }
+    },
+    "ip": "«198.51.100.168»",
+    "log_id": "⟦65182203850014239528420269438450050264255880927082426041⟧",
+    "type": "sapi",
+    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/1.2.3.4 Safari/537.36",
+    "user_id": "⟦whzaid-ihlec3|222475000679326930507⟧"
+  },
+  "log_id": "⟦65182203850014239528420269438450050264255880927082426041⟧"
+}
+
+### auth0_user_invitation_created.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/auth0_rules (license: Apache-2.0)
+{"data": {"client_id": "⟦6JUDDVNr3Gl1UJ5EeSgbCVfqcsYv6zve⟧", "client_name": "", "date": "2023-05-15 16:13:53.609000000", "description": "Create tenant invitations for a given client", "details": {"request": {"auth": {"credentials": {"jti": "⟦cd2264abd786e3ff9a774047c5188392⟧", "scopes": ["create:actions", "create:actions_log_sessions"]}, "strategy": "jwt", "user": {"email": "«ionescu@kestrelmail.example»", "name": "«ionescu@kestrelmail.example»", "user_id": "⟦jaip9|8627121x175495d2o48mt854⟧"}}, "body": {"owners": ["«aukusti.popescu@tidewater.example»"], "roles": ["owner"]}, "channel": "https://⟦manage.auth0.com⟧/", "ip": "«198.51.100.52»", "method": "post", "path": "/api/v2/some-other-endpoint", "query": {}, "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/113.0.0.0 Safari/537.36"}, "response": {"body": [{"email": "«aukusti.popescu@tidewater.example»", "expires_at": "2023-05-18T16:13:53.600Z", "invitation_id": "⟦jsb_PCihmvnB016TUoaB⟧"}], "statusCode": 201}}, "ip": "«198.51.100.52»", "log_id": "⟦01206288026414240671108758463872664026883890574558762096⟧", "type": "sapi", "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/113.0.0.0 Safari/537.36", "user_id": "⟦jaip9|8627121x175495d2o48mt854⟧"}, "log_id": "⟦01206288026414240671108758463872664026883890574558762096⟧"}
+
+### auth0_delete_tenant_member.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/auth0_rules (license: Apache-2.0)
+{"data": {"client_id": "⟦6ARNPEBv5Fg1BL5YcOpuPWftslEp7qol⟧", "client_name": "", "date": "2025-10-10 10:27:51.149000000", "description": "Delete tenant member", "details": {"request": {"auth": {"credentials": {"jti": "⟦2722958589686efa08f5f6fa4c715148⟧"}, "strategy": "jwt", "user": {"email": "«msiddiqui@tidewater.example»", "name": "«Eoghan Popescu»", "user_id": "⟦sgjjon-rydkc5|579227346971144411645⟧"}}, "body": {"integration_id": "⟦31ecf582-318a-7659-ed92-5a232e02be34⟧", "roles": ["owner", "user"]}, "channel": "https://⟦manage.auth0.com⟧/", "ip": "«192.0.2.44»", "method": "post", "path": "/api/v2/integrations/installed", "query": {}, "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/1.2.3.4 Safari/537.36"}, "response": {"body": {"integration_id": "⟦31ecf582-318a-7659-ed92-5a232e02be34⟧"}, "statusCode": 200}}, "ip": "«192.0.2.44»", "log_id": "⟦27490721450689150076420726862454481695387812498373306554⟧", "type": "signup_pwd_leak", "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/1.2.3.4 Safari/537.36", "user_id": "⟦sgjjon-rydkc5|579227346971144411645⟧"}, "log_id": "⟦27490721450689150076420726862454481695387812498373306554⟧"}
+
+### auth0_same_phone_mfa_multiple_users.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/auth0_rules (license: Apache-2.0)
+{
+  "data": {
+    "client_id": "⟦7QCBYCNh4Ga1YV5DuCodNHmsmdYf7bup⟧",
+    "client_name": "",
+    "date": "2025-10-03 14:09:32.149000000",
+    "description": "Guardian - Enrollment complete (sms)",
+    "details": {
+      "authenticator": {
+        "phone_number": «3453489994»
+      },
+      "request": {
+        "auth": {
+          "credentials": {
+            "jti": "⟦0729602956dead1bcefce38830d97722⟧"
+          },
+          "strategy": "jwt",
+          "user": {
+            "email": "«lindqvistr@bramblework.example»",
+            "name": "«Sipho Virtanen»"
+          }
+        },
+        "channel": "https://⟦manage.auth0.com⟧/",
+        "ip": "«203.0.113.176»",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/1.2.3.4 Safari/537.36"
+      },
+      "response": {
+        "body": [],
+        "statusCode": 200
+      }
+    },
+    "ip": "«203.0.113.176»",
+    "log_id": "⟦42444217766549370761336181487739303352361586723441867867⟧",
+    "type": "gd_enrollment_complete",
+    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/1.2.3.4 Safari/537.36",
+    "user_id": "⟦rtvgiu-kxpns8|491712747802198347299⟧"
+  },
+  "log_id": "⟦42444217766549370761336181487739303352361586723441867867⟧"
+}
+
+### auth0_bot_detection_disabled.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/auth0_rules (license: Apache-2.0)
+{"data": {"client_id": "⟦5CMIUTZk8Jh5WK5CnAuaBHtzjuBw8zvl⟧", "client_name": "", "date": "2025-10-03 14:09:32.149000000", "description": "Create or update the anomaly detection captcha", "details": {"request": {"auth": {"credentials": {"jti": "⟦8837937954eabe7aacebe74374b17970⟧"}, "strategy": "jwt", "user": {"email": "«lindq62@tidewater.example»", "name": "«Noor Bianchi»", "user_id": "⟦izaqlc-bqbhu1|781563899059259486816⟧"}}, "body": {"enabled": true}, "channel": "https://⟦manage.auth0.com⟧/", "ip": "«203.0.113.196»", "method": "post", "path": "/v2/attack-protection/bot-detection", "query": {}, "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/1.2.3.4 Safari/537.36"}, "response": {"body": {"policy": false, "password_reset_policy": false, "passwordless_policy": false}, "statusCode": 200}}, "ip": "«203.0.113.196»", "log_id": "⟦60570192876853632886479556179284863606667293715323347663⟧", "type": "sapi", "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/1.2.3.4 Safari/537.36", "user_id": "⟦izaqlc-bqbhu1|781563899059259486816⟧"}, "log_id": "⟦60570192876853632886479556179284863606667293715323347663⟧"}
+
+### box_suspicious_login_or_session.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/box_rules (license: Apache-2.0)
+{"type": "event", "additional_details": "{\"shield_alert\": {\"rule_category\": \"Suspicious Locations\", \"risk_score\": 60, \"user\": {\"email\": \"«cdlamini@nordpost.example»\"}}}", "created_by": {"id": "⟦34097764⟧", "type": "user", "login": "«cdlamini@nordpost.example»", "name": "«Radu Nguyen»"}, "event_type": "SHIELD_ALERT", "source": {"id": "⟦34097764⟧", "type": "user"}}
+
+### box_malicious_content.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/box_rules (license: Apache-2.0)
+{
+  "type": "event",
+  "additional_details": "{\"shield_alert\": {\"rule_category\": \"Malicious Content\", \"risk_score\": 100, \"alert_summary\": {\"upload_activity\": {\"item_name\": \"malware.exe\"}}, \"user\": {\"email\": \"«okonk35@kestrelmail.example»\"}}}",
+  "created_by": {
+    "id": ⟦35218599⟧,
+    "type": "user",
+    "login": "«okonk56@bramblework.example»",
+    "name": "«Eoghan Aaltonen»"
+  },
+  "event_type": "SHIELD_ALERT",
+  "source": {
+    "id": ⟦35218599⟧,
+    "type": "user",
+    "login": "«okonk56@bramblework.example»"
+  }
+}
+
+### box_access_granted.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/box_rules (license: Apache-2.0)
+{"type": "event", "additional_details": "{\"key\": \"value\"}", "created_by": {"id": "⟦29002750⟧", "type": "user", "login": "«bilal20@bramblework.example»", "name": "«Saoirse Siddiqui»"}, "event_type": "DELETE"}
+
+### box_event_triggered_externally.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/box_rules (license: Apache-2.0)
+{"created_by": {"id": "2", "type": "user", "name": "Unknown User"}, "event_type": "PREVIEW", "type": "event", "ip_address": "«198.51.100.28»"}
+
+### box_malicious_content.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/box_rules (license: Apache-2.0)
+{
+  "type": "event",
+  "additional_details": "{\"key\": \"value\"}",
+  "created_by": {
+    "id": "⟦86335541⟧",
+    "type": "user",
+    "login": "«radua@tidewater.example»",
+    "name": "«Pirkko Virtanen»"
+  },
+  "event_type": "FILE_MARKED_MALICIOUS",
+  "source": {
+    "item_id": "⟦113748362959⟧",
+    "item_name": "bad_file.pdf",
+    "item_type": "file",
+    "owned_by": {
+      "id": "⟦86335541⟧",
+      "type": "user",
+      "login": "«radua@tidewater.example»",
+      "name": "Bob"
+    },
+    "parent": {
+      "id": "⟦22745⟧",
+      "type": "folder",
+      "etag": "1",
+      "name": "Parent_Folder",
+      "sequence_id": "2"
+    }
+  }
+}
+
+### docusign_template_management.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/docusign_rules (license: Apache-2.0)
+{"event": "template-modified", "uri": "/api/v2/accounts/⟦12345⟧/templates/⟦template123⟧", "retryCount": 0, "configurationId": "⟦ccpabi821⟧", "apiVersion": "v2.1", "generatedDateTime": "2024-01-15T10:30:00.000Z", "data": {"accountId": "⟦77122⟧", "userId": "⟦cfkh819⟧", "templateId": "⟦puysecfh837⟧", "name": "Updated Contract Template", "email": "«lerato.khumalo@bramblework.example»"}}
+
+### docusign_envelope_corrected.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/docusign_rules (license: Apache-2.0)
+{"event": "recipient-signed", "uri": "/api/v2/accounts/⟦12345⟧/envelopes/⟦abc123⟧/recipients/⟦recipient123⟧", "retryCount": 0, "configurationId": "⟦ovgcat314⟧", "apiVersion": "v2.1", "generatedDateTime": "2024-01-15T10:30:00.000Z", "data": {"accountId": "⟦90275⟧", "envelopeId": "⟦wdotlgib739⟧", "recipientId": "⟦zwgxfkeiy955⟧"}}
+
+### docusign_envelope_corrected.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/docusign_rules (license: Apache-2.0)
+{
+  "event": "envelope-corrected",
+  "uri": "/api/v2/accounts/⟦12345⟧/envelopes/⟦abc123⟧",
+  "retryCount": 0,
+  "configurationId": "⟦jumfan999⟧",
+  "apiVersion": "v2.1",
+  "generatedDateTime": "2024-01-15T10:30:00.000Z",
+  "data": {
+    "accountId": "⟦33514⟧",
+    "userId": "⟦gbxg524⟧",
+    "envelopeId": "⟦eycbyndl891⟧",
+    "recipientId": "⟦duvosgjhk327⟧",
+    "email": "«noor52@bramblework.example»",
+    "senderEmail": "«laaks81@nordpost.example»",
+    "envelopeSummary": {
+      "status": "corrected",
+      "created": "2024-01-15T09:00:00.000Z"
+    },
+    "envelopeDocuments": [
+      {
+        "documentId": "⟦doc1⟧",
+        "name": "Contract.pdf",
+        "pages": 5
+      }
+    ]
+  }
+}
+
+### docusign_recipient_authentication_failure.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/docusign_rules (license: Apache-2.0)
+{"event": "recipient-authentication-success", "uri": "/api/v2/accounts/⟦12345⟧/envelopes/⟦abc123⟧/recipients/⟦recipient123⟧", "retryCount": 0, "configurationId": "⟦ntssmf170⟧", "apiVersion": "v2.1", "generatedDateTime": "2024-01-15T10:30:00.000Z", "data": {"accountId": "⟦09096⟧", "userId": "⟦wzvw110⟧", "recipientId": "⟦hojoofpns905⟧", "envelopeId": "⟦mgartogd988⟧", "name": "«Cormac Horvat»", "email": "«sanna@kestrelmail.example»", "routingOrder": 1, "authenticationStatus": "Success", "method": "SMS", "phoneNumber": "«+7509426452»"}}
+
+### docusign_recipient_declined.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/docusign_rules (license: Apache-2.0)
+{"event": "recipient-signed", "uri": "/api/v2/accounts/⟦12345⟧/envelopes/⟦abc123⟧/recipients/⟦recipient123⟧", "retryCount": 0, "configurationId": "⟦krlzgc440⟧", "apiVersion": "v2.1", "generatedDateTime": "2024-01-15T10:30:00.000Z", "data": {"accountId": "⟦72024⟧", "userId": "⟦pgzs733⟧", "recipientId": "⟦mzasxpqjj706⟧", "envelopeId": "⟦wjmknseh017⟧", "name": "«Cormac Horvat»", "email": "«cormac8@kestrelmail.example»", "routingOrder": 1, "envelopeSummary": {"status": "signed", "created": "2024-01-15T09:00:00.000Z"}}}
+
+### gitlab_production_password_reset_multiple_emails.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/gitlab_rules (license: Apache-2.0)
+{
+  "params": [
+    {
+      "key": "authenticity_token",
+      "value": "[FILTERED]"
+    },
+    {
+      "key": "user",
+      "value": {
+        "email": [
+          "«siddi59@bramblework.example»",
+          "«pirkkod@kestrelmail.example»"
+        ]
+      }
+    }
+  ],
+  "path": "/cats"
+}
+
+### gitlab_audit_password_reset_multiple_emails.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/gitlab_rules (license: Apache-2.0)
+{"detail": {"custom_message": "Ask for password reset", "target_details": "«bastiaanb@kestrelmail.example»"}}
+
+### notion_page_accessible_to_guests.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/notion_rules (license: Apache-2.0)
+{"event": {"actor": {"id": "⟦xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx⟧", "object": "user", "person": {"email": "«bilal37@nordpost.example»"}, "type": "person"}, "details": {"entity": {"id": "⟦xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx⟧", "object": "user", "person": {"email": "«eino.khumalo@bramblework.example»"}, "type": "person"}, "new_permission": "full_access", "old_permission": "none", "page_audience": "shared_internally", "target": {"page_id": "⟦799600d4-238e-3863-0d8a-8501c0305e22⟧", "type": "page_id"}}, "id": "⟦e72525a2-d46a-1e54-ab1d-978cb1fa2a02⟧", "timestamp": "2023-08-11 23:02:53.113000000", "type": "page.permissions.guest_role_added", "workspace_id": "⟦xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx⟧"}}
+
+### notion_workspace_settings_public_homepage_added.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/notion_rules (license: Apache-2.0)
+{
+  "event": {
+    "id": "⟦fdacacea-cffd-6822-bfbf-7621384280472⟧",
+    "timestamp": "2023-05-15T19:14:21.031Z",
+    "workspace_id": "⟦zkoajazi-gahk-2772-jrfz-071989224448⟧",
+    "actor": {
+      "object": "user",
+      "id": "⟦77278372-deea-8501-ebdf-142995660317⟧",
+      "type": "person",
+      "person": {
+        "email": "«cormac.siddiqui@tidewater.example»"
+      }
+    },
+    "ip_address": "«198.51.100.214»",
+    "platform": "web",
+    "type": "workspace.settings.public_homepage_added",
+    "workspace.settings.public_homepage_added": {
+      "new_public_page": {
+        "type": "database_id",
+        "database_id": "⟦9f376ae3-e020-7aae-eeb4-2037bbb37472⟧"
+      }
+    }
+  }
+}
+
+### notion_sharing_settings_updated.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/notion_rules (license: Apache-2.0)
+{"event": {"actor": {"id": "⟦b80562ad-4077-7ffa-c741-2cfd7a9f348e⟧", "object": "user", "person": {"email": "«zupanb@kestrelmail.example»"}, "type": "person"}, "details": {"state": "⟦enabled⟧"}, "id": "⟦68a16f1c-9540-42c1-aa10-34995e745fa6⟧", "ip_address": "«198.51.100.43»", "platform": "web", "timestamp": "2023-12-13 16:39:06.860000000", "type": "workspace.settings.allow_guests_setting_updated", "workspace_id": "⟦ab38f223-9bff-6dee-769d-b137237c73e7⟧"}}
+
+### notion_many_pages_deleted.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/notion_rules (license: Apache-2.0)
+{"event": {"actor": {"id": "⟦de78e1ee-de1b-3839-a7cd-33ca44e86406⟧", "object": "user", "person": {"email": "«ruggero_d@kestrelmail.example»"}, "type": "person"}, "details": {"parent": {"database_id": "⟦618it183-9616-8822-y63i-8uuwb3188t⟧", "type": "database_id"}, "target": {"page_id": "⟦80uc42t6-4850-9uuc-rpkx-umhneupqvpwm407⟧", "type": "page_id"}}, "id": "⟦844435fe-4b3e-48d6-e43b-3e030d3e7bb5⟧", "ip_address": "«192.0.2.73»", "platform": "web", "timestamp": "2023-05-24 20:17:41.905000000", "type": "page.deleted", "workspace_id": "⟦kv93d100-4pvc-0cwr-955k-fdgg284174⟧"}}
+
+### notion_teamspace_owner_added.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/notion_rules (license: Apache-2.0)
+{
+  "event": {
+    "actor": {
+      "id": "⟦d69331bc-2739-6ebf-f572-3eab9d3b827f⟧",
+      "object": "user",
+      "person": {
+        "email": "«lerato_r@kestrelmail.example»"
+      },
+      "type": "person"
+    },
+    "details": {
+      "member": {
+        "id": "⟦d69331bc-2739-6ebf-f572-3eab9d3b827f⟧",
+        "object": "user",
+        "person": {
+          "email": "«byrne@tidewater.example»"
+        },
+        "type": "person"
+      },
+      "new_role": "owner",
+      "target": {
+        "id": "⟦a5ce782d-96cf-33d5-f1af-8315fb797882⟧",
+        "name": "General",
+        "object": "teamspace"
+      }
+    },
+    "id": "⟦9186b567-3024-0207-4914-74fb0110ea7b⟧",
+    "ip_address": "«203.0.113.201»",
+    "platform": "web",
+    "timestamp": "2023-12-13 16:38:04.264000000",
+    "type": "teamspace.permissions.member_role_updated",
+    "workspace_id": "⟦fa82d482-4ada-2ccc-254c-f477686f50f4⟧"
+  }
+}
+
+### okta_swa_bulk_access_behavioral.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/okta_rules (license: Apache-2.0)
+{"admin_email": "«siddiqui@tidewater.example»", "baseline_total_swa_events": 200, "baseline_active_days_swa": 40, "baseline_mean_swa_events_per_hour": 3.0, "baseline_stddev_swa_events_per_hour": 1.5, "baseline_mean_app_diversity_per_hour": 2.0, "baseline_stddev_app_diversity_per_hour": 0.8, "baseline_total_extractions": 5, "baseline_mean_extractions_per_hour": 0.1, "baseline_stddev_extractions_per_hour": 0.05, "recent_total_swa_events": 12, "recent_max_swa_events_per_hour": 6, "recent_max_app_diversity_per_hour": 4, "recent_max_ip_diversity_per_hour": 1, "recent_total_extractions": 0, "recent_max_extractions_per_hour": 0, "recent_max_victim_diversity_per_hour": 0, "z_score_swa_volume": 1.0, "z_score_extraction_volume": null, "z_score_victim_diversity": null, "is_swa_volume_anomaly": false, "is_app_diversity_anomaly": false, "is_extraction_volume_anomaly": false, "is_victim_diversity_anomaly": false, "is_first_time_bulk_swa_access": false, "is_first_time_credential_extraction": false, "has_new_ip": true, "has_new_user_agent": false, "new_ip_count": 2, "new_ip_extraction_count": 0, "new_ip_victim_count": 0, "is_anomalous": true, "anomaly_severity_score": 5.0, "recent_swa_first_event": "2024-01-15 03:00:00", "recent_swa_last_event": "2024-01-15 04:00:00"}
+
+### okta_ad_agent_token_abuse_behavioral.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/okta_rules (license: Apache-2.0)
+{
+  "eventType": "system.api_token.create",
+  "sourceIP": "«198.51.100.84»",
+  "result": "SUCCESS",
+  "anomaly_type": "New IP Address"
+}
+
+### okta_user_account_locked.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/okta_rules (license: Apache-2.0)
+{"actor": {"alternateId": "«vermeulenp@kestrelmail.example»", "displayName": "«Mateja Brennan»", "id": "⟦30aff869⟧", "type": "User"}, "authenticationcontext": {"authenticationStep": 0, "externalSessionId": "⟦cbbd-3094⟧"}, "client": {"device": "Computer", "geographicalContext": {"city": "⟦Atlanta⟧", "country": "⟦United States⟧", "geolocation": {"lat": ⟦33⟧, "lon": ⟦-80⟧}, "postalCode": "⟦30318⟧", "state": "⟦Georgia⟧"}, "ipAddress": "«203.0.113.248»", "userAgent": {"browser": "CHROME", "os": "Mac OS X", "rawUserAgent": "Chrome"}, "zone": "null"}, "debugcontext": {"debugData": {"deviceFingerprint": "⟦ceb4672⟧", "dtHash": "⟦020cde⟧", "requestId": "⟦afe9402⟧", "requestUri": "/idp/idx/identify", "threatSuspected": "false", "url": "/idp/idx/identify?"}}, "displaymessage": "Account Locked from New Devices - Max sign-in attempts exceeded.", "eventtype": "user.account.lock", "legacyeventtype": "core.user_auth.account_locked", "outcome": {"reason": "LOCKED_OUT", "result": "FAILURE"}, "published": "2022-11-22 18:48:49.177", "request": {"ipChain": [{"geographicalContext": {"city": "⟦Atlanta⟧", "country": "⟦United States⟧", "geolocation": {"lat": ⟦33⟧, "lon": ⟦-80⟧}, "postalCode": "⟦30318⟧", "state": "⟦Georgia⟧"}, "ip": "«203.0.113.248»", "version": "V4"}]}, "securitycontext": {"asNumber": ⟦7018⟧, "asOrg": "⟦at&t corp.⟧", "domain": "⟦sbcglobal.net⟧", "isProxy": false, "isp": "⟦att services inc⟧"}, "severity": "DEBUG", "transaction": {"detail": {}, "id": "⟦49939bed⟧", "type": "WEB"}, "uuid": "⟦eb-de-ed-40⟧", "version": "0"}
+
+### okta_api_key_created.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/okta_rules (license: Apache-2.0)
+{"uuid": "⟦3c571a41-a7ba-9f54-863b-9a11ab12f53e⟧", "published": "2021-01-08 21:28:34.875", "eventType": "system.api_token.create", "version": "0", "severity": "INFO", "legacyEventType": "api.token.create", "displayMessage": "Create API token", "actor": {"alternateId": "«ipopescu@kestrelmail.example»", "displayName": "Test User", "id": "⟦05i0j89mq5QZOp1Sv7x1⟧", "type": "User"}, "outcome": {"result": "SUCCESS"}, "request": {}, "debugContext": {}, "target": [{"id": "⟦39Evii47ecUxtoV1g0a9⟧", "type": "Token", "alternateId": "unknown", "displayName": "⟦test_key⟧", "details": null}]}
+
+### okta_new_behavior_accessing_admin_console.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/okta_rules (license: Apache-2.0)
+{
+  "actor": {
+    "alternateId": "«matteo_h@bramblework.example»",
+    "displayName": "«Chidi Laaksonen»",
+    "id": "⟦17bfc499⟧",
+    "type": "User"
+  },
+  "authenticationcontext": {
+    "authenticationStep": 0,
+    "externalSessionId": "⟦728-dff-7409⟧"
+  },
+  "client": {
+    "device": "Computer",
+    "geographicalContext": {
+      "city": "⟦Springfield⟧",
+      "country": "⟦United States⟧",
+      "geolocation": {
+        "lat": ⟦20⟧,
+        "lon": ⟦-25⟧
+      },
+      "postalCode": "⟦12345⟧",
+      "state": "⟦Ohio⟧"
+    },
+    "ipAddress": "«203.0.113.219»",
+    "userAgent": {
+      "browser": "CHROME",
+      "os": "Mac OS X",
+      "rawUserAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML",
+      "like Gecko) Chrome/102.0.0.0 Safari/537.36": null
+    },
+    "zone": "null"
+  },
+  "device": {
+    "name": "Evil Computer"
+  },
+  "debugcontext": {
+    "debugData": {
+      "requestId": "⟦AbCdEf12G⟧",
+      "requestUri": "/api/v1/users/⟦AbCdEfG⟧/lifecycle/reset_factors",
+      "url": "/api/v1/users/⟦AbCdEfG⟧/lifecycle/reset_factors?",
+      "logOnlySecurityData": "{\"risk\": {\"level\": \"LOW\"}, \"behaviors\": {\"New Geo-Location\": \"NEGATIVE\", \"New Device\": \"POSITIVE\", \"New IP\": \"POSITIVE\", \"New State\": \"NEGATIVE\", \"New Country\": \"NEGATIVE\", \"Velocity\": \"NEGATIVE\", \"New City\": \"NEGATIVE\"}}"
+    }
+  },
+  "displaymessage": "Evaluation of sign-on policy",
+  "eventtype": "policy.evaluate_sign_on",
+  "outcome": {
+    "reason": "Sign-on policy evaluation resulted in CHALLENGE",
+    "result": "CHALLENGE"
+  },
+  "published": "2022-06-22 18:18:29.015",
+  "request": {
+    "ipChain": [
+      {
+        "geographicalContext": {
+          "city": "⟦Springfield⟧",
+          "country": "⟦United States⟧",
+          "geolocation": {
+            "lat": ⟦20⟧,
+            "lon": ⟦-25⟧
+          },
+          "postalCode": "⟦12345⟧",
+          "state": "⟦Ohio⟧",
+          "ip": "«203.0.113.219»",
+          "version": "V4"
+        }
+      }
+    ]
+  },
+  "securitycontext": {
+    "asNumber": ⟦701⟧,
+    "asOrg": "⟦verizon⟧",
+    "domain": "⟦verizon.net⟧",
+    "isProxy": false,
+    "isp": "⟦verizon⟧"
+  },
+  "severity": "INFO",
+  "target": [
+    {
+      "alternateId": "Okta Admin Console",
+      "displayName": "Okta Admin Console",
+      "type": "AppInstance"
+    },
+    {
+      "alternateId": "«folake48@tidewater.example»",
+      "displayName": "«Aukusti Zupan»",
+      "id": "⟦0015422KYWQ⟧",
+      "type": "User"
+    }
+  ],
+  "transaction": {
+    "detail": {},
+    "id": "⟦ABcDeFgG⟧",
+    "type": "WEB"
+  },
+  "uuid": "⟦KlF-110-TwL⟧",
+  "version": "0"
+}
+
+### okta_rate_limits.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/okta_rules (license: Apache-2.0)
+{"actor": {"alternateId": "«radud@nordpost.example»", "displayName": "«Cormac Okonkwo»", "id": "⟦00bfe809⟧", "type": "User"}, "authenticationcontext": {"authenticationStep": 0, "externalSessionId": "⟦fba89621⟧"}, "client": {"device": "Unknown", "ipAddress": "«192.0.2.76»", "userAgent": {"browser": "UNKNOWN", "os": "Unknown", "rawUserAgent": "Chrome"}, "zone": "null"}, "debugcontext": {"debugData": {}}, "eventtype": "application.integration.rate_limit_exceeded", "legacyeventtype": "app.api.error.rate.limit.exceeded", "outcome": {"result": "SUCCESS"}, "published": "2022-06-10 17:19:58.423", "request": {}, "securitycontext": {}, "severity": "INFO", "target": [{"alternateId": "App ", "displayName": "⟦App⟧", "id": "⟦38356⟧", "type": "AppInstance"}], "transaction": {"detail": {}, "id": "⟦sdfg⟧", "type": "JOB"}, "uuid": "⟦aaa-bb-ccc⟧", "version": "0"}
+
+### okta_support_reset.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/okta_rules (license: Apache-2.0)
+{"uuid": "⟦9abddddeebeaafdbecacfdfaeececafdea⟧", "eventType": "user.account.reset_password", "version": "0", "severity": "INFO", "legacyEventType": "core.user.config.user_status.password_reset", "displayMessage": "Fired when the user's Okta password is reset", "actor": {"alternateId": "«cormac_b@tidewater.example»", "displayName": "«Mateja Vermeulen»", "id": "⟦2549⟧", "type": "User"}, "client": {"device": "Computer", "geographicalContext": {"city": "⟦Springfield⟧", "country": "⟦United States⟧", "postalCode": "⟦80014⟧", "state": "⟦Debated⟧"}, "ipAddress": "«192.0.2.114»", "userAgent": {"browser": "CHROME", "os": "Mac OS X", "rawUserAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.55 Safari/537.36"}, "zone": "null"}, "outcome": {"result": "SUCCESS"}, "target": [{"alternateId": "«radu.khumalo@tidewater.example»", "displayName": "«Cormac Popescu»", "id": "«192.0.2.114»", "type": "User"}], "transaction": {"detail": {}, "id": "⟦2549⟧", "type": "WEB"}}
+
+### okta_password_accessed.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/okta_rules (license: Apache-2.0)
+{
+  "actor": {
+    "alternateId": "«srahman@nordpost.example»",
+    "displayName": "«Radu Aaltonen»",
+    "id": "⟦50p8gotphtlhxznoagkq⟧",
+    "type": "User"
+  },
+  "authenticationContext": {
+    "authenticationStep": 0,
+    "externalSessionId": "⟦XXXXXXXXXXXXXXXXX⟧"
+  },
+  "client": {
+    "device": "Mobile",
+    "geographicalContext": {
+      "country": "⟦Iceland⟧",
+      "geolocation": {
+        "lat": ⟦81.09596⟧,
+        "lon": ⟦-10.30578⟧
+      },
+      "state": "⟦Colorado⟧"
+    },
+    "ipAddress": "«203.0.113.23»",
+    "userAgent": {
+      "browser": "CHROME",
+      "os": "Android 1.x",
+      "rawUserAgent": "Mozilla/5.0 (Linux; Android 11; ONEPLUS A6013) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/104.0.0.0 Mobile Safari/537.36"
+    },
+    "zone": "null"
+  },
+  "debugContext": {
+    "debugData": ""
+  },
+  "eventType": "application.user_membership.show_password",
+  "legacyEventType": "app.generic.show.password",
+  "outcome": {
+    "result": "SUCCESS"
+  },
+  "published": "2024-03-27 13:17:41.835000000",
+  "severity": "INFO",
+  "securityContext": {
+    "asNumber": ⟦070945⟧,
+    "asOrg": "⟦t-mobile⟧",
+    "domain": ".",
+    "isProxy": false,
+    "isp": "⟦t-mobile usa  inc.⟧"
+  },
+  "target": [
+    {
+      "alternateId": "«Cormac Horvat»",
+      "displayName": "«Radu Aaltonen»",
+      "id": "⟦50p8gotphtlhxznoagkq⟧",
+      "type": "AppUser"
+    },
+    {
+      "alternateId": "⟦Software⟧",
+      "displayName": "On The Fly App",
+      "id": "⟦74c5zooxudymulaiktvl⟧",
+      "type": "AppInstance"
+    },
+    {
+      "alternateId": "«srahman@nordpost.example»",
+      "displayName": "«Radu Aaltonen»",
+      "id": "⟦50p8gotphtlhxznoagkq⟧",
+      "type": "User"
+    }
+  ],
+  "transaction": {
+    "detail": {},
+    "id": "⟦XXXXXXXXXXXXXXXX⟧",
+    "type": "WEB"
+  },
+  "uuid": "⟦XXXXXXXXXXXXXXXX⟧",
+  "version": "0"
+}
+
+### okta_ad_agent_auth_zscore_anomaly.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/okta_rules (license: Apache-2.0)
+{"user_email": "«bogdan.lindqvist@nordpost.example»", "baseline_total_events": 1000, "baseline_active_days": 30, "baseline_mean_events_per_hour": 10.5, "baseline_stddev_events_per_hour": 2.5, "baseline_mean_ip_diversity_per_hour": 1.2, "baseline_stddev_ip_diversity_per_hour": 0.3, "baseline_mean_country_diversity_per_hour": 1.0, "baseline_stddev_country_diversity_per_hour": 0.1, "recent_total_events": 500, "recent_max_events_per_hour": 50, "recent_max_ip_diversity_per_hour": 5, "recent_max_country_diversity_per_hour": 3, "recent_max_device_diversity_per_hour": 4, "z_score_volume": 15.8, "z_score_ip_diversity": 12.7, "z_score_country_diversity": 20.0, "z_score_device_diversity": 8.5, "anomaly_severity_score": 57.0, "all_recent_ips": ["«198.51.100.219»", "«203.0.113.94»", "«203.0.113.44»", "«192.0.2.53»", "«198.51.100.136»"], "all_recent_countries": ["United States", "Russia", "China"], "first_anomaly_hour": "2024-01-15 14:00:00", "last_anomaly_hour": "2024-01-15 18:00:00", "detection_timestamp": "2024-01-15 19:00:00"}
+
+### okta_new_behavior_accessing_admin_console.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/okta_rules (license: Apache-2.0)
+{
+  "actor": {
+    "alternateId": "«rahmanr@tidewater.example»",
+    "displayName": "«Folake Aaltonen»",
+    "id": "⟦73bfa353⟧",
+    "type": "User"
+  },
+  "authenticationcontext": {
+    "authenticationStep": 0,
+    "externalSessionId": "⟦018-cfd-0817⟧"
+  },
+  "client": {
+    "device": "Computer",
+    "geographicalContext": {
+      "city": "⟦Springfield⟧",
+      "country": "⟦United States⟧",
+      "geolocation": {
+        "lat": ⟦20⟧,
+        "lon": ⟦-25⟧
+      },
+      "postalCode": "⟦12345⟧",
+      "state": "⟦Ohio⟧"
+    },
+    "ipAddress": "«198.51.100.207»",
+    "userAgent": {
+      "browser": "CHROME",
+      "os": "Mac OS X",
+      "rawUserAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML",
+      "like Gecko) Chrome/102.0.0.0 Safari/537.36": null
+    },
+    "zone": "null"
+  },
+  "device": {
+    "name": "Evil Computer"
+  },
+  "debugcontext": {
+    "debugData": {
+      "requestId": "⟦AbCdEf12G⟧",
+      "requestUri": "/api/v1/users/⟦AbCdEfG⟧/lifecycle/reset_factors",
+      "url": "/api/v1/users/⟦AbCdEfG⟧/lifecycle/reset_factors?",
+      "logOnlySecurityData": {
+        "risk": {
+          "level": "LOW"
+        },
+        "behaviors": {
+          "New Geo-Location": "NEGATIVE",
+          "New Device": "POSITIVE",
+          "New IP": "POSITIVE",
+          "New State": "NEGATIVE",
+          "New Country": "NEGATIVE",
+          "Velocity": "NEGATIVE",
+          "New City": "NEGATIVE"
+        }
+      }
+    }
+  },
+  "displaymessage": "Evaluation of sign-on policy",
+  "eventtype": "policy.evaluate_sign_on",
+  "outcome": {
+    "reason": "Sign-on policy evaluation resulted in CHALLENGE",
+    "result": "CHALLENGE"
+  },
+  "published": "2022-06-22 18:18:29.015",
+  "request": {
+    "ipChain": [
+      {
+        "geographicalContext": {
+          "city": "⟦Springfield⟧",
+          "country": "⟦United States⟧",
+          "geolocation": {
+            "lat": ⟦20⟧,
+            "lon": ⟦-25⟧
+          },
+          "postalCode": "⟦12345⟧",
+          "state": "⟦Ohio⟧",
+          "ip": "«198.51.100.207»",
+          "version": "V4"
+        }
+      }
+    ]
+  },
+  "securitycontext": {
+    "asNumber": ⟦701⟧,
+    "asOrg": "⟦verizon⟧",
+    "domain": "⟦verizon.net⟧",
+    "isProxy": false,
+    "isp": "⟦verizon⟧"
+  },
+  "severity": "INFO",
+  "target": [
+    {
+      "alternateId": "Okta Admin Console",
+      "displayName": "Okta Admin Console",
+      "type": "AppInstance"
+    },
+    {
+      "alternateId": "«vermeulen@kestrelmail.example»",
+      "displayName": "«Noor Bianchi»",
+      "id": "⟦8051723ALFN⟧",
+      "type": "User"
+    }
+  ],
+  "transaction": {
+    "detail": {},
+    "id": "⟦ABcDeFgG⟧",
+    "type": "WEB"
+  },
+  "uuid": "⟦KmT-198-OkN⟧",
+  "version": "0"
+}
+
+### onelogin_remove_authentication_factor.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/onelogin_rules (license: Apache-2.0)
+{"event_type_id": "24", "actor_user_id": ⟦780469⟧, "actor_user_name": "«Matteo Siddiqui»", "user_id": ⟦780469⟧, "user_name": "«Matteo Siddiqui»", "otp_device_name": "2FA Name"}
+
+### onelogin_high_risk_failed_login.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/onelogin_rules (license: Apache-2.0)
+{"event_type_id": "6", "risk_score": 55, "actor_user_id": ⟦449802⟧, "actor_user_name": "«Samira Virtanen»", "user_id": ⟦449802⟧, "user_name": "«Samira Virtanen»"}
+
+### onelogin_unauthorized_access.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/onelogin_rules (license: Apache-2.0)
+{
+  "event_type_id": "8",
+  "user_id": ⟦173941⟧,
+  "user_name": "«Aukusti Okonkwo»",
+  "app_name": "confluence"
+}
+
+### onelogin_active_login_activity.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/onelogin_rules (license: Apache-2.0)
+{"event_type_id": "6", "actor_user_id": ⟦951193⟧, "actor_user_name": "«Sanna Gallagher»", "user_id": ⟦951193⟧, "user_name": "«Sanna Gallagher»"}
+
+### onelogin_remove_authentication_factor.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/onelogin_rules (license: Apache-2.0)
+{"event_type_id": "⟦169⟧", "actor_user_id": ⟦420239⟧, "actor_user_name": "«Niamh Marchetti»", "user_id": ⟦420239⟧, "user_name": "«Niamh Marchetti»", "authentication_factor_description": "2FA Name"}
+
+### onepassword_sensitive_item_access.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/onepassword_rules (license: Apache-2.0)
+{
+  "uuid": "⟦ffe9d333b61284eb111bebdbfd003d95⟧",
+  "timestamp": "2022-02-23 20:27:17.071",
+  "used_version": 2,
+  "vault_uuid": "⟦970722⟧",
+  "item_uuid": "⟦ffe9d333b61284eb111bebdbfd003d95⟧",
+  "user": {
+    "email": "«vermeulenp@bramblework.example»",
+    "name": "«Bastiaan Dijkstra»",
+    "uuid": "⟦2617093⟧"
+  },
+  "client": {
+    "app_name": "1Password Browser Extension",
+    "app_version": "20195",
+    "ip_address": "⟦1.1.1.1.1⟧",
+    "os_name": "MacOSX",
+    "os_version": "10.15.7",
+    "platform_name": "Chrome",
+    "platform_version": "4.0.4.102"
+  }
+}
+
+### onepassword_unusual_client.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/onepassword_rules (license: Apache-2.0)
+{"uuid": "⟦0817⟧", "session_uuid": "⟦29132⟧", "timestamp": "2021-12-15 18:02:23", "category": "success", "type": "credentials_ok", "country": "⟦US⟧", "target_user": {"email": "«leratob@tidewater.example»", "name": "«Lerato Rahman»", "uuid": "⟦0817⟧"}, "client": {"app_name": "1Password for Mac", "app_version": "70902005", "ip_address": "«203.0.113.198»", "os_name": "MacOSX", "os_version": "11.6.1", "platform_name": "US - C02FR0H8MD6P", "platform_version": "MacBookPro16,1"}}
+
+### onepassword_lut_sensitive_item_access.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/onepassword_rules (license: Apache-2.0)
+{"client": {"app_name": "1Password Browser Extension", "app_version": "20195", "ip_address": "«203.0.113.216»", "os_name": "MacOSX", "os_version": "10.15.7", "platform_name": "Chrome", "platform_version": "98.0.4758.102"}, "item_uuid": "⟦2732⟧", "timestamp": "2022-02-23 22:11:50.591", "user": {"email": "«ruggero_v@kestrelmail.example»", "name": "«Sipho Brennan»", "uuid": "⟦72407⟧"}, "uuid": "⟦72407⟧", "vault_uuid": "⟦21536⟧"}
+
+### salesforce_third_party_integration.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/salesforce_rules (license: Apache-2.0)
+{
+  "EVENT_TYPE": "ConnectedAppUsageEventStore",
+  "TIMESTAMP": "2024-01-25 16:30:45.123",
+  "TIMESTAMP_DERIVED": "2024-01-25 16:30:45.123",
+  "EVENT_DATE": "2024-01-25",
+  "ORGANIZATION_ID": "⟦12H4i305217zAt9⟧",
+  "USER_ID": "⟦9367g66863PpKFr⟧",
+  "USER_ID_DERIVED": "⟦2971u14584TwODdAHO⟧",
+  "USER_NAME": "«brennanf@kestrelmail.example»",
+  "USER_TYPE": "Standard",
+  "SOURCE_IP": "«192.0.2.116»",
+  "REQUEST_ID": "⟦7HhGXK2NfDF2XQI-dRHyR-⟧",
+  "CONNECTED_APP_ID": "⟦9O07o103415GrAuMYZ⟧",
+  "CONNECTED_APP_NAME": "ThirdPartyDataSync",
+  "CONNECTION_TYPE": "oauth_refresh_token",
+  "API_VERSION": "59.0",
+  "OAUTH_SCOPES": "api refresh_token"
+}
+
+### salesforce_api_anomaly_passthrough.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/salesforce_rules (license: Apache-2.0)
+{"EVENT_TYPE": "ApiAnomalyEventStore", "TIMESTAMP": "2024-01-15 14:23:45.123", "TIMESTAMP_DERIVED": "2024-01-15 14:23:45.123", "EVENT_DATE": "2024-01-15", "ORGANIZATION_ID": "⟦88H8i608965hRb4⟧", "USER_ID": "⟦5215y69242KmUZn⟧", "USER_ID_DERIVED": "⟦5468x74285XpJViMJB⟧", "USERNAME": "«dlaminil@bramblework.example»", "USER_TYPE": "Standard", "SESSION_KEY": "«bV8hG1szf36h8/Ls»", "SOURCE_IP": "«192.0.2.196»", "REQUEST_ID": "⟦0nyQFPyNbESaVUK-wTSDD-⟧", "SCORE": 85.5, "SUMMARY": "Unusual API query volume and pattern detected", "SECURITY_EVENT_DATA": "{\"anomaly_type\": \"volume\", \"threshold_exceeded\": true, \"queries_per_hour\": 1250}"}
+
+### salesforce_bulk_data_exfiltration.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/salesforce_rules (license: Apache-2.0)
+{"EVENT_TYPE": "BulkApiResultEventStore", "TIMESTAMP": "2024-01-20 15:45:30.123", "TIMESTAMP_DERIVED": "2024-01-20 15:45:30.123", "EVENT_DATE": "2024-01-20", "ORGANIZATION_ID": "⟦26C4a398299mDo7⟧", "USER_ID": "⟦1843h08697ZyMCy⟧", "USER_ID_DERIVED": "⟦7385y63929PjXRsFMR⟧", "USER_NAME": "«sanna86@nordpost.example»", "USER_TYPE": "Standard", "SOURCE_IP": "«198.51.100.179»", "REQUEST_ID": "⟦1vkPAYsXjDF2KVU-aRTaT-⟧", "JOB_ID": "⟦2776n827649qADuXMY⟧", "OPERATION_TYPE": "query", "ENTITY_NAME": "Contact", "RECORDS_PROCESSED": 150000, "NUMBER_OF_BATCHES": 15, "API_VERSION": "59.0", "JOB_TYPE": "V2", "CONCURRENCY_MODE": "Parallel"}
+
+### salesforce_admin_login_as_user.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/salesforce_rules (license: Apache-2.0)
+{
+  "API_TYPE": "",
+  "API_VERSION": "9998.0",
+  "AUTHENTICATION_METHOD_REFERENCE": "",
+  "BROWSER_TYPE": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/IP_ADDRESS_REMOVED Safari/537.36",
+  "CIPHER_SUITE": "⟦BYZUH-HEB-TXR041-UHY-KTM029⟧",
+  "CLIENT_IP": "«198.51.100.156»",
+  "CPU_TIME": 17,
+  "DB_TOTAL_TIME": 19103758.0,
+  "EVENT_TYPE": "Login",
+  "LOGIN_KEY": "⟦SViFB8qw6tcWHkGl⟧",
+  "LOGIN_STATUS": "LOGIN_NO_ERROR",
+  "ORGANIZATION_ID": "⟦83D6m464979oFi6⟧",
+  "REQUEST_ID": "⟦9kfDCKnPlVLdYUB-uOCVG-⟧",
+  "REQUEST_STATUS": "",
+  "RUN_TIME": 42,
+  "SESSION_KEY": "",
+  "SOURCE_IP": "«192.0.2.78»",
+  "TIMESTAMP": "2023-05-04 21:36:47.569",
+  "TIMESTAMP_DERIVED": "2023-05-04 21:36:47.569",
+  "TLS_PROTOCOL": "TLSv1.2",
+  "URI": "/index.jsp",
+  "URI_ID_DERIVED": "",
+  "USER_ID": "⟦3438t19850EnGBn⟧",
+  "USER_ID_DERIVED": "⟦6906r10523TlXSwNUE⟧",
+  "USER_NAME": "«marchettiz@bramblework.example»",
+  "USER_TYPE": "Standard"
+}
+
+### salesforce_bulk_data_exfiltration.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/salesforce_rules (license: Apache-2.0)
+{"EVENT_TYPE": "Login", "TIMESTAMP": "2024-01-24 10:30:15.789", "TIMESTAMP_DERIVED": "2024-01-24 10:30:15.789", "ORGANIZATION_ID": "⟦87J5f544152uZe5⟧", "USER_ID": "⟦2655o48936KhOUU⟧", "USER_ID_DERIVED": "⟦4923t14781GuLWAYXE⟧", "USER_NAME": "«ottavia.dijkstra@nordpost.example»", "USER_TYPE": "Standard", "LOGIN_STATUS": "LOGIN_NO_ERROR", "SOURCE_IP": "«10.86.135.130»", "REQUEST_ID": "⟦3MxMFR7TyXK9DUC-uKHjP-⟧", "API_VERSION": "59.0", "BROWSER_TYPE": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"}
+
+### slack_passthrough_anomaly.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/slack_rules (license: Apache-2.0)
+{"action": "anomaly", "actor": {"type": "user", "user": {"email": "«aaltonenm@nordpost.example»", "id": "⟦J721I8CVQIN⟧", "name": "«okonkwo»", "team": "⟦T01234N56GB⟧"}}, "context": {"ip_address": "«198.51.100.108»", "location": {"domain": "⟦test-workspace-1⟧", "id": "⟦E12914J44DP⟧", "name": "⟦hqmo-symvngpgc-2⟧", "type": "workspace"}, "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/103.0.0.0 Safari/537.36"}, "date_create": "2024-08-19 13:54:53.000000000", "details": {"action_timestamp": 1724075641026703, "location": "⟦London, UK⟧", "previous_ip_address": "", "previous_ua": "", "reason": ["session_fingerprint"]}, "entity": {"type": "user", "user": {"email": "«aaltonenm@nordpost.example»", "id": "⟦J721I8CVQIN⟧", "name": "«okonkwo»", "team": "⟦T01234N56GB⟧"}}, "id": "⟦72cffa46-131b-5117-7590-185c83f06e6d⟧"}
+
+### slack_app_access_expanded.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/slack_rules (license: Apache-2.0)
+{
+  "action": "app_resources_granted",
+  "actor": {
+    "type": "user",
+    "user": {
+      "email": "«pirkko38@bramblework.example»",
+      "id": "⟦U683G5FVLRZ⟧",
+      "name": "«noor18»",
+      "team": "⟦T01234N56GB⟧"
+    }
+  },
+  "context": {
+    "ip_address": "«192.0.2.69»",
+    "location": {
+      "domain": "⟦test-workspace⟧",
+      "id": "⟦D14644K47KU⟧",
+      "name": "test-workspace",
+      "type": "workspace"
+    },
+    "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/103.0.0.0 Safari/537.36"
+  },
+  "date_create": "2022-07-28 16:48:14",
+  "details": {
+    "export_end_ts": "2022-07-28 09:48:12",
+    "export_start_ts": "2022-07-27 09:48:12",
+    "export_type": "STANDARD"
+  },
+  "entity": {
+    "type": "workspace",
+    "workspace": {
+      "domain": "⟦test-workspace-1⟧",
+      "id": "⟦D14644K47KU⟧",
+      "name": "⟦numx-cbavarblm-0⟧"
+    }
+  },
+  "id": "⟦3f8b63ff-50ba-2800-e09c-9f8de9a5c394⟧"
+}
+
+### slack_idp_configuration_change.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/slack_rules (license: Apache-2.0)
+{"action": "idp_configuration_added", "actor": {"type": "user", "user": {"email": "«tariq.nguyen@nordpost.example»", "id": "⟦R416H5XVVIP⟧", "name": "«radu»", "team": "⟦T01234N56GB⟧"}}, "context": {"ip_address": "«192.0.2.184»", "location": {"domain": "⟦test-workspace⟧", "id": "⟦T35637C71UE⟧", "name": "test-workspace", "type": "workspace"}, "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/103.0.0.0 Safari/537.36"}, "date_create": "2022-07-28 16:48:14"}
+
+### slack_app_access_expanded.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/slack_rules (license: Apache-2.0)
+{"action": "app_scopes_expanded", "actor": {"type": "user", "user": {"email": "«sipho59@nordpost.example»", "id": "⟦S633Z9CSPWL⟧", "name": "«sipho»", "team": "⟦T01234N56GB⟧"}}, "context": {"ip_address": "«203.0.113.183»", "location": {"domain": "⟦test-workspace⟧", "id": "⟦Q72065W43AR⟧", "name": "test-workspace", "type": "workspace"}, "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/103.0.0.0 Safari/537.36"}, "date_create": "2022-07-28 16:48:14", "details": {"granular_bot_token": true, "is_internal_integration": false, "is_token_rotation_enabled_app": false, "new_scopes": ["app_mentions:read", "channels:join", "channels:read", "chat:write", "chat:write.public", "team:read", "users:read", "im:history", "groups:read", "reactions:write", "groups:history", "channels:history"], "previous_scopes": ["app_mentions:read", "commands", "channels:join", "channels:read", "chat:write", "chat:write.public", "users:read", "groups:read", "reactions:write", "groups:history", "channels:history"]}, "entity": {"type": "workspace", "workspace": {"domain": "⟦test-workspace-1⟧", "id": "⟦Q72065W43AR⟧", "name": "⟦oios-xskmkyhna-4⟧"}}, "id": "⟦1a0c64ef-66ff-9618-d12f-8c1be1e7e572⟧"}
+
+### slack_app_added.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/slack_rules (license: Apache-2.0)
+{
+  "action": "app_installed",
+  "actor": {
+    "type": "user",
+    "user": {
+      "email": "«ilse92@nordpost.example»",
+      "id": "⟦P328C2QJSUP⟧",
+      "name": "«tariq41»",
+      "team": "⟦E012MH3HS94⟧"
+    }
+  },
+  "context": {
+    "ip_address": "«198.51.100.187»",
+    "location": {
+      "domain": "⟦test-panther-1⟧",
+      "id": "⟦T42277X93CZ⟧",
+      "name": "⟦hvwa-pumybbkpg-1⟧",
+      "type": "workspace"
+    },
+    "ua": "Go-http-client/2.0"
+  },
+  "date_create": "2021-06-08 22:16:15",
+  "details": {
+    "app_owner_id": "⟦B193J1TWBCB⟧",
+    "is_internal_integration": true
+  },
+  "entity": {
+    "app": {
+      "id": "⟦L578J54IFRM⟧",
+      "is_directory_approved": false,
+      "is_distributed": false,
+      "name": "app-name",
+      "scopes": [
+        "admin"
+      ]
+    },
+    "type": "app"
+  }
+}
+
+### zendesk_mobile_app_access.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/zendesk_rules (license: Apache-2.0)
+{"url": "https://⟦myzendek.zendesk.com⟧/api/v2/audit_logs/⟦798798275944⟧.json", "id": ⟦514321187027⟧, "action_label": "Updated", "actor_id": 123, "actor_name": "«Giulia Siddiqui»", "source_id": 123, "source_type": "account_setting", "source_label": "Zendesk Support Mobile App Access", "action": "create", "change_description": "Disabled", "ip_address": "127.0.0.1", "created_at": "2021-05-28T18:39:50Z"}
+
+### zendesk_sensitive_data_redaction.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/zendesk_rules (license: Apache-2.0)
+{"url": "https://⟦myzendek.zendesk.com⟧/api/v2/audit_logs/⟦711254507645⟧.json", "id": ⟦512844546539⟧, "action_label": "Updated", "actor_id": 123, "source_id": 123, "source_type": "account_setting", "source_label": "Account Assumption", "action": "update", "change_description": "Changed", "ip_address": "127.0.0.1", "created_at": "2021-05-28T18:39:50Z"}
+
+### zoom_all_meetings_secured_with_one_option_disabled.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/zoom_operation_rules (license: Apache-2.0)
+{
+  "action": "Update",
+  "category_type": "Account",
+  "operation_detail": "Security  - Require that all meetings are secured with one security option: from On to Off",
+  "operator": "«siphoa@bramblework.example»",
+  "time": "2022-12-16 18:15:38"
+}
+
+### zoom_all_meetings_secured_with_one_option_disabled.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/zoom_operation_rules (license: Apache-2.0)
+{"action": "Update", "category_type": "User", "operation_detail": "Update User «ibrennan@kestrelmail.example»  - Job Title: set to Contractor", "operator": "«ilinca.bianchi@nordpost.example»"}

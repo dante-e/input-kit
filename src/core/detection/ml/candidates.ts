@@ -1,4 +1,5 @@
 import type { RawFinding } from '../../types.ts';
+import { isOrderId } from '../order-ids.ts';
 import { isPlaceholderValue, type SearchRegion } from '../shared.ts';
 import {
   getKeyFlags,
@@ -31,8 +32,9 @@ export interface Candidate {
 const MIN_LENGTH = 2;
 const MAX_LENGTH = 128;
 const MAX_KEY_LENGTH = 64;
-const LEFT_CTX_LEN = 36;
-const RIGHT_CTX_LEN = 28;
+const QUOTED_AFTER_WORD_RE = /\p{L} ["']$/u;
+const LEFT_CTX_LEN = 72;
+const RIGHT_CTX_LEN = 56;
 
 /** Ultra-common stopwords & log boilerplate that are never sensitive on their own (no digits). */
 const STOP_WORDS = new Set([
@@ -97,7 +99,7 @@ const UA_KEY_RE = /^(?:ua|agent|user[_-]?agent|client)$/i;
 const K8S_POD_KEY_RE = /^(?:pod|pod[_-]?name|deployment|replicaset)$/i;
 const K8S_POD_VALUE_RE = /^[a-z][a-z0-9-]+-[0-9a-f]{8,10}-[a-z0-9]{5}$/;
 const UNIT_SUFFIX_RE = /^(?:B|kB|KB|MB|GB|TB|ms|us|ns|rps|qps|fps|px|em|rem|Hz)$/;
-const METRIC_VALUE_RE = /^\d+(?:\.\d+)?(?:B|kB|KB|MB|GB|TB|Ki|Mi|Gi|Ti|ms|us|ns|s|m|rps|qps|fps|px|Hz|%)$/;
+const METRIC_VALUE_RE = /^\d+(?:\.\d+)?(?:B|K|kB|KB|MB|GB|TB|Ki|Mi|Gi|Ti|ms|us|ns|s|m|rps|qps|fps|px|Hz|%)$/;
 const AWS_RESOURCE_ID_RE = /^(?:sg|ami|subnet|vpc|vol|eni|rtb|igw|nat|acl|eipalloc|tgw|vpce|i)-[0-9a-f]{8,17}$/;
 const CARD_LAST4_KEY_RE = /^(?:card[_-]?)?last4$/i;
 const BENIGN_IMAGE_B64_RE = /^(?:iVBORw0KGgo|\/9j\/|R0lGOD|UklGR)/;
@@ -447,7 +449,8 @@ function emitSpan(
         }
       }
       if (nextCh === 61 && (end + 1 >= len || text.charCodeAt(end + 1) !== 61)) return;
-      if ((nextCh === 34 || nextCh === 39) && end + 1 < len && text.charCodeAt(end + 1) === 58) return;
+      // A word right before the quotes means that they hold a value: `user "mval": password mismatch`
+      if ((nextCh === 34 || nextCh === 39) && end + 1 < len && text.charCodeAt(end + 1) === 58 && !QUOTED_AFTER_WORD_RE.test(text.slice(Math.max(lineStart, start - 4), start))) return;
       if (
         nextCh === 93 &&
         end + 3 < len &&
@@ -622,6 +625,8 @@ function emitSpan(
       }
     }
   }
+
+  if (hasDigit && isOrderId(region, start, end, explicit ? key : '')) return;
 
   // 1-2 digit numbers (e.g. TIMEOUT=30, retries=12) are harmless unless under an explicit non-safe ID or card-expiry key.
   if (hasDigit && vlen < 3) {

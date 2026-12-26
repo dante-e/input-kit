@@ -1,4 +1,3 @@
-import type { PipelineSummary } from '../core/types.ts';
 import type { WorkspaceState, WorkspaceStore } from '../state/store.ts';
 
 function createElement<K extends keyof HTMLElementTagNameMap>(
@@ -30,15 +29,6 @@ export function formatBytes(bytes: number): string {
     return `${(bytes / 1024).toFixed(1)} KiB`;
   }
   return `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
-}
-
-/** How many values in the output still wait for a decision. The footer and Copy button share it. */
-export function countUnreviewed(summary: PipelineSummary): number {
-  let suggested = 0;
-  for (const category of Object.values(summary.byCategory)) {
-    suggested += category.suggested;
-  }
-  return Math.max(summary.unresolvedCount, suggested);
 }
 
 export interface FooterCallbacks {
@@ -152,7 +142,7 @@ export class FooterComponent {
         keptCount,
       } = state.result.summary;
 
-      const reviewCount = countUnreviewed(state.result.summary);
+      const reviewCount = state.result.summary.unreviewedValues;
       this.summaryBtn.hidden = false;
       this.summaryBtn.classList.toggle('is-active', state.reviewPanelCategory !== null);
 

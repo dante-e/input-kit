@@ -1,0 +1,820 @@
+# Real log lines from open-source test files, labelled for tuning. Never train on this file. See docs/development.md for the marks.
+# Names, addresses and codes were replaced with invented ones. The licence of each source is given with it.
+
+### adguardhome-logs.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+2023/02/21 08:06:24.400712 [info] auth: user "«rlindgren»" successfully logged in from ip ⟦192.168.55.183⟧
+2024/09/12 09:15:43.126560 [error] POST ⟦some.domain.tld⟧ /control/login: from ip ⟦198.51.100.194⟧: invalid username or password
+
+### apiscp-bf.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+⟦192.0.2.28⟧ - - [12/Jul/2022:11:45:00 -0400] "POST /apps/login HTTP/1.1" 200 1950 "https://⟦tmkeqtpesyes.crh⟧:2083/apps/login" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/103.0.0.0 Safari/537.36"
+
+### authelia-logs.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+time="2022-02-14T13:47:54+02:00" level=error msg="Unsuccessful 1FA authentication attempt by user '«stefan8»': user not found" method=POST path=/api/firstfactor remote_ip=⟦192.0.2.210⟧ stack="longstacktrace"
+time="2022-02-14T13:47:54+02:00" level=error msg="Unsuccessful 1FA authentication attempt by user '«stefan8»@⟦example.com⟧': user not found" method=POST path=/api/firstfactor remote_ip=⟦192.0.2.210⟧ stack="longstacktrace"
+time="2022-03-30T14:28:52+02:00" level=debug msg="Successful 1FA authentication attempt made by user '«xenia_o»'" method=POST path=/api/firstfactor remote_ip=127.0.0.1
+time="2022-03-30T14:28:58+02:00" level=debug msg="Successful Duo authentication attempt made by user '«xenia_o»'" method=POST path=/api/secondfactor/duo remote_ip=127.0.0.1
+{"level":"debug","method":"POST","msg":"Successful 1FA authentication attempt made by user '«xenia_o»'","path":"/api/firstfactor","remote_ip":"127.0.0.1","time":"2022-03-30T14:24:18+02:00"}
+{"level":"debug","method":"POST","msg":"Successful Duo authentication attempt made by user '«xenia_o»'","path":"/api/secondfactor/duo","remote_ip":"127.0.0.1","time":"2022-03-30T14:26:22+02:00"}
+time="2026-12-05T01:18:03Z" level=error msg="Unsuccessful 1FA authentication attempt by user ''" error="user not found" method=POST path=/api/firstfactor remote_ip=⟦192.0.2.210⟧
+time="2026-12-05T01:18:03Z" level=error msg="Error occurred getting details for user with username input '«marek_s»' which usually indicates they do not exist" error="user not found" method=POST path=/api/firstfactor remote_ip=⟦192.0.2.210⟧
+{"error":"user not found","level":"error","method":"POST","msg":"Unsuccessful 1FA authentication attempt by user ''","path":"/api/firstfactor","remote_ip":"⟦192.0.2.210⟧","time":"2026-12-05T01:18:06Z"}
+
+### baikal-bf.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+[Wed Jul 05 09:19:24.428126 2023] [proxy_fcgi:error] [pid 1178526:tid 139729482307328] [client ⟦192.168.35.196⟧:55309] AH01071: Got error 'PHP message: user ⟦admin⟧ authentication failure for Baikal', referer: https://⟦bavvan.egajrpd.cog⟧/html/⟦admin⟧/
+[Thu Jul 06 09:19:24.428126 2023] [proxy_fcgi:error] [pid 1178526:tid 139729482307328] [client ⟦198.51.100.65⟧:55309] AH01071: Got error 'PHP message: user ⟦root⟧ authentication failure for Baikal'
+[Fri Jul 07 09:20:12.156126 2023] [proxy_fcgi:error] [pid 1178526:tid 139729482307328] [client ⟦192.168.39.237⟧:55309] AH01071: Got error 'PHP message: user (name stripped-out) authentication failure for Baikal'
+[Thu Jul 08 09:19:24.428126 2023] [proxy_fcgi:error] [pid 1178526:tid 139729482307328] [client ⟦192.168.23.94⟧:55309] AH01071: Got error 'PHP message: user «tanakal» authentication failure for Baikal'
+
+### bitwarden-logs.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+2023-04-23 21:53:54.706 -05:00 [ERR] Request to https://⟦llzx.birtandex.cyt⟧/push/register is unsuccessful with status of "BadRequest"-Bad Request
+2023-04-24 16:10:32.219 -05:00 [INF] Identity started.
+
+### calibre-web-bf.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+[2025-07-17 13:17:11,562]  WARN {cps.web:1475} Login failed for user "⟦reyess@maple.example⟧" IP-address: 127.0.0.1
+
+### cpanel-bf.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+[2022-06-29 14:06:40 +1000] info [cpaneld] ⟦10.8.90.26⟧ - ⟦Root⟧ "POST /login/?login_only=1 HTTP/1.1" FAILED LOGIN cpaneld: invalid cpanel user ⟦Root⟧ (has_cpuser_file failed)
+[2022-06-29 14:06:42 +1000] info [cpaneld] ⟦10.8.90.26⟧ - ⟦root⟧ "POST /login/?login_only=1 HTTP/1.1" FAILED LOGIN cpaneld: ⟦root⟧ login is not permitted to cpaneld
+[2022-06-29 14:06:44 +1000] info [whostmgrd] ⟦10.8.90.26⟧ - «kowalskat» "POST /json-api/batch HTTP/1.1" FAILED LOGIN whostmgrd: login attempt to whm by a non-reseller/⟦root⟧
+[2022-06-29 14:06:45 +1000] info [whostmgrd] ⟦10.8.90.26⟧ - «kowalskat»@«kowalskat».com "POST /login/?login_only=1 HTTP/1.1" FAILED LOGIN whostmgrd: user password incorrect
+
+### dovecot-time-based-bf.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+Jan 15 09:00:00 server dovecot: pop3-login: Disconnected (auth failed, 1 attempts): user=<⟦quentin.moreau@maple.example⟧>, method=PLAIN, rip=⟦192.0.2.225⟧, lip=⟦203.0.113.89⟧, TLS, session=<def003>
+Jan 15 09:30:00 server dovecot: imap-login: Disconnected (auth failed, 1 attempts): user=<⟦femi_o@harbor.example⟧>, method=PLAIN, rip=⟦192.0.2.225⟧, lip=⟦203.0.113.89⟧, TLS, session=<def004>
+
+### exchange-pop-bf.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+2022-07-20T21:23:48.514Z,0000000000000005,1,⟦192.168.51.167⟧:110,⟦10.8.62.145⟧:55576,«amina_s»,193,21,69,auth, PLAIN,"R=""-ERR Authentication failure: unknown user name or bad password."";Msg=""AuthFailed:LogonDenied,User: «amina_s»"";ErrMsg=AuthFailed:LogonDenied",
+
+### geoip-enrich_ssh-bf.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+Feb 12 14:10:21 sd-126005 sshd[16378]: Invalid user «xenia» from ⟦10.8.140.120⟧ port 53502
+
+### grafana-logs.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+logger=http.server t=2023-03-14T06:11:09.073590975+02:00 level=info msg="Successful Login" User=⟦admin⟧@localhost
+{"User":"⟦admin⟧@localhost","level":"info","logger":"http.server","msg":"Successful Login","t":"2024-02-07T09:34:16.8294691+02:00"}
+logger=context userId=0 orgId=0 uname= t=2024-02-07T10:20:19.8927413+02:00 level=info msg=Unauthorized error="[password-auth.failed] failed to authenticate identity: [password-auth.invalid] invalid password" remote_addr=⟦192.168.36.181⟧ traceID=
+logger=context userId=0 orgId=0 uname= t=2025-07-17T13:08:44.734245376Z level=info msg="Request Completed" method=POST path=/login status=401 remote_addr=⟦10.8.2.19⟧ time_ms=10 duration=10.969722ms size=94 referer=https://⟦outstnx.dopaok.xsb⟧:32500/login handler=/login status_source=server errorReason=Unauthorized errorMessageID=password-auth.failed error="failed to authenticate identity:
+
+### http-magento-bf.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+[2022-02-11 13:41:28] crowdsec-events.INFO:  {"type":"ADMIN_LOGIN_FAILED","ip":"⟦192.0.2.238⟧","x-forwarded-for-ip":"","bouncer_agent":"Magento 2 CrowdSec Bouncer/v1.0.0"} []
+
+### jellyfin-syslog-bf.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+2023-07-18T10:22:17+02:00 subuina jellyfin[742]: [10:22:17] [INF] Authentication request for «dimitrov» has been denied (IP: 127.0.0.1).
+
+### mailu-admin-bf.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+[2023-03-28 03:09:25,112] WARNING in limiter: Authentication attempt from ⟦203.0.113.142⟧ has been rate-limited.
+
+### meshcentral-logs.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+Feb 10 15:24:51 meshcentral https[26880]: Accepted password for ⟦admin⟧ from ⟦192.0.2.208⟧ port 2228
+
+### mysql-bf.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+Apr 16 05:13:40 ⟦yh-736-95-95-922.ap-ytwtpeauu-2.cwsglyc.kgtelhar⟧ mysql[2769]: 2020-04-16T05:13:40.861934Z 344 [Note] Access denied for user '⟦root⟧'@'⟦192.168.36.182⟧' (using password: YES)
+
+### nginx-http-generic-bf.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+2021/09/30 09:23:53 [error] 1925800#1925800: *17 user "«vera.ferreira»" was not found in "/tmp/a.htpasswd", client: 127.0.0.1, server: _, request: "GET / HTTP/1.1", host: "localhost"
+2021/09/30 09:23:53 [error] 1925800#1925800: *18 user "«vera.ferreira»" was not found in "/tmp/a.htpasswd", client: 127.0.0.1, server: «vera.ferreira».com, request: "GET / HTTP/1.1", host: "localhost"
+127.0.0.1 - «carla.kowalska» [06/Mar/2022:16:14:13 +0000] "POST /client HTTP/1.1" 401 141 "http://127.0.0.1/" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/98.0.4758.121 Safari/537.36" "-"
+127.0.0.2 - «carla.kowalska» [06/Mar/2022:16:20:00 +0000] "POST /endpoint-1 HTTP/1.1" 401 141 "http://127.0.0.2/" "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.7871.129 Mobile Safari/537.36" "-"
+
+### npmpro-login-bf.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+[25/Oct/2026:12:30:00 +0000] ⟦wtxywk.eqaxylb.czs⟧:19381 ⟦203.0.113.184⟧ 0.002 "POST /api/tokens HTTP/2.0" 403 1530 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0" "-" "application/json; charset=utf-8" TLSv1.3 TLS_AES_256_GCM_SHA384 X25519 - 81
+[25/Oct/2026:12:30:02 +0000] ⟦aqq.eqaskwd.cgn⟧ ⟦192.0.2.250⟧ 0.002 "POST /api/tokens HTTP/2.0" 403 1530 "-" "curl/8.5.0" "-" "application/json; charset=utf-8" TLSv1.3 TLS_AES_256_GCM_SHA384 X25519 - 443
+[25/Oct/2026:12:30:06 +0000] ⟦wtxywk.eqaxylb.czs⟧:19381 ⟦192.0.2.245⟧ 0.002 "POST /api/tokens HTTP/2.0" 403 1530 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0" "-" "application/json; charset=utf-8" TLSv1.3 TLS_AES_256_GCM_SHA384 X25519 -
+[15/Nov/2026:10:00:00 +0000] ⟦wtxywk.eqaxylb.czs⟧:19381 ⟦192.0.2.27⟧ 0.002 "POST /api/tokens HTTP/2.0" 403 1530 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0" "-" "application/json; charset=utf-8" TLSv1.3 TLS_AES_256_GCM_SHA384 X25519 - 8181 "_" npmpro 00000000000000000000000000000001 1 "403" "0.001"
+[15/Nov/2026:10:01:40 +0000] ⟦lim.t40.example⟧ ⟦203.0.113.234⟧ 0.002 "POST /api/tokens HTTP/2.0" 401 1530 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0" "-" "application/json; charset=utf-8" TLSv1.3 TLS_AES_256_GCM_SHA384 X25519 - 81 "⟦lim.t40.example⟧" proxy-3 ⟦0877555149726800068167725335965d⟧ 31 "401" "0.001"
+[15/Nov/2026:10:02:40 +0000] ⟦198.51.100.144⟧:81 ⟦198.51.100.209⟧ 0.002 "POST /api/tokens HTTP/2.0" 403 1530 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0" "-" "application/json; charset=utf-8" TLSv1.3 TLS_AES_256_GCM_SHA384 X25519 - 81 "_" default ⟦5351188350077985150667166874792d⟧ 61 "403" "0.001"
+
+### open-webui-logs.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+authenticate_user ⟦brandti@harbor.example⟧
+INFO:     ⟦192.0.2.154⟧:0 - "POST /api/v1/auths/signin HTTP/1.1" 400 Bad Request
+
+### paperless-ngx-bf.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+[2023-06-30 15:17:36,332] [INFO] [paperless.auth] Login failed for user `«oseig»` from private IP `⟦8907:de7::c5a8:61a8:7843:130a⟧`.
+[2023-06-30 16:22:46,816] [INFO] [paperless.auth] Login failed for user `«marek.dimitrov»` from private IP `⟦192.0.2.234⟧`.
+[2023-06-30 17:44:54,874] [INFO] [paperless.auth] Login failed for user `«carla_h»` from IP `⟦8907:de7::c5a8:61a8:7843:130a⟧`.
+[2023-06-30 18:03:14,266] [INFO] [paperless.auth] Login failed for user `«lsantoro»` from IP `⟦192.0.2.234⟧`.
+[2023-06-30 18:03:14,266] [INFO] [paperless.auth] Login failed for user `«dmitri.varga»` from IP `192.168.0.100.`
+[2023-06-30 19:22:24,246] [INFO] [paperless.auth] Login failed for user `«amina»` from IP `⟦192.0.2.234⟧`.
+[2023-06-30 19:22:24,246] [INFO] [paperless.auth] Login failed for user `«moreau»` from IP `192.168.100.100.`
+
+### postfix-logs.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+May 11 04:02:36 host1 postfix/smtpd[26897]: warning: unknown[⟦203.0.113.18⟧]: SASL LOGIN authentication failed: authentication failure
+May 11 04:02:37 host1 postfix/smtpd[26897]: NOQUEUE: reject: RCPT from unknown[⟦203.0.113.18⟧]: 554 5.7.1 Service unavailable
+2024-08-26T01:33:38.572449+00:00 machine postfix/smtpd[60203]: NOQUEUE: reject: RCPT from unknown[⟦203.0.113.18⟧]: 504 5.5.2 <WIN-9QL4SDRB93L>: Helo command rejected: need fully-qualified hostname; from=<⟦dmitri@harbor.example⟧> to=<⟦dmitri@harbor.example⟧> proto=ESMTP helo=<WIN-9QL4SDRB93L>
+2024-08-25T12:31:56.154748+00:00 machine postfix/smtpd[3887453]: NOQUEUE: reject: RCPT from unknown[⟦203.0.113.18⟧]: 454 4.7.1 <⟦dmitri@harbor.example⟧>: Relay access denied; from=<⟦dmitri@harbor.example⟧> to=<⟦dmitri@harbor.example⟧> proto=ESMTP helo=<WIN-CLJ1B0GQ6JP>
+Jun 04 22:24:28 machine postfix/smtpd[3967801]: NOQUEUE: reject: RCPT from ⟦lwaohf.4.6.493.498.cxkeny.dguawz.gzr⟧[⟦203.0.113.18⟧]: 454 4.7.1 <⟦oskar_c@harbor.example⟧>: Relay access denied; from=<⟦dmitri@harbor.example⟧> to=<⟦dmitri@harbor.example⟧> proto=ESMTP helo=<WIN-CLJ1B0GQ6JP>
+2024-10-31T12:38:21.817327+00:00 machine postfix/submission/smtpd[2634372]: warning: non-SMTP command from unknown[⟦203.0.113.18⟧]: GET / HTTP/1.1
+2025-02-27T07:14:47.545612+00:00 machine postfix/submission/smtpd[479101]: warning: non-SMTP command from ⟦krk.yogerczsvd.cjw⟧[⟦203.0.113.18⟧]: \001\000\000S\000\005\000\005\001\000\000\000\000\000
+Dec  5 11:56:29 mail postfix/sogo/smtpd[2267]: warning: ⟦sowq.etamnvc.cwl⟧[⟦203.0.113.170⟧]: SASL plain authentication failed: Connection lost to authentication server, sasl_username=(unavailable)
+
+### proxmox-backup-auth-bf.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+2026-02-25T11:07:18+01:00: authentication failure; rhost=[⟦::dcfb:35.37.63.34⟧]:47414 user=⟦root⟧@pbs msg=user account disabled or expired.
+
+### pureftpd-bf.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+Jan  7 14:19:31 ftpcdr pure-ftpd: (?@⟦203.0.113.139⟧) [WARNING] Authentication failed for user [⟦root⟧]
+Jan  7 14:20:06 ftpcdr pure-ftpd: (?@⟦203.0.113.139⟧) [INFO] ⟦vargap@fjord.example⟧ is now logged in
+
+### radicale-bf.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+Nov 30 10:00:00 dav radicale[932]: [932/Thread-3000] [WARNING] Failed login attempt from 127.0.0.1 (forwarded for '⟦192.168.49.145⟧'): '⟦petrovu@harbor.example⟧' (dovecot)
+Nov 30 10:00:02 dav radicale[932]: [932/Thread-3100] [WARNING] Failed login attempt from 127.0.0.1 (forwarded for '⟦10.8.48.189⟧'): '⟦nadia.nakamura@maple.example⟧' (dovecot)
+
+### sabnzbd-logs.log
+# from: https://github.com/crowdsecurity/hub (license: MIT)
+2024-07-20 12:27:55,267::WARNING::[interface:657] Fehlerhafter Login Versuch von ⟦198.51.100.247⟧ (X-Forwarded-For: ⟦10.8.107.159⟧) [Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0]
+2024-07-20 12:27:57,593::WARNING::[interface:657] Echec de la tentative de connexion de ⟦198.51.100.247⟧ [Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0]
+2024-07-22 11:11:16,301::WARNING::[interface:657] Unsuccessful login attempt from ⟦::efed:936.33.2.1⟧ (X-Forwarded-For: ::1) [Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36]
+
+### apache_error.log
+# from: https://github.com/log2timeline/plaso (license: Apache-2.0)
+[Mon Oct 06 09:15:02.104311 2025] [mpm_event:notice] [pid 1021:tid 1021] AH00489: Apache/2.4.62 (Debian) configured -- resuming normal operations
+[Mon Oct 06 09:15:02.104359 2025] [core:notice] [pid 1021:tid 1021] AH00094: Command line: '/usr/sbin/apache2'
+[Mon Oct 06 09:17:44.551208 2025] [core:error] [pid 1188:tid 1204] [client ⟦10.8.163.75⟧:50432] AH00126: Invalid URI in request GET /..%2f..%2fetc/passwd HTTP/1.1
+[Mon Oct 06 09:18:10.000412 2025] [authz_core:error] [pid 1188:tid 1206] [client ⟦192.0.2.115⟧:61022] AH01630: client denied by server configuration: /var/www/html/⟦admin⟧
+[Mon Oct 06 09:20:31.774900 2025] [:error] [pid 1190] [client ⟦198.51.100.50⟧:44310] PHP Warning:  Undefined variable $user in /var/www/html/index.php on line 12, referer: http://⟦pyl.emalqkc.cpu⟧/
+[Mon Oct 06 09:22:05.312004 2025] [ssl:warn] [pid 1021:tid 1021] AH01909: ⟦pyl.emalqkc.cpu⟧:443:0 server certificate does NOT include an ID which matches the server name
+[Mon Oct 06 09:25:58.902117 2025] [mpm_event:notice] [pid 1021:tid 1021] AH00491: caught SIGTERM, shutting down
+
+### atlassian-jira.log
+# from: https://github.com/log2timeline/plaso (license: Apache-2.0)
+2022-10-03 09:00:01,042 INFO [main] [com.atlassian.jira.startup.JiraStartupLogger] start Jira starting up. Version : 9.2.0, Mode : EAR, Build Number : 904000, Build Date : 2022-08-25, Build UID : ⟦bab44682-dbfe-eefd-fbaf-0771307142cb⟧
+2022-10-03 09:00:45,317 INFO [http-nio-8080-exec-1] [com.atlassian.jira.web.filters.JiraLoginFilter] doFilter Login attempted by user '⟦admin⟧' from host '⟦192.0.2.242⟧'
+2022-10-03 09:01:12,884 WARN [Caesium-1-4] [com.atlassian.jira.cluster.ClusterManager] checkClusterLock Lock 'CLUSTER_UPGRADE_LOCK' is held by node 'node1'. Cannot acquire.
+2022-10-03 09:02:33,501 ERROR [scheduler_Worker-3] [com.atlassian.jira.mail.MailService] sendMail Failed to send notification email to '⟦carla@fjord.example⟧': Connection refused
+2022-10-03 09:05:00,999 INFO [AJP-bio-8009-exec-5] [com.atlassian.jira.issue.index.DefaultIndexManager] reIndexAll Full re-index started by user '⟦admin⟧'
+2022-10-03 09:07:11,123 DEBUG [http-nio-8080-exec-2] [com.atlassian.jira.security.JiraAuthenticationContext] getLoggedInUser No user found in session, returning null
+2022-10-03 09:09:59,000 FATAL [main] [com.atlassian.jira.startup.JiraStartupLogger] <init> Fatal error during Jira startup: Out of memory
+
+### _to_end_dynamic_without_dynamic_time.log
+# from: https://github.com/log2timeline/plaso (license: Apache-2.0)
+2012-01-22T07:52:33.000000+00:00,Content Modification Time,LOG,Log File,[client  pid: 30840] INFO No new content in ímynd.dd.,text/syslog_traditional,OS:/tmp/test/test_data/syslog/syslog,-
+2012-01-22T07:53:01.000000+00:00,Content Modification Time,LOG,Cron log,Cron ran: touch /var/run/crond.somecheck for user: ⟦root⟧ pid: 31051,text/syslog_traditional,OS:/tmp/test/test_data/syslog/syslog,-
+2012-01-22T07:54:01.000000+00:00,Content Modification Time,LOG,Cron log,Cron ran: /sbin/status.mycheck) for user: ⟦root⟧ pid: 31067,text/syslog_traditional,OS:/tmp/test/test_data/syslog/syslog,-
+2012-01-22T07:54:32.000000+00:00,Content Modification Time,LOG,Log File,[Job] `cron.daily' terminated,text/syslog_traditional,OS:/tmp/test/test_data/syslog/syslog,-
+2012-02-29T01:15:43.000000+00:00,Content Modification Time,LOG,Log File,[---] testing leap year in parsing  events take place in 2012 ---,text/syslog_traditional,OS:/tmp/test/test_data/syslog/syslog,-
+2012-12-18T17:54:32.000000+00:00,Content Modification Time,LOG,Log File,[anacron  pid: 1234] No true exit can exist (124 job run),text/syslog_traditional,OS:/tmp/test/test_data/syslog/syslog,exit1 exit2
+2013-11-18T01:15:20.000000+00:00,Content Modification Time,LOG,Log File,[aprocess  pid: 10100] This is a multi-line message that screws up	many syslog parsers.,text/syslog_traditional,OS:/tmp/test/test_data/syslog/syslog,-
+2014-11-18T01:15:43.000000+00:00,Content Modification Time,LOG,Log File,[---] last message repeated 5 times ---,text/syslog_traditional,OS:/tmp/test/test_data/syslog/syslog,repeated
+2026-07-02T17:47:57.955520+00:00,Metadata Modification Time,FILE,File stat,OS:/tmp/test/test_data/syslog/syslog Type: file Owner identifier: 1000 Group identifier: 1000 Mode: 0o644 Number of links: 1,filestat,OS:/tmp/test/test_data/syslog/syslog,-
+
+### act_and_output_with_custom_formatter.log
+# from: https://github.com/log2timeline/plaso (license: Apache-2.0)
+2013-12-03T06:30:41.8079077+00:00,Last Access Time,FILE,File stat,[file] NTFS:\$BadClus,filestat,NTFS:\$BadClus,-
+2013-12-03T06:30:41.8079077+00:00,Content Modification Time,FILE,File stat,[file] NTFS:\$LogFile,filestat,NTFS:\$LogFile,-
+2013-12-03T06:30:41.8079077+00:00,Creation Time,FILE,File stat,[file] NTFS:\$Secure,filestat,NTFS:\$Secure,-
+2013-12-03T06:30:42.9155096+00:00,Last Access Time,FILE,File stat,[directory] NTFS:\$Extend\$RmMetadata,filestat,NTFS:\$Extend\$RmMetadata,-
+2013-12-03T06:30:42.9155096+00:00,Metadata Modification Time,FILE,File stat,[directory] NTFS:\$Extend\$RmMetadata\$TxfLog,filestat,NTFS:\$Extend\$RmMetadata\$TxfLog,-
+2013-12-03T06:35:09.4867783+00:00,Creation Time,FILE,File stat,[directory] NTFS:\System Volume Information,filestat,NTFS:\System Volume Information,-
+2013-12-03T06:35:09.5023783+00:00,Last Access Time,FILE,File stat,[file] NTFS:\System Volume Information\{⟦4730480f-d988-0d25-d5ed-63383d4fb618⟧},filestat,NTFS:\System Volume Information\{⟦4730480f-d988-0d25-d5ed-63383d4fb618⟧},-
+2013-12-03T06:36:21.1845042+00:00,Creation Time,FILE,File stat,[file] NTFS:\syslog.gz,filestat,NTFS:\syslog.gz,-
+2013-12-03T06:37:48.6694579+00:00,Content Modification Time,FILE,File stat,[file] NTFS:\System Volume Information\{⟦172a3b0d-4ece-57e1-7c4d-626969d93631⟧}{⟦4730480f-d988-0d25-d5ed-63383d4fb618⟧},filestat,NTFS:\System Volume Information\{⟦172a3b0d-4ece-57e1-7c4d-626969d93631⟧}{⟦4730480f-d988-0d25-d5ed-63383d4fb618⟧},-
+
+### end_to_end_kml.log
+# from: https://github.com/log2timeline/plaso (license: Apache-2.0)
+<?xml version="1.0" encoding="utf-8"?><kml xmlns="http://⟦rxq.ngesyvj.oek⟧/kml/2.2"><Document></Document></kml>
+
+### esxi.log
+# from: https://github.com/log2timeline/plaso (license: Apache-2.0)
+2024-03-12T07:48:40.079Z In(182) vmkernel: cpu21:2099003)<NMLX_ERR> attach failed
+2021-01-04T16:02:17.168Z info hostd[526501] [Originator@6876 sub=Libs user=⟦root⟧] New ERROR
+<166>2019-05-21T19:27:32.479Z ⟦esxi.example⟧ Hostd: info hostd[111111] [Originator@6876 user=⟦root⟧] logged out
+2024-12-12T01:45:05.064Z info auth[71470]: Session opened for user ⟦root⟧
+2024-12-12T01:45:07.064Z info esxcli[71472]: system syslog mark --message=test
+2024-12-12T01:45:08.064Z info rhttpproxy[71473]: New proxy client
+2024-12-12T01:45:09.064Z info vpxa[71474]: Connected to hostd
+[2008-05-07 09:50:04.857 'SOAP' 2260 trivia] Received soap response
+POST /sdk HTTP/1.1
+
+### ios_app_privacy_report.ndjson
+# from: https://github.com/log2timeline/plaso (license: Apache-2.0)
+{"timeStamp":"2022-04-27T11:01:54.173-04:00","initiatedType":"AppInitiated","context":"","domain":"⟦njwa59-hxk.yq.agjga.cwg⟧","contextVerificationType":0,"type":"networkActivity","domainType":2,"firstTimeStamp":"2022-04-27T11:01:54.173-04:00","bundleID":"com.apple.mobilecal","domainOwner":"","hits":1,"domainClassification":1}
+{"timeStamp":"2022-04-27T10:45:16.127-04:00","initiatedType":"AppInitiated","context":"","domain":"⟦cdt.rjngyvhexn.crp⟧","contextVerificationType":0,"type":"networkActivity","domainType":2,"firstTimeStamp":"2022-04-27T10:45:16.126-04:00","bundleID":"com.fitbit.FitbitMobile","domainOwner":"","hits":1,"domainClassification":1}
+{"timeStamp":"2022-04-27T10:48:01.823-04:00","initiatedType":"AppInitiated","context":"","domain":"⟦dyscnnep-rf.jzqrueartl.clj⟧","contextVerificationType":0,"type":"networkActivity","domainType":2,"firstTimeStamp":"2022-04-27T10:48:01.823-04:00","bundleID":"com.google.chrome.ios","domainOwner":"","hits":1,"domainClassification":1}
+{"timeStamp":"2022-04-27T10:53:27.920-04:00","initiatedType":"NonAppInitiated","context":"⟦youtube.com⟧","domain":"⟦google.com⟧","contextVerificationType":2,"type":"networkActivity","domainType":1,"firstTimeStamp":"2022-04-27T10:52:03.021-04:00","bundleID":"com.google.chrome.ios","domainOwner":"Google LLC","hits":4,"domainClassification":1}
+{"timeStamp":"2022-04-27T10:42:25.208-04:00","initiatedType":"AppInitiated","context":"","domain":"⟦jtarq.facebsil.cnu⟧","contextVerificationType":0,"type":"networkActivity","domainType":1,"firstTimeStamp":"2022-04-27T10:42:25.207-04:00","bundleID":"com.timetimer.timerforipad","domainOwner":"Facebook, Inc.","hits":1,"domainClassification":1}
+{"timeStamp":"2022-04-27T10:47:01.760-04:00","initiatedType":"AppInitiated","context":"","domain":"⟦plj.mwrouc-aramixucv.cjy⟧","contextVerificationType":0,"type":"networkActivity","domainType":1,"firstTimeStamp":"2022-04-27T10:42:19.687-04:00","bundleID":"com.timetimer.timerforipad","domainOwner":"Google LLC","hits":5,"domainClassification":1}
+{"timeStamp":"2022-04-27T10:58:49.166-04:00","initiatedType":"AppInitiated","context":"","domain":"⟦sksmfycagvuqv-re.sppuxeatvy.czr⟧","contextVerificationType":0,"type":"networkActivity","domainType":2,"firstTimeStamp":"2022-04-27T10:53:37.710-04:00","bundleID":"com.google.Gmail","domainOwner":"","hits":4,"domainClassification":1}
+{"timeStamp":"2022-04-27T10:58:36.186-04:00","initiatedType":"AppInitiated","context":"","domain":"⟦vg7---rw-utwvzxd6.b.cwal.giyzle.cyt⟧","contextVerificationType":0,"type":"networkActivity","domainType":2,"firstTimeStamp":"2022-04-27T10:58:34.746-04:00","bundleID":"com.google.Gmail","domainOwner":"","hits":2,"domainClassification":1}
+{"timeStamp":"2022-04-27T10:53:54.771-04:00","initiatedType":"AppInitiated","context":"","domain":"⟦cs6.hqhwjezsezcsuielm.cth⟧","contextVerificationType":0,"type":"networkActivity","domainType":2,"firstTimeStamp":"2022-04-27T10:53:54.771-04:00","bundleID":"com.google.Gmail","domainOwner":"","hits":1,"domainClassification":1}
+
+### jsonl_gcp_logging.jsonl
+# from: https://github.com/log2timeline/plaso (license: Apache-2.0)
+{"insertId": "⟦1io3yo2fursxdi⟧", "logName": "projects/fake-project/logs/testlog", "receiveTimestamp": "2021-10-19T02:04:00.272384509Z", "resource": {"labels": {"location": "", "namespace": "", "node_id": "", "project_id": "⟦fakf-pqyhecp⟧"}, "type": "generic_node"}, "textPayload": "This is a text payload", "timestamp": "2021-10-19T02:04:00.272384509Z"}
+
+### santa.log
+# from: https://github.com/log2timeline/plaso (license: Apache-2.0)
+[2018-08-19T04:01:45.679Z] I santad: action=RENAME|path=⟦/Users/zofia_s⟧/Library/Preferences/com.apple.systemuiserver.plist.oQjT1bn|newpath=⟦/Users/zofia_s⟧/Library/Preferences/com.apple.systemuiserver.plist|pid=282|ppid=1|process=cfprefsd|processpath=/usr/sbin/cfprefsd|uid=501|user=«brandt»|gid=20|group=staff
+[2018-08-19T04:02:21.204Z] I santad: action=WRITE|path=⟦/Users/zofia_s⟧/Library/Application Support/Google/Chrome/Profile 1/Network Persistent State|pid=62|ppid=1|process=mds|processpath=/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds|uid=0|user=⟦root⟧|gid=0|group=wheel
+[2018-08-19T04:02:39.007Z] I santad: action=WRITE|path=/private/var/db/ConfigurationProfiles/Store/ConfigProfiles.binary|pid=800|ppid=1|process=ManagedClient|processpath=/System/Library/CoreServices/ManagedClient.app/Contents/MacOS/ManagedClient|uid=0|user=⟦root⟧|gid=0|group=wheel
+[2018-08-19T04:02:43.058Z] I santad: action=DELETE|path=/Volumes/Untitled/.Spotlight-V100/Store-V2/⟦Z3J90HER-9H0B-6567-EW37-5236321198C0⟧/journals.live_user/journal.1|pid=62|ppid=1|process=mds|processpath=/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds|uid=0|user=⟦root⟧|gid=0|group=wheel
+[2018-08-19T04:02:59.284Z] I santad: action=WRITE|path=/private/var/log/install.log|pid=39|ppid=1|process=syslogd|processpath=/usr/sbin/syslogd|uid=0|user=⟦root⟧|gid=0|group=wheel
+[2018-08-19T04:02:59.479Z] I santad: action=WRITE|path=/Library/Keychains/crls/valid.sqlite3|pid=112|ppid=1|process=trustd|processpath=/usr/libexec/trustd|uid=0|user=⟦root⟧|gid=0|group=wheel
+[2018-08-19T04:03:40.600Z] I santad: action=WRITE|path=/Volumes/Untitled/text|pid=62|ppid=1|process=mds|processpath=/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds|uid=0|user=⟦root⟧|gid=0|group=wheel
+[2018-08-19T04:03:46.134Z] I santad: action=DELETE|path=/Volumes/Untitled/text|pid=834|ppid=356|process=rm|processpath=(null)|uid=501|user=«brandt»|gid=20|group=staff
+[2018-08-19T04:04:01.476Z] I santad: action=WRITE|path=/private/var/run/automount.initialized|pid=840|ppid=83|process=automount|processpath=(null)|uid=0|user=⟦root⟧|gid=0|group=wheel
+
+### selinux.log
+# from: https://github.com/log2timeline/plaso (license: Apache-2.0)
+type=WRONGDATE msg=audit(1337845201): missing milliseconds, should be skipped by parser
+type=SHORTDATE msg=audit(1337845201.0:0): check rounding
+type=EMPTYDATE msg=audit(): empty date, should be skipped by parser
+type= msg=audit(1337845333.174:94984): missing type value, should be skipped by parser
+type=NOMSG msg=audit(1337845222.174:94984):
+type=UNDER_SCORE msg=audit(1337845666.174:94984): pid=25444 uid=0 old auid=4294967295 new auid=54321 old ses=4294967295 new ses=1166
+type=UNKNOWN[1323] msg=audit(1389164020.991:2159): fd=6 flags=0x802
+type=AVC msg=audit(1243332701.744:101): avc: denied { getattr } for pid=2714 comm="ls" path="/usr/lib/locale/locale-archive" dev=dm-0 ino=353593 scontext=system_u:object_r:unlabeled_t:s0 tcontext=system_u:object_r:locale_t:s0 tclass=file
+type=SYSCALL msg=audit(1243332701.744:101): arch=40000003 syscall=197 success=yes exit=0 a0=3 a1=553ac0 a2=552ff4 a3=⟦cdf9acd6⟧ items=0 ppid=2671 pid=2714 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts1 ses=1 comm="ls" exe="/bin/ls" subj=system_u:object_r:unlabeled_t:s0 key=(null)
+
+### snort3_alert_fast.log
+# from: https://github.com/log2timeline/plaso (license: Apache-2.0)
+12/28-12:55:38.765402 [**] [1:366:11] "PROTOCOL-ICMP PING Unix" [**] [Priority: 3] {ICMP} ⟦8510:fb2:d642:e:8:8:4:14⟧ -> ⟦2592:5329:4651:7:3:8:8:7616⟧
+12/28-12:55:38.885027 [**] [1:408:8] "PROTOCOL-ICMP Echo Reply" [**] [Classification: Misc activity] {ICMP} ⟦2592:5329:4651:7:3:8:8:7616⟧ -> ⟦8510:fb2:d642:e:8:8:4:14⟧
+01/02-11:30:23.358639 [**] [1:648:18] "INDICATOR-SHELLCODE x86 NOOP" [**] [Classification: Executable code was detected] [Priority: 1] {TCP} ⟦10.8.122.105⟧:80 -> ⟦192.168.40.78⟧:60884
+02/04-23:41:31.115933 [**] [1:20035:1000] "MALWARE-CNC outbound connection" [**] [Classification: Attempted Information Leak] [Priority: 1] {TCP} ⟦8510:fb2:d642:e:8:8:4:14⟧:60884 -> ⟦2592:5329:4651:7:3:8:8:7616⟧:80
+
+### syslog_crond.log
+# from: https://github.com/log2timeline/plaso (license: Apache-2.0)
+Jul  7 20:56:16 localhost crond[1276]: (CRON) STARTUP (1.7.2)
+Jul  7 20:56:16 localhost crond[1276]: (CRON) INFO (RANDOM_DELAY will be scaled with factor 55% if used.)
+Jul  7 21:01:00 localhost CROND[1396]: (⟦root⟧) CMD (run-parts /etc/cron.hourly)
+Jul  7 21:01:00 localhost anacron[1409]: Will run job `cron.weekly' in 30 min.
+Jul  7 21:01:00 localhost run-parts[1411]: (/etc/cron.hourly) finished 0anacron
+Jul  7 21:03:04 localhost crond[1276]: (CRON) INFO (Shutting down)
+Jul 28 09:50:00 localhost anacron[2189]: Job `cron.weekly' started
+Jul 28 09:50:00 localhost anacron[2189]: Job `cron.weekly' terminated
+Jul 28 10:10:00 localhost anacron[2189]: Normal exit (3 jobs run)
+
+### access_log_with_mixed_times.0
+# from: https://github.com/tstack/lnav (license: BSD-2-Clause)
+⟦192.168.19.222⟧ - - [20/Apr/2026:10:04:03 -0500] "GET /cgi-bin/try/ HTTP/1.0" 200 3395
+
+### bro_http.log.0
+# from: https://github.com/tstack/lnav (license: BSD-2-Clause)
+1320279566.452687	⟦SuSx7P7ScPdmXpR1Lb⟧	⟦198.51.100.196⟧	52026	⟦203.0.113.163⟧	80	1	GET	⟦iwi.geddyg.clk⟧	/	-	1.1	Mozilla/5.0 (Macintosh; Intel Mac OS X 10.6; rv:7.0.1) Gecko/20100101 Firefox/7.0.1	0	109978	200	OK	-	-	(empty)	-	-	-	-	-	-	⟦Cqv4fF8ZXM7khSQA3⟧	-	text/html
+1320279566.831619	⟦LBlCEpyYxtAYHuhp7⟧	⟦198.51.100.196⟧	52030	⟦192.0.2.115⟧	80	1	GET	⟦a.irumbk.qeddqgqedge.ciz⟧	/E-pbDbmiBclPkDaX.jpg	http://⟦iwi.geddyg.clk⟧/	1.1	Mozilla/5.0 (Macintosh; Intel Mac OS X 10.6; rv:7.0.1) Gecko/20100101 Firefox/7.0.1	0	2300	200	OK	-	-	(empty)	-	-	-	-	-	-	⟦XGPf7Fdoy7PjfMNo4⟧	-	image/jpeg
+1320279571.883692	⟦NLfZnN60uRxoKTgWH2⟧	⟦198.51.100.196⟧	52040	⟦192.0.2.214⟧	80	1	GET	⟦yianqf.aw.fbcdt.rem⟧	/rsrc.php/v1/yt/r/svonORc8tTu.css	http://⟦ust.faceboyu.cgq⟧/	1.1	Mozilla/5.0 (Macintosh; Intel Mac OS X 10.6; rv:7.0.1) Gecko/20100101 Firefox/7.0.1	0	20200	200	OK	-	-	(empty)	-	-	-	-	-	-	⟦N1U0F08TltdXpdcmA0⟧	-	text/plain
+1320279577.475501	⟦TTx3Ha3ANhgWEW10Y7⟧	⟦198.51.100.196⟧	52044	⟦192.168.3.43⟧	80	1	GET	⟦lps.yyarldig.mkv⟧	/	-	1.1	Mozilla/5.0 (Macintosh; Intel Mac OS X 10.6; rv:7.0.1) Gecko/20100101 Firefox/7.0.1	0	297	301	Moved Permanently	-	-	(empty)	-	-	-	-	-	-	⟦ZiPa9g6QDCY4m2U3oq⟧	-	text/html
+1320279577.706695	⟦MPKtK985nwDfT0h8p8⟧	⟦198.51.100.196⟧	52051	⟦10.8.123.78⟧	80	1	GET	⟦c.fvdw.cno⟧	/sd/topics/science_64.png	http://⟦xialpdgt.qug⟧/	1.1	Mozilla/5.0 (Macintosh; Intel Mac OS X 10.6; rv:7.0.1) Gecko/20100101 Firefox/7.0.1	0	6820	200	OK	-	-	(empty)	-	-	-	-	-	-	⟦GsRFSo7J0jlPswusZ1⟧	-	image/png
+1320279577.796082	⟦NaTRFi4HDN7ySGQnU8⟧	⟦198.51.100.196⟧	52048	⟦10.8.123.78⟧	80	3	GET	⟦c.fvdw.cno⟧	/sd/topics/privacy_64.png	http://⟦xialpdgt.qug⟧/	1.1	Mozilla/5.0 (Macintosh; Intel Mac OS X 10.6; rv:7.0.1) Gecko/20100101 Firefox/7.0.1	0	5372	200	OK	-	-	(empty)	-	-	-	-	-	-	⟦AVRn6B7KZLlThApSse⟧	-	image/png
+1320279579.636241	⟦FjipgY3fqGkpiC6121⟧	⟦198.51.100.196⟧	52049	⟦10.8.123.78⟧	80	4	GET	⟦c.fvdw.cno⟧	/sd/classic/img/rss_24.png	http://⟦c.fvdw.cno⟧/sd/classic.css?release_20111101.01	1.1	Mozilla/5.0 (Macintosh; Intel Mac OS X 10.6; rv:7.0.1) Gecko/20100101 Firefox/7.0.1	0	1394	200	OK	-	-	(empty)	-	-	-	-	-	-	⟦Gx75Sj6NuqljnxNglo⟧	-	image/png
+1320279611.530084	⟦EbYCyL9PpzxRRDeR5c⟧	⟦198.51.100.196⟧	52084	⟦192.168.34.35⟧	80	4	GET	⟦zth.zxpyta.cjx⟧	/uds/css/small-logo.png	http://⟦nrr.bun-mdp.jgg⟧/download/index.html	1.1	Mozilla/5.0 (Macintosh; Intel Mac OS X 10.6; rv:7.0.1) Gecko/20100101 Firefox/7.0.1	0	0	304	Not Modified	-	-	(empty)	-	-	-	-	-	-	-	-	-
+1320279638.548436	⟦HZjj0n77bTyFpnro7p⟧	⟦198.51.100.196⟧	52101	⟦192.168.32.225⟧	80	1	GET	⟦ywn.bim-wdl.wxz⟧	/	http://⟦nrr.bun-mdp.jgg⟧/development/index.html	1.1	Mozilla/5.0 (Macintosh; Intel Mac OS X 10.6; rv:7.0.1) Gecko/20100101 Firefox/7.0.1	0	10073	200	OK	-	-	(empty)	-	-	-	-	-	-	⟦D7xWpX2uYchBuseZPa⟧	-	text/html
+
+### demux_custom_loose.0
+# from: https://github.com/tstack/lnav (license: BSD-2-Clause)
+web-1  | 2025-07-27 18:15:36.960 (INFO) start to end
+db-1   | 2025-07-27 18:15:37.960 (ERROR) start to end
+
+### epoch.1
+# from: https://github.com/tstack/lnav (license: BSD-2-Clause)
+2015-04-09 19:58:07.123000 Hello, World!
+2015-04-09 19:58:07.456000 Goodbye, World!
+
+### generic_sudo.0
+# from: https://github.com/tstack/lnav (license: BSD-2-Clause)
+2024-01-01 00:00:00 INFO sudo: ⟦jnnymacs⟧ : TTY=pts/6 ; PWD=/tmp ; USER=⟦root⟧ ; COMMAND=/bin/ls
+
+### json2.json
+# from: https://github.com/tstack/lnav (license: BSD-2-Clause)
+{"ts": "2013-09-06T20:00:49.124817Z", "lvl": 0, "msg": "Starting up service", "cl": "com.exmaple.foo"}
+{"ts": "2013-09-06T22:00:49.124817Z", "lvl": 0, "msg": "Shutting down service", "user": "⟦nightowl@fjord.example⟧", "cl": "com.exmaple.foo"}
+
+### json_opid_extra.json
+# from: https://github.com/tstack/lnav (license: BSD-2-Clause)
+{"ts":"2026-11-16T10:00:00.000Z","prc":"worker-7","msg":"hello","xid":"op-1\"<x>"}
+
+### logfmt.0
+# from: https://github.com/tstack/lnav (license: BSD-2-Clause)
+time="2021-09-15T21:17:10.220731Z" level=error msg="error retrieving pod status: pod inc-1-enh-domain-c14-ns-2/hello-inc-1-enh-domain-c14-ns-2-3-⟦f0a169770⟧-k75gp is not found: PodNotFound" namespace=inc-1-enh-domain-c14-ns-2 pod=hello-inc-1-enh-domain-c14-ns-2-3-⟦f0a169770⟧-k75gp reason= status=Pending
+time="2021-09-15T21:17:11.674149Z" level=warning msg="Failed to DeletePod in the provider" error="pod inc-1-domain-c14-ns-6/fe-inc-1-domain-c14-ns-6-5-⟦569d3ad232⟧-4584b is not found: PodNotFound" namespace=inc-1-domain-c14-ns-6 pod=fe-inc-1-domain-c14-ns-6-5-⟦569d3ad232⟧-4584b uid=⟦af6dbb40-4f89-47cf-4a78-4c09debaac12⟧
+time="2021-09-15T21:17:11.678991Z" level=info msg="DeletionGracePeriodSeconds set to 0" namespace=inc-1-domain-c14-ns-6 pod=fe-inc-1-domain-c14-ns-6-5-⟦569d3ad232⟧-4584b uid=⟦af6dbb40-4f89-47cf-4a78-4c09debaac12⟧
+
+### muxed_syslog.0
+# from: https://github.com/tstack/lnav (license: BSD-2-Clause)
+{"timestamp":"2007-11-03 06:24:38.000","source":"logfile_syslog.0","message":"Nov  3 09:23:38 veridian automount[7998]: lookup(file): lookup for foobar failed","host":"veridian"}
+{"timestamp":"2007-11-03 06:24:38.000","source":"logfile_syslog.0","message":"Nov  3 09:23:38 veridian automount[16442]: attempting to mount entry /auto/opt","host":"veridian"}
+{"timestamp":"2007-11-03 06:24:38.000","source":"logfile_syslog.0","message":"Nov  3 09:23:38 veridian automount[7999]: lookup(file): lookup for opt failed","host":"veridian"}
+{"timestamp":"2007-11-03 06:48:02.000","source":"logfile_syslog.0","message":"Nov  3 09:47:02 veridian sudo: ⟦unhtlaci⟧ : TTY=pts/6 ; PWD=/auto/wstimstack/rpms/lbuild/test ; USER=⟦root⟧ ; COMMAND=/usr/bin/tail /var/log/messages","host":"veridian"}
+{"timestamp":"2022-08-16 00:32:15.000","source":"logfile_syslog.3","message":"Aug 16 00:32:15 «Noras-Air» syslogd[314]: Configuration Notice:\n\tASL Module \"com.apple.cdscheduler\" claims selected messages.\n\tThose messages may not appear in standard system log files or in the ASL database.","host":"«Noras-Air»"}
+{"timestamp":"2022-08-16 00:32:15.000","source":"logfile_syslog.3","message":"Aug 16 00:32:15 «Noras-Air» syslogd[314]: Configuration Notice:\n\tASL Module \"com.apple.authd\" sharing output destination \"/var/log/asl\" with ASL Module \"com.apple.asl\".\n\tOutput parameters from ASL Module \"com.apple.asl\" override any specified in ASL Module \"com.apple.authd\".","host":"«Noras-Air»"}
+
+### otel_collector.jsonl
+# from: https://github.com/tstack/lnav (license: BSD-2-Clause)
+{"resourceLogs":[{"resource":{"attributes":[]},"scopeLogs":[{"scope":{},"logRecords":[{"timeUnixNano":"1700000008000000000","severityNumber":9,"severityText":"INFO","body":{"stringValue":"Log with empty resource attributes and no scope name"}}]}]}]}
+{"resourceLogs":[{"resource":{"attributes":[{"key":"service.name","value":{"stringValue":"minimal-test"}}]},"scopeLogs":[{"scope":{"name":"minimal"},"logRecords":[{"timeUnixNano":"1700000009000000000","body":{"stringValue":"Log with missing severity fields - should default to UNSPECIFIED"}}]}]}]}
+
+### postgres.2
+# from: https://github.com/tstack/lnav (license: BSD-2-Clause)
+2025-08-16 13:02:58.095 CEST [885178] ERROR:  invalid input syntax for type json at character 61
+2025-08-16 13:02:58.095 CEST [885178] DETAIL:  Token "'" is invalid.
+2025-08-16 13:02:58.095 CEST [885178] CONTEXT:  JSON data, line 1: '...
+2025-08-16 13:02:58.095 CEST [885178] STATEMENT:      SELECT * FROM net.http_get ('https://⟦sjwkgc.cqv⟧'::text, '''{}''::jsonb'::jsonb, ' ''{}''::jsonb'::jsonb, ' 5000'::integer)
+
+### rollover.0
+# from: https://github.com/tstack/lnav (license: BSD-2-Clause)
+00:00:00.000 foo DEBUG  some super duper message
+00:00:00.000 bar DEBUG  some super duper message next day (only one hour)
+
+### shop_access_log.0
+# from: https://github.com/tstack/lnav (license: BSD-2-Clause)
+⟦192.168.28.197⟧ - - [22/Jan/2019:03:56:17 +0330] "GET /image/14925/productModel/100x100 HTTP/1.1" 200 1696 "-" "Mozilla/5.0 (compatible; bingbot/2.0; +http://⟦njg.bopq.czg⟧/bingbot.htm)" "-"
+⟦192.0.2.117⟧ - - [22/Jan/2019:03:56:28 +0330] "GET /m/filter/b105,b113,b118,b126,b135,b136,b152,b168,b180,b188,b192,b194,b209,b213,b215,b216,b217,b218,b221,b226,b249,b258,b270,b35,b4,b400,b41,b435,b442,b454,b482,b523,b542,b548,b574,b597,b598,b6,b645,b648,b656,b67,b679,b703,b723,b724,b74,b820,b854,b88,b880,b95,b99,stexists HTTP/1.1" 200 26859 "-" "Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X
+⟦198.51.100.38⟧ - - [22/Jan/2019:03:56:38 +0330] "GET /product/30972/84309 HTTP/1.1" 200 41524 "-" "Mozilla/5.0 (compatible; AhrefsBot/6.1; +http://⟦alxefq.ctl⟧/robot/)" "-"
+⟦203.0.113.150⟧ - - [22/Jan/2019:03:56:47 +0330] "GET /filter/b1,b103,b105,b109,b111,b113,b135,b144,b176,b186,b221,b261,b291,b321,b454,b52,b598,b647,b656,b723,b77,b83 HTTP/1.1" 200 39301 "-" "Mozilla/5.0 (compatible; bingbot/2.0; +http://⟦njg.bopq.czg⟧/bingbot.htm)" "-"
+⟦198.51.100.209⟧ - - [22/Jan/2019:03:57:06 +0330] "GET /product/6021/6638/%D9%81%D8%B4%D8%A7%D8%B1%D8%B3%D9%86%D8%AC-%D8%A8%D8%A7%D8%B2%D9%88%DB%8C%DB%8C-%D8%A7%DB%8C%D8%B2%DB%8C-%D9%84%D8%A7%DB%8C%D9%81-%D9%85%D8%AF%D9%84-HS-2000 HTTP/1.1" 200 41346 "-" "Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/535.7(KHTML, like Gecko) Chrome/16.0.912.36 Safari/535.7" "-"
+⟦192.0.2.76⟧ - - [22/Jan/2019:03:57:29 +0330] "GET /product/28881/57891/%D8%B5%D9%86%D8%AF%D9%84%DB%8C-%DA%86%D9%87%D8%A7%D8%B1%D9%BE%D8%A7%DB%8C%D9%87-%D9%86%DB%8C%D9%84%D9%BE%D8%B1-%D9%85%D8%AF%D9%84-SH505X HTTP/1.1" 200 41716 "-" "Mozilla/5.0 (compatible; Googlebot/2.1; +http://⟦gkw.yjlkyf.cwu⟧/bot.html)" "-"
+⟦192.0.2.59⟧ - - [22/Jan/2019:03:57:57 +0330] "GET /product/12900/21450/%DA%AF%D9%88%D8%B4%D9%88%D8%A7%D8%B1%D9%87-%D8%B2%D9%86%D8%A7%D9%86%D9%87-%D8%A7%D9%84%DB%8C%D9%88%D8%B1-%D9%88%D8%A8%D8%B1-%D9%85%D8%AF%D9%84-%DA%A9%D8%B1%DB%8C%D8%B3%D8%AA%D8%A7%D9%84-%D8%B7%D8%B1%D8%AD-%D8%AF%D9%88%D9%85%DB%8C%D9%86%D9%88-Domino-rhod-Crystal HTTP/1.1" 200 42386 "-" "Mozilla/5.0 (Windows NT 6.1; rv:42.0)
+⟦203.0.113.118⟧ - - [22/Jan/2019:03:58:27 +0330] "GET / HTTP/1.1" 200 30697 "http://⟦rkcpyggx.cvs⟧/viewads/⟦9328848526LS26H485062N93CB829S19K53YH87K01763C632V0607810W075R523400M9NW0D3U69B8U18HCC87V8R671P992433⟧" "Mozilla/5.0 (Windows NT 6.3; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/71.0.3578.98 Safari/537.36" "-"
+⟦192.168.24.72⟧ - - [22/Jan/2019:03:58:40 +0330] "GET /filter/588%7C3%20%D9%84%DB%8C%D8%AA%D8%B1%2Cp10%2C588%7C1.5%20%D9%84%DB%8C%D8%AA%D8%B1?o=588 HTTP/1.1" 302 0 "-" "Mozilla/5.0 (compatible; AhrefsBot/6.1; +http://⟦alxefq.ctl⟧/robot/)" "-"
+
+### sudo.0
+# from: https://github.com/tstack/lnav (license: BSD-2-Clause)
+Nov  3 09:11:02 veridian sudo:    ⟦aljfc⟧ : 3 incorrect password attempts ; TTY=pts/0 ; PWD=⟦/home/skylark⟧ ; USER=⟦root⟧ ; COMMAND=/bin/ls
+Nov  3 09:12:02 veridian sudo:      ⟦bwc⟧ : user NOT in sudoers ; TTY=pts/1 ; PWD=/ ; USER=⟦root⟧ ; COMMAND=/bin/sh -c 'a; b'
+Nov  3 09:14:02 veridian sudo:    ⟦fxaht⟧ : command not allowed ; TTY=pts/5 ; PWD=/ ; USER=⟦root⟧ ; GROUP=wheel ; ENV=A=1 B=2 ; COMMAND=/bin/rm -rf /x
+Nov  3 09:16:02 veridian sudo:     ⟦zasj⟧ : TTY=pts/8 ; CHROOT=/srv/jail ; PWD=/ ; USER=⟦root⟧ ; COMMAND=/bin/sh
+Nov  3 09:17:02 veridian sudo:      ⟦swr⟧ : TTY=pts/9 ; PWD=/tmp ; USER=⟦root⟧ ; TSID=00000A ; COMMAND=/usr/bin/vim /etc/hosts
+Nov  3 09:18:02 veridian sudo:      ⟦jgw⟧ : TTY=pts/10 ; PWD=/tmp ; USER=⟦root⟧ ; TSID=00000B@12.50 ; COMMAND=/bin/ls -l ; EXIT=0
+Nov  3 09:19:02 veridian sudo:      ⟦xgk⟧ : TTY=pts/11 ; PWD=/tmp ; USER=⟦root⟧ ; COMMAND=/bin/sleep 100 ; SIGNAL=INT ; EXIT=130
+Nov  3 09:20:02 veridian sudo:      ⟦hdd⟧ : a reason : an errstr ; HOST=h1 ; TTY=pts/1 ; CHROOT=/c ; PWD=/ ; USER=⟦root⟧ ; GROUP=adm ; TSID=00000C ; ENV=X=1 Y=2 ; COMMAND=/bin/echo 'a b' ; EXIT=1
+Nov  3 09:21:02 veridian sudo:      ⟦xet⟧ : a reason without a command ; TTY=pts/2 ; PWD=/ ; USER=⟦root⟧ ;
+
+### tai64n.0
+# from: https://github.com/tstack/lnav (license: BSD-2-Clause)
+@⟦96343085063125014d8a9a2e⟧ tcpserver: status: 5/30
+@⟦31496468160145017a6d1803⟧ tcpserver: pid 26162 from ⟦203.0.113.109⟧
+@⟦38447077883543209d36cf50⟧ tcpserver: ok 26162 ⟦a.yz.skz0.neu⟧:⟦192.168.25.133⟧:25 :⟦203.0.113.109⟧::1521
+@⟦75039399423058379c4a6fef⟧ rblsmtpd: ⟦203.0.113.109⟧ pid 26162: 451 We do not accept mail from IP addresses without reverse DNS.
+@⟦26597734626894397ba328eb⟧ tcpserver: ok 26163 ⟦a.yz.skz0.neu⟧:⟦192.168.25.133⟧:25 ⟦njwepysg.uxleqrjkej.csz⟧:⟦192.0.2.72⟧::4232
+@⟦22558195299327721ed7b179⟧ rblsmtpd: ⟦192.0.2.72⟧ pid 26163: 553 Sent mail to honeypot ⟦amina.tanaka@maple.example⟧ on 2005-01-04
+@⟦322413853188632153fcf10a⟧ tcpserver: end 26163 status 0
+
+### vmw_log.0
+# from: https://github.com/tstack/lnav (license: BSD-2-Clause)
+2022-06-02T11:58:12.193Z info vpxd[45715] [Originator@6876 sub=vpxLro opID=⟦4d8884df⟧] [VpxLRO] -- BEGIN lro-846063 -- SessionManager -- vim.SessionManager.sessionIsActive -- ⟦696a1f7b-851f-47e8-3816-366e2e5e7b2f⟧(⟦27f221ef-2278-76c3-8b3b-b452ff119f3a⟧)
+2022-06-02T11:58:12.194Z info vpxd[45715] [Originator@6876 sub=vpxLro opID=⟦4d8884df⟧] [VpxLRO] -- FINISH lro-846063
+2022-06-02T11:59:41.498Z warning vpxd[47756] [Originator@6876 sub=drmLogger opID=SWI-⟦60e555ca⟧] Exception was thrown when call vsan-performance-manager for cluster [vim.ClusterComputeResource:domain-c109,Cluster-52] perf metrics: ⟦W3Lrh3Hawhw9BxiFnird5MhcemwrmpK⟧(Fault cause: vim.fault.NotFound
+
+### win_events_csv.0
+# from: https://github.com/tstack/lnav (license: BSD-2-Clause)
+#TYPE Selected.System.Diagnostics.Eventing.Reader.EventLogRecord
+"TimeCreated","ProviderName","Message"
+"10/22/2018 4:13:27 AM","docker","fatal task error node.id=⟦s4oum55zvau3aedsy5wf35ju1⟧ module=node/agent/taskmanager task.id=⟦sb6403qwzw6q0gndzru5fdzhp⟧ service.id=⟦hc3fyjb9bkr1xbf59qg7cyccw⟧ error=starting container failed: container ⟦7a10069bae6b2c94b637ba40f1810303d5528eac819ee70b205a3d69c567bb96⟧: endpoint create on GW Network failed: failed to create endpoint gateway_9a99678bae9b on network nat: HNS
+"10/22/2018 4:14:13 AM","docker","fatal task error module=node/agent/taskmanager node.id=⟦s4oum55zvau3aedsy5wf35ju1⟧ task.id=⟦verwepal88usn1lyles75v2fn⟧ service.id=⟦hc3fyjb9bkr1xbf59qg7cyccw⟧ error=starting container failed: container ⟦5e82956c620c0a3c612ce72412264658a9df59323ce5a713e4a82169ef22499b⟧: endpoint create on GW Network failed: failed to create endpoint gateway_4e36137c669c on network nat: HNS
+"10/22/2018 4:14:58 AM","docker","fatal task error task.id=⟦611whdq2gwojduaugxyg1pywo⟧ service.id=⟦hc3fyjb9bkr1xbf59qg7cyccw⟧ error=starting container failed: container ⟦a46dc8c4463c31534c19012aaf8bc98712df4359ab396c9e71f7a29dd6701234⟧: endpoint create on GW Network failed: failed to create endpoint gateway_a89dc2c3510c on network nat: HNS failed with error : The object already exists. 
+
+### asana_workspace_default_session_duration_never.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/asana_rules (license: Apache-2.0)
+{
+  "actor": {
+    "actor_type": "user",
+    "email": "«tuvab@quill.example»",
+    "gid": "⟦17103⟧",
+    "name": "«Tuva Kowalska»"
+  },
+  "context": {
+    "client_ip_address": "«203.0.113.115»",
+    "context_type": "web",
+    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36"
+  },
+  "created_at": "2022-12-16 19:31:13.887",
+  "details": {
+    "new_value": "never",
+    "old_value": "14 days"
+  },
+  "event_category": "admin_settings",
+  "event_type": "workspace_default_session_duration_changed",
+  "gid": "⟦17103⟧",
+  "resource": {
+    "gid": "⟦17103⟧",
+    "name": "Acme Co",
+    "resource_type": "workspace"
+  }
+}
+
+### asana_team_privacy_public.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/asana_rules (license: Apache-2.0)
+{"actor": {"actor_type": "user", "email": "«stefan_m@quill.example»", "gid": "⟦7291851411⟧", "name": "«Siobhan Nakamura»"}, "context": {"client_ip_address": "«192.0.2.165»", "context_type": "web", "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36"}, "created_at": "2023-02-01 18:05:08.413", "details": {"method": ["SAML"]}, "event_category": "logins", "event_type": "user_login_succeeded", "gid": "⟦239008840⟧", "resource": {"email": "«stefan_m@quill.example»", "gid": "⟦7291851411⟧", "name": "«Lars Sorensen»", "resource_type": "user"}}
+
+### asana_service_account_created.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/asana_rules (license: Apache-2.0)
+{"actor": {"actor_type": "user", "email": "«marek_f@fjord.example»", "gid": "⟦16843⟧", "name": "«Kavya Kowalska»"}, "context": {"client_ip_address": "«198.51.100.130»", "context_type": "web", "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36"}, "created_at": "2022-12-16 19:28:18.396", "details": {}, "event_category": "apps", "event_type": "service_account_created", "gid": "⟦16843⟧", "resource": {"gid": "⟦16843⟧", "name": "Slack Service Account", "resource_type": "user"}}
+
+### asana_service_account_created.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/asana_rules (license: Apache-2.0)
+{
+  "actor": {
+    "actor_type": "user",
+    "email": "«tuvac@maple.example»",
+    "gid": "⟦16169⟧",
+    "name": "«Leila Rahimi»"
+  },
+  "context": {
+    "client_ip_address": "«198.51.100.234»",
+    "context_type": "web",
+    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36"
+  },
+  "created_at": "2022-12-16 19:30:26.15",
+  "details": {
+    "new_value": "⟦test.com⟧"
+  },
+  "event_category": "admin_settings",
+  "event_type": "workspace_associated_email_domain_added",
+  "gid": "⟦16169⟧",
+  "resource": {
+    "gid": "⟦16169⟧",
+    "name": "Example IO",
+    "resource_type": "workspace"
+  }
+}
+
+### asana_workspace_new_admin.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/asana_rules (license: Apache-2.0)
+{"actor": {"actor_type": "user", "email": "«oskar16@fjord.example»", "gid": "⟦9478⟧", "name": "«Mei Castillo»"}, "context": {"client_ip_address": "«192.0.2.16»", "context_type": "web", "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36"}, "created_at": "2022-12-16 19:32:22.377", "details": {"group": {"gid": "⟦9478⟧", "name": "Workspace Name", "resource_type": "workspace"}, "new_value": "domain_admin", "old_value": "member"}, "event_category": "roles", "event_type": "user_workspace_admin_role_changed", "gid": "⟦9478⟧", "resource": {"email": "«dimit40@fjord.example»", "gid": "⟦9478⟧", "name": "«Dmitri Castillo»", "resource_type": "user"}}
+
+### dropbox_ownership_transfer.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/dropbox_rules (license: Apache-2.0)
+{"actor": {"_tag": "user", "user": {"_tag": "team_member", "account_id": "⟦dbid:AAAAAAAAAAAAAAAAAAAAA⟧", "display_name": "«Hiro Moreau»", "email": "«femio@maple.example»", "team_member_id": "⟦dbmid:BBBBBBBBBBBBBBBBBBBBBB⟧"}}, "assets": [{".tag": "folder", "display_name": "test1", "path": {"contextual": "/«Jonas Holm»/test1", "namespace_relative": {"is_shared_namespace": true, "ns_id": "⟦67091⟧"}}}], "context": {"_tag": "team_member", "account_id": "⟦dbid:AAAAAAAAAAAAAAAAAAAAA⟧", "display_name": "«Jonas Holm»", "email": "«femio@maple.example»", "team_member_id": "⟦dbmid:BBBBBBBBBBBBBBBBBBBBBB⟧"}, "details": {".tag": "shared_folder_transfer_ownership_details", "new_owner_email": "«reyesl@quill.example»", "previous_owner_email": "«femio@maple.example»"}, "event_category": {"_tag": "sharing"}, "event_type": {"_tag": "shared_folder_transfer_ownership", "description": "Transferred ownership of shared folder to another member"}, "involve_non_team_member": false, "origin": {"access_method": {".tag": "end_user", "end_user": {".tag": "web", "session_id": "⟦lbxcuh:408850445305932857937676875021373645202⟧"}}, "geo_location": {"city": "⟦Austin⟧", "country": "⟦US⟧", "ip_address": "«198.51.100.173»", "region": "⟦Texas⟧"}}, "participants": [{"user": {"_tag": "team_member", "account_id": "⟦dbid:ABCD⟧", "display_name": "company", "email": "«reyesl@quill.example»", "team_member_id": "⟦dbmid:DEFG⟧"}}], "timestamp": "2023-04-18 18:54:15"}
+
+### dropbox_many_deletes.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/dropbox_rules (license: Apache-2.0)
+{
+  "actor": {
+    "user": {
+      "email": "«hassan88@harbor.example»",
+      "_tag": "team_member"
+    }
+  },
+  "event_type": {
+    "_tag": "file_download"
+  },
+  "assets": [
+    {
+      "path": {
+        "contextual": "/«marek.wood»/report.pdf"
+      }
+    }
+  ],
+  "involve_non_team_member": false
+}
+
+### dropbox_linked_team_application_added.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/dropbox_rules (license: Apache-2.0)
+{"actor": {"_tag": "user", "user": {"_tag": "team_member", "account_id": "⟦dbid:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx⟧", "display_name": "user_name", "email": "«quentin@harbor.example»", "team_member_id": "⟦dbmid:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx⟧"}}, "context": {"_tag": "team"}, "details": {".tag": "app_link_team_details", "app_info": {".tag": "team_linked_app", "app_id": "⟦xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx⟧", "display_name": "dropbox-app-name"}}, "event_category": {"_tag": "apps"}, "event_type": {"_tag": "app_link_team", "description": "Linked app for team"}, "involve_non_team_member": false, "origin": {"access_method": {".tag": "api", "request_id": "⟦dbarod:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx⟧"}, "geo_location": {"city": "⟦Los Angeles⟧", "country": "⟦US⟧", "ip_address": "«203.0.113.229»", "region": "⟦California⟧"}}, "timestamp": "2023-02-16 20:39:34"}
+
+### dropbox_many_deletes.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/dropbox_rules (license: Apache-2.0)
+{"actor": {"user": {"email": "«greta@quill.example»", "_tag": "team_member"}}, "event_type": {"_tag": "file_delete"}, "assets": [{"path": {"contextual": "/«hiro.ferreira»/report.pdf"}}], "involve_non_team_member": false, "origin": {"geo_location": {"ip_address": "«192.0.2.122»"}}}
+
+### dropbox_admin_sign_in_as_session.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/dropbox_rules (license: Apache-2.0)
+{
+  "actor": {
+    "_tag": "admin",
+    "admin": {
+      "_tag": "team_member",
+      "account_id": "⟦dbid:ABCDEFGHIJKLMONOPASQRST⟧",
+      "display_name": "senvironment",
+      "email": "«oconnellp@maple.example»",
+      "team_member_id": "⟦lihes:CNToxiImwlstwLQDKocvigXVuVSGY9pLCac⟧"
+    }
+  },
+  "context": {
+    "_tag": "team_member",
+    "account_id": "⟦irbv:RFUWalXx18laaxAgHOucRtUb71hY9q5hVPg⟧",
+    "display_name": "«Oskar Oconnell»",
+    "email": "«mirela@harbor.example»",
+    "team_member_id": "⟦rdniy:ERKLFOe9cKyUsFg6iFTLJ5_crSCiBgmpIm6⟧"
+  },
+  "details": {
+    ".tag": "sign_in_as_session_start_details"
+  },
+  "event_category": {
+    "_tag": "logins"
+  },
+  "event_type": {
+    "_tag": "sign_in_as_session_start",
+    "description": "Started admin sign-in-as session"
+  },
+  "involve_non_team_member": false,
+  "origin": {
+    "access_method": {
+      ".tag": "end_user",
+      "end_user": {
+        ".tag": "web",
+        "session_id": "⟦qiqyeq:62105764161365324814470434679432022520⟧"
+      }
+    },
+    "geo_location": {
+      "city": "⟦Austin⟧",
+      "country": "⟦US⟧",
+      "ip_address": "«192.0.2.245»",
+      "region": "⟦Texas⟧"
+    }
+  },
+  "timestamp": "2023-04-19 19:20:02"
+}
+
+### dropbox_ownership_transfer.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/dropbox_rules (license: Apache-2.0)
+{"actor": {"_tag": "user", "user": {"_tag": "team_member", "account_id": "⟦dbid:AAAAAAAAAAAAAAAA⟧", "display_name": "«Stefan Holm»", "email": "«larsp@harbor.example»", "team_member_id": "⟦dbmid:AA⟧⟦BBBBBBBBBBBBBBBBBBBBBBB⟧"}}, "context": {"_tag": "team_member", "account_id": "⟦dbid:AAAAAAAAAAAAAAAA⟧", "display_name": "«Paula Quist»", "email": "«larsp@harbor.example»", "team_member_id": "⟦dbmid:AA⟧⟦BBBBBBBBBBBBBBBBBBBBBBB⟧"}, "details": {".tag": "tfa_change_status_details", "new_value": {".tag": "disabled"}, "previous_value": {".tag": "authenticator"}, "used_rescue_code": true}, "event_category": {"_tag": "tfa"}, "event_type": {"_tag": "tfa_change_status", "description": "Enabled/disabled/changed two-step verification setting"}, "involve_non_team_member": false, "origin": {"access_method": {".tag": "end_user", "end_user": {".tag": "web", "session_id": "⟦pwhxpp:707062823107329972234609348199096497499⟧"}}, "geo_location": {"city": "⟦Austin⟧", "country": "⟦US⟧", "ip_address": "«198.51.100.137»", "region": "⟦Texas⟧"}}, "timestamp": "2023-04-18 18:16:27"}
+
+### dropbox_admin_sign_in_as_session.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/dropbox_rules (license: Apache-2.0)
+{"actor": {"_tag": "user", "user": {"_tag": "team_member", "account_id": "⟦slff:YUWLjcJh76koivQtIApgBiUz93uF7c8fPGd⟧", "display_name": "«Quentin Oconnell»", "email": "«dtanaka@fjord.example»", "team_member_id": "⟦dtivm:YRQLESy0dBwRoVq1zDIDN8_zwSRtHsqpAs3⟧"}}, "assets": [{".tag": "file", "display_name": "paper1.paper", "file_id": "⟦es:jRW6GcUYvl9OWUNUMGRDlP⟧", "path": {"contextual": "/pathtest/paper1.paper", "namespace_relative": {"is_shared_namespace": true, "ns_id": "⟦7803406770⟧", "relative_path": "/paper1.paper"}}}], "context": {"_tag": "team_member", "account_id": "⟦slff:YUWLjcJh76koivQtIApgBiUz93uF7c8fPGd⟧", "display_name": "«Tomas Moreau»", "email": "«dtanaka@fjord.example»", "team_member_id": "⟦dtivm:YRQLESy0dBwRoVq1zDIDN8_zwSRtHsqpAs3⟧"}, "details": {".tag": "shared_content_add_member_details", "shared_content_access_level": {".tag": "viewer"}}, "event_category": {"_tag": "sharing"}, "event_type": {"_tag": "shared_content_add_member", "description": "Added users and/or groups to shared file/folder"}, "involve_non_team_member": true, "origin": {"access_method": {".tag": "end_user", "end_user": {".tag": "web", "session_id": "⟦yxkcqm:374904665803043640711016071715078053124⟧"}}, "geo_location": {"city": "⟦Austin⟧", "country": "⟦US⟧", "ip_address": "«198.51.100.250»", "region": "⟦Texas⟧"}}, "participants": [{"user": {"_tag": "non_team_member", "account_id": "⟦sxsj:KULjPdwJhXE7Ez-M34jsDCeOsHWANmaQkHY⟧", "display_name": "«david davidson»", "email": "«osei28@harbor.example»"}}], "timestamp": "2023-04-18 22:31:03"}
+
+### duo_user_action_fraudulent.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/duo_rules (license: Apache-2.0)
+{
+  "access_device": {
+    "ip": "«203.0.113.148»",
+    "os": "Mac OS X"
+  },
+  "auth_device": {
+    "ip": "«192.0.2.125»"
+  },
+  "application": {
+    "key": "⟦D77084⟧",
+    "name": "Slack"
+  },
+  "event_type": "authentication",
+  "factor": "duo_push",
+  "reason": "user_marked_fraud",
+  "result": "fraud",
+  "user": {
+    "name": "«ingrid_d@harbor.example»"
+  }
+}
+
+### duo_user_endpoint_failure_multi.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/duo_rules (license: Apache-2.0)
+{"access_device": {"ip": "«192.0.2.126»", "os": "Mac OS X"}, "auth_device": {"ip": "«192.0.2.232»"}, "application": {}, "event_type": "authentication", "factor": "duo_push", "reason": "endpoint_is_not_in_management_system", "result": "denied", "user": {"name": "«castilloc@fjord.example»"}}
+
+### duo_admin_bypass_code_created.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/duo_rules (license: Apache-2.0)
+{"action": "bypass_create", "description": "{\"bypass\": \"\", \"count\": 1, \"valid_secs\": 3600, \"auto_generated\": true, \"remaining_uses\": 1, \"user_id\": \"⟦K39910⟧\", \"bypass_code_ids\": [\"⟦T36838⟧\"]}", "isotimestamp": "2022-12-14 21:17:39", "object": "«ndimitrov@fjord.example»", "timestamp": "2022-12-14 21:17:39", "username": "«Kavya Lindgren»"}
+
+### duo_admin_app_integration_secret_key_viewed.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/duo_rules (license: Apache-2.0)
+{
+  "action": "integration_skey_view",
+  "isotimestamp": "2022-12-14 20:09:57",
+  "object": "Example Integration Name",
+  "timestamp": "2022-12-14 20:09:57",
+  "username": "«Rosa Reyes»"
+}
+
+### duo_admin_create_admin.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/duo_rules (license: Apache-2.0)
+{"action": "admin_login", "description": "{\"ip_address\": \"«198.51.100.179»\", \"device\": \"123-456-123\", \"factor\": \"sms\", \"saml_idp\": \"OneLogin\", \"primary_auth_method\": \"Single Sign-On\"}", "isotimestamp": "2021-07-02 18:31:25", "timestamp": "2021-07-02 18:31:25", "username": "«Linnea Iyer»"}
+
+### teleport_role_created.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/gravitational_teleport_rules (license: Apache-2.0)
+{"cluster_name": "⟦teleport.example.com⟧", "code": "T9000I", "ei": 0, "event": "role.created", "expires": "0001-01-01T00:00:00Z", "name": "teleport-event-handler", "time": "2023-09-20T23:00:000.000000Z", "uid": "⟦10793094-9303-5121-1859-496737141797⟧", "user": "«zpetrov@harbor.example»"}
+
+### teleport_auth_errors.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/gravitational_teleport_rules (license: Apache-2.0)
+{
+  "code": "T3007W",
+  "error": "ssh: principal \"⟦jack⟧\" not in the set of valid principals for given certificate: [\"ec2-user\"]",
+  "event": "auth",
+  "success": false,
+  "time": "2020-08-13T18:39:42Z",
+  "uid": "⟦69b785af-fd4f-65f5-a32f-a21116b44478⟧",
+  "user": "panther"
+}
+
+### teleport_root_login.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/gravitational_teleport_rules (license: Apache-2.0)
+{"addr_remote": "192.0.2.1:35194", "cluster_name": "⟦teleport.example.com⟧", "code": "t2000i", "ei": 0, "event": "session.start", "initial_command": [""], "login": "root", "namespace": "default", "proto": "ssh", "server_hostname": "⟦ip-10-0-0-1.us-west-2.compute.internal⟧", "server_id": "⟦10260780-5255-0390-6642-74a2703da2a3⟧", "server_labels": {"env": "prod", "role": "project123"}, "session_recording": "node-sync", "sid": "⟦10260780-5255-0390-6642-74a2703da2a3⟧", "size": "80:25", "time": "2023-09-18 11:22:33", "uid": "⟦10260780-5255-0390-6642-74a2703da2a3⟧", "user": "«leila@maple.example»"}
+
+### teleport_company_domain_login_without_saml.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/gravitational_teleport_rules (license: Apache-2.0)
+{"attributes": {"firstName": [""], "groups": ["employees"]}, "cluster_name": "⟦teleport.example.com⟧", "code": "T1001I", "ei": 0, "event": "user.login", "method": "saml", "success": true, "time": "2023-09-18 00:00:00", "uid": "⟦12614481-1434-8261-4616-801655611433⟧", "user": "«mei.fontaine@harbor.example»"}
+
+### teleport_local_user_login_without_mfa.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/gravitational_teleport_rules (license: Apache-2.0)
+{
+  "addr.remote": "[2001:db8:feed:face:c0ff:eeb0:baf00:00d]:65123",
+  "cluster_name": "⟦teleport.example.com⟧",
+  "code": "T1000I",
+  "ei": 0,
+  "event": "user.login",
+  "method": "local",
+  "mfa_device": {
+    "mfa_device_name": "1Password",
+    "mfa_device_type": "WebAuthn",
+    "mfa_device_uuid": "⟦78301498-4697-1106-6090-675476584229⟧"
+  },
+  "success": true,
+  "time": "2023-09-20T19:00:00.123456Z",
+  "uid": "⟦78301498-4697-1106-6090-675476584229⟧",
+  "user": "«umar»",
+  "user_agent": "Examplecorp Spacedeck-web/99.9 (Hackintosh; ARM Cortex A1000)"
+}
+
+### teleport_create_user_accounts.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/gravitational_teleport_rules (license: Apache-2.0)
+{"argv": ["jacknew"], "cgroup_id": ⟦5425789429⟧, "code": "T4000I", "ei": 105, "event": "session.command", "login": "root", "namespace": "default", "path": "/sbin/userdel", "pid": 8931, "ppid": 8930, "program": "userdel", "return_code": 0, "server_id": "⟦d53927a6-2c84-478a-d7d0-7a45ce62a867⟧", "sid": "⟦4470d391-8455-9414-b22b-d5f35a82ea24⟧", "time": "2020-08-17T18:39:26.192Z", "uid": "⟦792f3a09-b074-9210-32fa-003c98e76599⟧", "user": "panther"}
+
+### teleport_lock_created.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/gravitational_teleport_rules (license: Apache-2.0)
+{"cluster_name": "⟦teleport.example.com⟧", "code": "TLK00I", "ei": 0, "event": "lock.created", "expires": "0001-01-01T00:00:00Z", "name": "⟦33607331-6528-0303-7427-662425718191⟧", "target": {"user": "⟦user-to-disable⟧"}, "time": "2023-09-21T00:00:00.000000Z", "uid": "⟦33607331-6528-0303-7427-662425718191⟧", "updated_by": "«chiara14@maple.example»", "user": "«chiara14@maple.example»"}
+
+### gsuite_drive_many_docs_deleted.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/gsuite_activityevent_rules (license: Apache-2.0)
+{
+  "name": "trash",
+  "id": {
+    "applicationName": "drive"
+  },
+  "actor": {
+    "email": "«quentin_k@maple.example»"
+  },
+  "parameters": {
+    "doc_id": "⟦0UJH021rvp181OEU625yys⟧",
+    "doc_title": "Q4 Financial Report",
+    "doc_type": "spreadsheet",
+    "visibility": "shared_internally"
+  }
+}
+
+### gsuite_attachments_downloaded_from_spam_email.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/gsuite_activityevent_rules (license: Apache-2.0)
+{"actor": {"callerType": "USER", "email": "«hassan38@fjord.example»", "profileId": "⟦140580843⟧"}, "id": {"applicationName": "gmail", "customerId": "⟦1A2B3C⟧", "time": "2025-11-04 20:44:43.248000000", "uniqueQualifier": "-123456789"}, "ipAddress": "«203.0.113.207»", "kind": "admin#reports#activity", "name": "delivery", "parameters": {"event_info": {"elapsed_time_usec": 368746, "timestamp_usec": 1762289083248347, "mail_event_type": 17}, "message_info": {"action_type": 19, "is_spam": true, "flattened_destinations": "gmail-for-work-catchall::«hassan38@fjord.example»", "link_domain": ["⟦evil.com⟧"], "payload_size": 12345, "subject": "You won 1 Million Dollar", "message_set": {"type": 46}}}, "type": "delivery_type"}
+
+### gsuite_malware_in_email.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/gsuite_activityevent_rules (license: Apache-2.0)
+{"actor": {"callerType": "USER", "email": "«iyer@fjord.example»", "profileId": "⟦786295831⟧"}, "id": {"applicationName": "gmail", "customerId": "⟦W82568⟧", "time": "2025-11-04 20:47:00.000000000"}, "ipAddress": "«203.0.113.103»", "kind": "admin#reports#activity", "name": "delivery", "parameters": {"message_info": {"subject": "Free Software Download", "is_spam": true, "attachment": {"malware_family": 4, "file_name": "freeware.exe", "sha256": "⟦b5e2d1093911052446896970690086482102237619870080599505eedbee1⟧"}}}, "type": "delivery_type"}
+
+### google_workspace_apps_marketplace_allowlist.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/gsuite_activityevent_rules (license: Apache-2.0)
+{
+  "actor": {
+    "callerType": "USER",
+    "email": "«brand97@quill.example»",
+    "profileId": "⟦61348⟧"
+  },
+  "id": {
+    "applicationName": "admin",
+    "customerId": "⟦T61575⟧",
+    "time": "2022-12-10 23:38:45.125000000",
+    "uniqueQualifier": "-12345"
+  },
+  "ipAddress": "«198.51.100.193»",
+  "kind": "admin#reports#activity",
+  "name": "CHANGE_EMAIL_SETTING",
+  "parameters": {
+    "NEW_VALUE": "3",
+    "OLD_VALUE": "2",
+    "ORG_UNIT_NAME": "EXAMPLE IO",
+    "SETTING_NAME": "ENABLE_G_SUITE_MARKETPLACE"
+  },
+  "type": "EMAIL_SETTINGS"
+}
+
+### google_workspace_many_docs_downloaded.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/gsuite_activityevent_rules (license: Apache-2.0)
+{"actor": {"email": "«rosa@quill.example»", "profileId": "⟦726110053697902639978⟧"}, "id": {"applicationName": "drive", "customerId": "⟦CUSTID⟧", "time": "2025-03-21 21:29:49.364000000", "uniqueQualifier": "⟦-9099749757010592634⟧"}, "ipAddress": "«203.0.113.104»", "kind": "admin#reports#activity", "name": "download", "parameters": {"billable": true, "doc_id": "⟦647756099qQkFnZhViExNhVyUrYgJnWqDlM1-w7E3h0P⟧", "doc_title": "My Sensitive Document", "doc_type": "spreadsheet", "owner": "HR", "owner_is_shared_drive": true, "owner_is_team_drive": true, "owner_team_drive_id": "⟦940917821mD_c7D0n5R⟧", "primary_event": true, "shared_drive_id": "⟦940917821mD_c7D0n5R⟧", "team_drive_id": "⟦940917821mD_c7D0n5R⟧", "visibility": "shared_internally"}, "type": "access"}
+
+### gsuite_workspace_calendar_external_sharing.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/gsuite_activityevent_rules (license: Apache-2.0)
+{"actor": {"callerType": "USER", "email": "«imbeki@quill.example»", "profileId": "⟦614815439350065396080⟧"}, "id": {"applicationName": "admin", "customerId": "⟦N56402⟧", "time": "2022-12-12 22:21:40.106000000", "uniqueQualifier": "⟦0279922231760708315⟧"}, "kind": "admin#reports#activity", "name": "CUSTOMER_TAKEOUT_SUCCEEDED", "parameters": {"OBFUSCATED_CUSTOMER_TAKEOUT_REQUEST_ID": "⟦41nkqpsfhqfgyvg⟧"}, "type": "CUSTOMER_TAKEOUT"}
+
+### gsuite_malware_in_email.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/gsuite_activityevent_rules (license: Apache-2.0)
+{
+  "actor": {
+    "callerType": "USER",
+    "email": "«brunos@quill.example»",
+    "profileId": "⟦404095128⟧"
+  },
+  "id": {
+    "applicationName": "gmail",
+    "customerId": "⟦F72180⟧",
+    "time": "2025-11-04 20:46:00.000000000"
+  },
+  "ipAddress": "«192.0.2.18»",
+  "kind": "admin#reports#activity",
+  "name": "delivery",
+  "parameters": {
+    "message_info": {
+      "subject": "Urgent: Click here now",
+      "link_domain": [
+        "⟦suspicious-link.com⟧"
+      ],
+      "attachment": {
+        "malware_family": 3,
+        "file_name": "update.zip",
+        "sha256": "⟦e0d5e9a1442059165123877344298844436044607119716234789869aabcba⟧"
+      }
+    }
+  },
+  "type": "delivery_type"
+}
+
+### snyk_system_externalaccess.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/snyk_rules (license: Apache-2.0)
+{"groupId": "⟦4bbcfbac-2456-8983-a141-a85145462578⟧", "event": "group.request_access_settings.edit", "content": {"after": {}, "before": {"isEnabled": true}}, "created": "2023-03-03T20:52:01.628Z", "userId": "⟦62944690-6057-2fae-5ddc-769403495214⟧"}
+
+### snyk_org_settings.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/snyk_rules (license: Apache-2.0)
+{"content": {"after": {"integrationSettings": {"autoDepUpgradeIgnoredDependencies": [], "autoDepUpgradeLimit": 5, "autoRemediationPrs": {"usePatchRemediation": true}, "isMajorUpgradeEnabled": true, "manualRemediationPrs": {"useManualPatchRemediation": true}, "pullRequestAssignment": {"assignees": ["github_handle", "github_handle2"], "enabled": true, "type": "manual"}, "pullRequestTestEnabled": true, "reachableVulns": {}}}, "before": {"integrationSettings": {"autoDepUpgradeIgnoredDependencies": [], "autoDepUpgradeLimit": 5, "autoRemediationPrs": {"usePatchRemediation": true}, "isMajorUpgradeEnabled": true, "manualRemediationPrs": {"useManualPatchRemediation": true}, "pullRequestAssignment": {"assignees": ["github_handle", "github_handle2"], "enabled": true, "type": "manual"}, "reachableVulns": {}}}, "integrationPublicId": "⟦67783735-fdbb-3acf-bdae-0edffbedfbef⟧", "interface": "ui"}, "created": "2023-03-24 14:53:51.334", "event": "org.integration.settings.edit", "groupId": "⟦9dadcffc-9766-7866-b594-f04887638733⟧", "orgId": "⟦53693548-d144-9cef-4deb-a18706021945⟧", "userId": "⟦26739495-9024-5fbd-3cdb-512797223943⟧"}
+
+### snyk_project_settings.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/snyk_rules (license: Apache-2.0)
+{
+  "content": {
+    "after": {
+      "description": "No new Code Analysis issues found",
+      "state": "⟦success⟧"
+    },
+    "before": {
+      "state": "⟦processing⟧"
+    },
+    "prCheckPublicId": "⟦07db5351-34ec-9767-abae-0bb53a70efa7⟧",
+    "prChecksGroupPublicId": "⟦07db5351-34ec-9767-abae-0bb53a70efa7⟧"
+  },
+  "created": "2024-08-27 14:02:48.823000000",
+  "event": "org.project.pr_check.edit",
+  "orgId": "⟦07db5351-34ec-9767-abae-0bb53a70efa7⟧",
+  "projectId": "⟦07db5351-34ec-9767-abae-0bb53a70efa7⟧"
+}
+
+### snyk_system_externalaccess.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/snyk_rules (license: Apache-2.0)
+{"groupId": "⟦0eaeedbb-4686-7815-b198-f91959988351⟧", "event": "group.request_access_settings.edit", "content": {"after": {"isEnabled": true}, "before": {}}, "created": "2023-03-03T19:52:01.628Z", "userId": "⟦42573594-2238-4dbe-3dff-305873804209⟧"}
+
+### snyk_system_policysetting.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/snyk_rules (license: Apache-2.0)
+{"content": {"after": {"configuration": {"licenses": [{"instructions": "", "licenseType": "ADSL", "severity": "medium"}, {"instructions": "", "licenseType": "AGPL-3.0", "severity": "medium"}, {"instructions": "", "licenseType": "AGPL-3.0-only", "severity": "high"}]}, "description": "this is a policy description", "group": "⟦1ffaeebc-2396-5159-d637-f54677289160⟧", "name": "Example License Policy", "projectAttributes": {"criticality": [], "environment": [], "lifecycle": []}}, "before": {}, "publicId": "⟦48729445-e097-0adf-8efe-d58790227451⟧"}, "created": "2023-03-03 00:10:02.351", "event": "group.policy.create", "groupId": "⟦1ffaeebc-2396-5159-d637-f54677289160⟧", "userId": "⟦16700664-1802-9eda-2dee-241491559273⟧"}
+
+### snyk_misc_settings.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/snyk_rules (license: Apache-2.0)
+{
+  "created": "2023-04-11 23:32:14.173",
+  "event": "group.feature_flags.edit",
+  "groupId": "⟦4cebaaef-2285-5669-f315-f62055507177⟧",
+  "orgId": "⟦65066015-c282-2deb-8efe-e07991046088⟧",
+  "userId": "⟦64954705-0067-5cbd-7fbd-360223114573⟧"
+}
+
+### snyk_project_settings.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/snyk_rules (license: Apache-2.0)
+{"content": {"origin": "github", "target": {"branch": "some-branch", "id": ⟦671228656⟧, "name": "repo-name", "owner": "⟦github-org⟧"}, "targetFile": "go.mod", "type": "gomodules"}, "created": "2023-03-30 15:38:18.58", "event": "org.project.stop_monitor", "groupId": "⟦5fcdbbff-9705-8669-d116-c55859636447⟧", "orgId": "⟦81413824-c213-1afe-3fad-e73703625312⟧", "projectId": "⟦67022166-3995-2076-8ecc-661801420061⟧", "userId": "⟦64435541-1135-2dae-2bdf-14389894048⟧"}
+
+### tailscale_https_disabled.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/tailscale_rules (license: Apache-2.0)
+{"event": {"action": "DISABLE", "actor": {"displayName": "«Hassan Okafor»", "id": "⟦gocr3d6VQEAK⟧", "loginName": "«zkowalska@maple.example»", "type": "USER"}, "eventGroupID": "⟦6536cd64fa26ede84ff1aafad6412e79⟧", "origin": "ADMIN_CONSOLE", "target": {"id": "⟦yoururl.com⟧", "name": "⟦yoururl.com⟧", "property": "HTTPS", "type": "TAILNET"}}, "fields": {"recorded": "2023-07-19 16:10:48.385283827"}, "time": "2023-07-19 16:10:48.172000000"}
+
+### tailscale_https_disabled.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/tailscale_rules (license: Apache-2.0)
+{
+  "event": {
+    "action": "CREATE",
+    "actor": {
+      "displayName": "«Jonas Wood»",
+      "id": "⟦olrr0w6XYHMA⟧",
+      "loginName": "«tanak31@harbor.example»",
+      "type": "USER"
+    },
+    "eventGroupID": "⟦7e481a88623c450822951464d4f9671d⟧",
+    "new": {},
+    "origin": "ADMIN_CONSOLE",
+    "target": {
+      "id": "⟦r4c0ga0EKEHQ⟧",
+      "name": "API key",
+      "type": "API_KEY"
+    }
+  },
+  "fields": {
+    "recorded": "2023-07-19 16:11:41.778839718"
+  },
+  "time": "2023-07-19 16:11:41.601000000"
+}
+
+### tailscale_machine_approval_requirements_disabled.json
+# from: https://github.com/panther-labs/panther-analysis/tree/main/rules/tailscale_rules (license: Apache-2.0)
+{"event": {"action": "DISABLE", "actor": {"displayName": "«Oleg Novak»", "id": "⟦hiyMyO6OFILZ⟧", "loginName": "«priyat@quill.example»", "type": "USER"}, "eventGroupID": "⟦3dcd888c1e8107173c57090c438c58a5⟧", "origin": "ADMIN_CONSOLE", "target": {"id": "⟦panther.com⟧", "name": "⟦panther.com⟧", "property": "MACHINE_APPROVAL_NEEDED", "type": "TAILNET"}}, "fields": {"recorded": "2023-06-27 22:58:15.824694387"}, "time": 1687906694.915}

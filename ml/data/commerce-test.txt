@@ -1,0 +1,244 @@
+LOCKED TEST SET. Never train on this file and never write a rule to fix one line of it.
+Written by hand in the formats that SAP Commerce (Hybris), Tomcat, Solr and Kubernetes print. All values are invented.
+«…» must be hidden. ⟦…⟧ is a judgment call: hiding it and leaving it are both fine. Everything else must stay.
+
+### console-cronjob-session.log
+ERROR [indexer-backoffice-product-full::de.hybris.platform.servicelayer.internal.jalo.ServicelayerJob] (indexer-backoffice-product-full) [Job] Could not start own session due to Session attribute for cronjob 'indexer-backoffice-product-full' were null! [user:null, currency:8796093087777->EUR, language:8796093055008->en
+de.hybris.platform.jalo.ConsistencyCheckException: Session attribute for cronjob 'indexer-backoffice-product-full' were null! [user:null, currency:8796093087777->EUR, language:8796093055008->en[HY-0]
+    at de.hybris.platform.cronjob.jalo.Job.startOwnSession(Job.java:1287)
+    at de.hybris.platform.cronjob.jalo.Job.performImpl(Job.java:782)
+    at de.hybris.platform.util.threadpool.PoolableThread.internalRun(PoolableThread.java:204)
+    ... 4 more
+
+### ccv2-impex.jsonl
+{"instant":{"epochSecond":1727791482,"nanoOfSecond":386067358},"thread":"hybrisHTTP38","level":"ERROR","loggerName":"de.hybris.platform.servicelayer.impex.impl.DefaultImportService","message":"Import has caused an error, see logs of cronjob with code=0002K9QX for further details","endOfBatch":false,"loggerFqcn":"org.apache.logging.slf4j.Log4jLogger","contextMap":{"CronJob":"(0002K9QX) ","RemoteAddr":" ","Tenant":""},"threadId":410,"threadPriority":5,"origin":"PLATFORM"}
+{"instant":{"epochSecond":1727791482,"nanoOfSecond":626645054},"thread":"AzureIntegrationTaskExecutorThread-master-6","level":"ERROR","loggerName":"de.hybris.platform.impex.jalo.cronjob.CronJobErrorHandler","message":"de.hybris.platform.impex.jalo.ImpExException: Can not resolve any more lines ... Aborting further passes (at pass 2). Finally could not import 61 lines![HY-123]","endOfBatch":false,"loggerFqcn":"org.apache.log4j.Category","contextMap":{"CronJob":"(0002K9QX) ","Tenant":""},"threadId":410,"threadPriority":5,"origin":"PLATFORM"}
+
+### ccv2-login.jsonl
+{"instant":{"epochSecond":1727792011,"nanoOfSecond":118204117},"thread":"hybrisHTTP12","level":"WARN","loggerName":"de.hybris.platform.acceleratorstorefrontcommons.security.BruteForceAttackHandler","message":"Brute force attack detected for user [«joelle.fontaine@courrier.example»], account locked","endOfBatch":false,"loggerFqcn":"org.apache.log4j.Category","contextMap":{"RemoteAddr":"[«203.0.113.47»] ","Tenant":"","sessionId":"«7C1F0E5A9B2D48E3A6C4D8F1B7E02935.accstorefront-0»"},"threadId":77,"threadPriority":5,"origin":"PLATFORM"}
+{"instant":{"epochSecond":1727792019,"nanoOfSecond":440821903},"thread":"hybrisHTTP7","level":"INFO","loggerName":"com.fernhill.storefront.security.StorefrontAuthenticationSuccessHandler","message":"Merged anonymous cart 00417032 into cart 00416877 for customer «joelle.fontaine@courrier.example»","endOfBatch":false,"loggerFqcn":"org.apache.logging.slf4j.Log4jLogger","contextMap":{"RemoteAddr":"[«203.0.113.47»] ","Tenant":""},"threadId":61,"threadPriority":5,"origin":"PLATFORM"}
+
+### ccv2-shutdown.jsonl
+{"instant":{"epochSecond":1727793500,"nanoOfSecond":6721340},"thread":"ShutdownHookThread","level":"DEBUG","loggerName":"org.springframework.integration.support.SmartLifecycleRoleController","message":"Stopping [cloudCommonsLockRepository, cloudHotfoldersLeaderLockRepository, azureChannelAdapterTaskExecutor] in role integration","endOfBatch":false,"loggerFqcn":"org.apache.commons.logging.impl.SLF4JLocationAwareLog","contextMap":{"Tenant":""},"threadId":27,"threadPriority":5,"origin":"PLATFORM"}
+
+### flexiblesearch-error.log
+INFO   | jvm 1    | main    | 2024/09/18 10:22:31.904 | ERROR [hybrisHTTP20] [FlexibleSearch] Flexible search error occured...
+de.hybris.platform.servicelayer.search.exceptions.FlexibleSearchException: SQL search error - ORA-01722: invalid number query = 'SELECT  item_t0.PK  FROM users item_t0 JOIN addresses item_t1 ON  item_t1.OwnerPkString = item_t0.PK  WHERE ( item_t0.p_uid =? AND  item_t1.p_postalcode =?) AND (item_t0.TypePkString IN  (?,?) )', values = [«birgit.lohmann@kontor.example», «28195», 8796093055058, 8796095053906]
+    at de.hybris.platform.persistence.flexiblesearch.TranslatedQuery.convertToPreparedStatement(TranslatedQuery.java:412)
+    at de.hybris.platform.jalo.flexiblesearch.FlexibleSearch.executeSearch(FlexibleSearch.java:1788)
+    at sun.reflect.GeneratedMethodAccessor512.invoke(Unknown Source)
+
+### flexiblesearch-debug.log
+DEBUG [hybrisHTTP4] [FlexibleSearch] translated 'SELECT {pk} FROM {Product AS p JOIN CatalogVersion AS cv ON {p:catalogVersion}={cv:pk}} WHERE {p:code}=?code AND {cv:version}='Online'' into 'SELECT item_t0.PK FROM products item_t0 JOIN catalogversions item_t1 ON item_t0.p_catalogversion = item_t1.PK WHERE item_t0.p_code =? AND item_t1.p_version = 'Online''
+DEBUG [hybrisHTTP4] [FlexibleSearch] params: {code=1978440_green} user: anonymous lang: en ttl: 1800 result: 1 took 3 ms
+
+### impex-errors.impex
+# --- ImpEx Import Errors ---
+INSERT_UPDATE Customer;uid[unique=true];name;customerID;defaultPaymentAddress;loginDisabled
+,,,,column 4: cannot resolve value 'addr-77' for attribute 'defaultPaymentAddress';«selma.haddad@souk.example»;«Selma Haddad»;«c81d0f4e-6a23-4b97-8e15-d20c7b9f6a34»;<ignore>addr-77;false
+,8796278423556,,,unresolved;«j.okonkwo@souk.example»;«Jide Okonkwo»;«1b7e42a9-90cd-4f38-a2e6-5f0b13c7d98a»;;false
+
+### impex-address.impex
+$contentCatalog=fernhillContentCatalog
+$cv=catalogVersion(catalog(id[default=$contentCatalog]),version[default=Online])[unique=true]
+INSERT_UPDATE Address;&addrId;owner(Customer.uid)[unique=true];streetname[unique=true];streetnumber;postalcode;town;country(isocode);phone1;firstname;lastname
+;addr1;«paavo.niemi@lahti.example»;«Koivukuja»;«14»;«15110»;«Lahti»;FI;«+358 40 555 0172»;«Paavo»;«Niemi»
+;addr2;«ana.stoica@brasov.example»;«Strada Lungă»;«207»;«500051»;«Brașov»;RO;«+40 268 555 019»;«Ana»;«Stoica»
+
+### impex-config.impex
+INSERT_UPDATE CronJob;code[unique=true];job(code);singleExecutable;sessionLanguage(isocode);sessionCurrency(isocode)
+;fernhill-orderExportCronJob;orderExportJob;false;en;EUR
+INSERT_UPDATE Trigger;cronJob(code)[unique=true];cronExpression
+;fernhill-orderExportCronJob;0 0/15 * * * ?
+INSERT_UPDATE SolrIndexedProperty;solrIndexedType(identifier)[unique=true];name[unique=true];type(code);sortableType(code);currency[default=false]
+;fernhillProductType;priceValue;double;;true
+
+### order-placed.log
+INFO  [hybrisHTTP31] [DefaultCommercePlaceOrderStrategy] Order 00419205 placed by «m.castellanos@correo.example», total 184.90 EUR, 3 entries, delivery mode standard-gross
+INFO  [TaskExecutor-master-1183-ProcessTask [8796421456822]] [CheckOrderAction] order-process-00419205-1726655102883: transition OK
+INFO  [TaskExecutor-master-1184-ProcessTask [8796421489590]] [SendOrderPlacedNotificationAction] Sending order confirmation to «Marisol Castellanos» <«m.castellanos@correo.example»>
+WARN  [TaskExecutor-master-1190-ProcessTask [8796421522358]] [FraudCheckOrderInternalAction] order 00419205 fraud score 420.0 exceeds scoreLimit 400.0, provider=Mockup_3rdPartyFraudChecker
+
+### payment-callback.log
+2024-09-18 11:04:17,238 INFO  [hybrisHTTP9] [DefaultPaymentFacade] SOP response: decision=ACCEPT reasonCode=100 requestID=«7266549874226612304012» req_card_number=⟦xxxxxxxxxxxx4417⟧ req_card_expiry_date=⟦11-2027⟧ req_bill_to_forename=«Greta» req_bill_to_surname=«Lindholm» req_bill_to_address_line1=«Storgatan 9» req_bill_to_address_city=«Umeå» req_bill_to_address_postal_code=«903 26» req_amount=59.00 req_currency=SEK signed_date_time=2024-09-18T09:04:16Z signature=«pVbq2Yt8KzE0mWcN5rXs7uJhL4aFdG1oQi6yTn9PvBk=»
+2024-09-18 11:04:17,245 DEBUG [hybrisHTTP9] [DefaultPaymentFacade] acceptPayment: subscriptionId=«9905000342171923» paymentProvider=Mockup currency=SEK
+
+### occ-access.log
+«10.244.3.18» - - [18/Sep/2024:10:22:31 +0000] "GET /occ/v2/fernhill-spa/products/1978440_green?fields=code,name,price(formattedValue),stock(DEFAULT)&lang=en&curr=USD HTTP/1.1" 200 1842 23
+«203.0.113.92» - «farida.rahmani@bazaar.example» [18/Sep/2024:10:22:33 +0000] "GET /occ/v2/fernhill-spa/users/«farida.rahmani@bazaar.example»/carts/00417740?fields=DEFAULT HTTP/1.1" 200 5310 88
+«203.0.113.92» - - [18/Sep/2024:10:22:35 +0000] "GET /occ/v2/fernhill-spa/users/anonymous/carts/4b0c7d1e-52af-4e69-9c3a-f18d60b2e795/entries HTTP/1.1" 200 611 41
+«203.0.113.92» - - [18/Sep/2024:10:22:36 +0000] "POST /authorizationserver/oauth/token HTTP/1.1" 401 71 12
+
+### tomcat-access-jsession.log
+«198.51.100.18» - - [03/Oct/2024:07:15:02 +0200] "GET /fernhillstorefront/en/login;jsessionid=«9A7D31C0E84B5F26D1A9C37E60B8F452.node1» HTTP/1.1" 200 41873
+«198.51.100.18» - - [03/Oct/2024:07:15:09 +0200] "GET /fernhillstorefront/_ui/responsive/theme-alpha/css/style.css HTTP/1.1" 304 -
+«198.51.100.18» - - [03/Oct/2024:07:15:44 +0200] "GET /fernhillstorefront/en/my-account/order/00419205 HTTP/1.1" 200 60218
+127.0.0.1 - - [03/Oct/2024:07:15:45 +0200] "GET /hac/monitoring/health HTTP/1.1" 200 2
+
+### oauth-curl.sh
+curl -sk -X POST "https://⟦api.stage.fernhill.example⟧/authorizationserver/oauth/token" -d "client_id=⟦mobile_android⟧&client_secret=«plover-31x»&grant_type=password&username=«farida.rahmani@bazaar.example»&password=«Zafferan!7»"
+{
+  "access_token" : "«Xk2mV9qLr7TzWc4YhNb1»",
+  "token_type" : "bearer",
+  "refresh_token" : "«Jp8sDf3GuQe6RaKx0ZtM»",
+  "expires_in" : 43199,
+  "scope" : "basic openid"
+}
+curl -H "Authorization: Bearer «Xk2mV9qLr7TzWc4YhNb1»" "https://⟦api.stage.fernhill.example⟧/occ/v2/fernhill-spa/users/current"
+
+### local.properties
+db.url=jdbc:mysql://⟦mysql-primary.fernhill.internal⟧:3306/hybris?useConfigs=maxPerformance&characterEncoding=utf8&useSSL=false
+db.driver=com.mysql.cj.jdbc.Driver
+db.username=⟦hybris⟧
+db.password=«Wren4Copper»
+mysql.optional.tabledefs=CHARSET=utf8 COLLATE=utf8_bin
+mail.smtp.server=⟦smtp.fernhill.internal⟧
+mail.smtp.user=⟦shop-mailer⟧
+mail.smtp.password=«saltmarsh»
+sso.keystore.password=«basil-and-thyme»
+sso.keystore.privatekey.alias=⟦fernhill-sso⟧
+cluster.id=0
+cluster.broadcast.methods=jgroups
+tomcat.http.port=9001
+tomcat.generaloptions=-Xmx8G -Xms4G -XX:+UseG1GC -Dfile.encoding=UTF-8
+build.parallel=true
+website.fernhill.http=http://⟦fernhill.local⟧:9001
+azure.hotfolder.storage.account.connection-string=DefaultEndpointsProtocol=https;AccountName=⟦fernhillhot⟧;AccountKey=«mB3xQ9vKdL2pTzYw8RcN5sUeGf7HjA0iOq4WnXtVbE6lMkCyPrZa1DhJ==»;EndpointSuffix=core.windows.net
+
+### manifest.json
+{
+  "commerceSuiteVersion": "2211.28",
+  "useCloudExtensionPack": false,
+  "extensions": ["modeltacceleratorservices", "electronicsstore", "privacyoverlayeraddon", "yacceleratorstorefront", "backoffice"],
+  "aspects": [
+    { "name": "backoffice", "properties": [{ "key": "test.property.1", "value": "test.value.1" }], "webapps": [{ "name": "hac", "contextPath": "/hac" }, { "name": "backoffice", "contextPath": "/backoffice" }] },
+    { "name": "accstorefront", "webapps": [{ "name": "yacceleratorstorefront", "contextPath": "" }] }
+  ],
+  "solrVersion": "8.11.2"
+}
+
+### solr.log
+2024-09-18 04:00:12.774 INFO  (qtp1395262169-21) [   x:master_fernhill_Product_default] o.a.s.c.S.Request [master_fernhill_Product_default]  webapp=/solr path=/select params={q=(name_text_en:(drill^50.0))&fq=catalogId:"fernhillProductCatalog"&fq=catalogVersion:"Online"&start=0&rows=20&sort=inStockFlag_boolean+desc,score+desc} hits=37 status=0 QTime=6
+2024-09-18 04:00:13.102 ERROR (qtp1395262169-34) [   x:master_fernhill_Product_default] o.a.s.h.RequestHandlerBase org.apache.solr.common.SolrException: undefined field: "brandNames_string_mv"
+
+### solr-index-job.log
+INFO  [update-fernhillIndex-cronJob::de.hybris.platform.servicelayer.internal.jalo.ServicelayerJob] (update-fernhillIndex-cronJob) [SolrIndexerJob] Started indexer cronjob.
+INFO  [update-fernhillIndex-cronJob-worker-3] (update-fernhillIndex-cronJob) [DefaultIndexer] Indexing 100 items, PKs 8796125855745 - 8796129099777, collection master_fernhill_Product_default
+ERROR [update-fernhillIndex-cronJob::de.hybris.platform.servicelayer.internal.jalo.ServicelayerJob] (update-fernhillIndex-cronJob) [SolrIndexerJob] Error during indexer call: fernhillIndex
+de.hybris.platform.solrfacetsearch.solr.exceptions.SolrServiceException: org.apache.solr.client.solrj.SolrServerException: Server refused connection at: https://⟦solr-0.solr-headless.fernhill-prod.svc.cluster.local⟧:8983/solr
+
+### startup.log
+INFO   | jvm 1    | main    | 2024/09/18 03:12:44.018 | INFO  [localhost-startStop-1] [HybrisContextLoaderListener] Initializing Spring root WebApplicationContext
+INFO   | jvm 1    | main    | 2024/09/18 03:12:49.551 | INFO: Starting ProtocolHandler ["https-jsse-nio-9002"]
+INFO   | jvm 1    | main    | 2024/09/18 03:12:49.560 | INFO: Server startup in [78214] milliseconds
+INFO   | jvm 1    | main    | 2024/09/18 03:12:50.127 | WARN  [WrapperSimpleAppMain] [Config] missing setting for key 'cronjob.timertask.loadonstartup', using default true
+INFO   | wrapper  | main    | 2024/09/18 03:12:50.331 | Wrapper Process ID: 4417, Java PID: 4460
+
+### backoffice.log
+WARN  [hybrisHTTP15] [DefaultWidgetEngine] could not find widget com.hybris.cockpitng.widgets.collectionbrowser with id 'fernhill-list-view'
+INFO  [hybrisHTTP15] [CockpitAuditLogger] user «tilda.ekstrom» changed attribute 'loginDisabled' of Customer (8796224651268) from false to true
+INFO  [hybrisHTTP18] [CockpitAuditLogger] user «tilda.ekstrom» exported 212 items of type Order
+
+### asm.log
+INFO  [hybrisHTTP22] [DefaultAssistedServiceFacade] Agent [«kwabena.osei»] starts emulating customer [«Lotte de Graaf»] with cart 00418011
+ERROR [hybrisHTTP22] [DefaultAssistedServiceFacade] Unknown customer id «lotte.degraaf@grachten.example»
+
+### hac-login.log
+WARN  [hybrisHTTP3] [HacAuthenticationProvider] Failed login attempt for user '⟦admin⟧' from «192.0.2.144»
+INFO  [hybrisHTTP3] [ScriptingLanguagesExecutor] «rekha.menon» executed groovy script 'fixStockLevels' in COMMIT mode, took 1204 ms
+
+### jgroups.log
+INFO  [main] [GMS] address=⟦hybrisnode-3⟧, cluster=fernhill-broadcast, physical address=«10.12.0.33»:7800
+WARN  [TransferQueueBundler,fernhill-broadcast,⟦hybrisnode-3⟧] [TCP] JGRP000032: ⟦hybrisnode-3⟧: no physical address for ⟦5c7d9f1a-0b3e-ff42-6d18-a94c2e7b5031⟧, dropping message
+INFO  [Incoming-2,fernhill-broadcast,⟦hybrisnode-3⟧] [GMS] ⟦hybrisnode-3⟧: view [⟦hybrisnode-1⟧|14] (3) [⟦hybrisnode-1⟧, ⟦hybrisnode-2⟧, ⟦hybrisnode-3⟧]
+
+### datasource.log
+ERROR [Task-master-poll] [HybrisDataSource] can't get connection due to java.sql.SQLException: Access denied for user '⟦hybris⟧'@'«10.12.0.33»' (using password: YES)
+com.zaxxer.hikari.pool.HikariPool$PoolInitializationException: Failed to initialize pool: Communications link failure
+	at com.zaxxer.hikari.pool.HikariPool.throwPoolInitializationException(HikariPool.java:596)
+Caused by: java.net.UnknownHostException: ⟦mysql-primary.fernhill.internal⟧: Name or service not known
+
+### c4c-outbound.log
+DEBUG [sciOutboundExecutor-2] [SapCpiOutboundClient] POST https://⟦fernhill-prod.it-cpi018-rt.cfapps.eu10.hana.ondemand.com⟧/http/orders payload: {"orderId":"00419205","baseStoreUid":"fernhill","currencyIsoCode":"EUR","sapCpiOutboundAddresses":[{"firstName":"«Marisol»","lastName":"«Castellanos»","street":"«Calle Serrano»","house":"«112»","postalCode":"«28006»","city":"«Madrid»","countryIsoCode":"ES","email":"«m.castellanos@correo.example»","telNumber":"«+34 910 555 238»"}],"sapCpiOutboundOrderItems":[{"entryNumber":"0","quantity":"2","productCode":"1978440_green","unit":"PCE"}]}
+DEBUG [sciOutboundExecutor-2] [SapCpiOutboundClient] response 200 OK in 418 ms, x-correlationid=⟦c0f4e6a2-7d11-4b83-95a8-2e6b3d90cf17⟧
+
+### idoc.txt
+E1KNA1M  KUNNR=«0000731188» NAME1=«Marisol Castellanos» STRAS=«Calle Serrano 112» PSTLZ=«28006» ORT01=«Madrid» LAND1=ES TELF1=«+34 910 555 238» STCEG=«ESX4417702B»
+E1EDK01  CURCY=EUR WKURS=1.00000 BELNR=00419205 ACTION=000 BSART=ZOR
+E1EDP01  POSEX=000010 MENGE=2.000 MENEE=PCE WERKS=1000 NTGEW=1.450
+
+### kubectl-logs-spring.log
+2024-10-02T06:41:09.221Z  INFO 1 --- [nio-8080-exec-4] c.f.orders.api.OrderController           : createOrder customer=«Yusuf Demirci» email=«yusuf.demirci@posta.example» items=2
+2024-10-02T06:41:09.247Z  WARN 1 --- [nio-8080-exec-4] c.f.orders.client.LoyaltyClient          : loyalty lookup for card «6035 2114 8890 0473» returned 404
+2024-10-02T06:41:10.002Z ERROR 1 --- [nio-8080-exec-7] o.a.c.c.C.[.[.[/].[dispatcherServlet]    : Servlet.service() for servlet [dispatcherServlet] in context with path [] threw exception [Request processing failed] with root cause
+java.lang.IllegalArgumentException: No enum constant com.fernhill.orders.model.DeliveryMode.EXPRES
+	at java.base/java.lang.Enum.valueOf(Enum.java:273) ~[na:na]
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885) ~[spring-webmvc-6.1.6.jar!/:6.1.6]
+
+### kubectl-env.txt
+$ kubectl exec deploy/orders-api -n fernhill-prod -- env
+PATH=/usr/local/openjdk-17/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+HOSTNAME=orders-api-6b8c5d7f94-tq8wz
+JAVA_VERSION=17.0.2
+SPRING_PROFILES_ACTIVE=prod,k8s
+SPRING_DATASOURCE_URL=jdbc:postgresql://⟦orders-db.fernhill-prod⟧:5432/orders
+SPRING_DATASOURCE_PASSWORD=«magpie-Ledger-6»
+STRIPE_WEBHOOK_SECRET=«whsec_t4KqN8vXz2LpRy7Wm3Jd6Bc»
+KUBERNETES_SERVICE_HOST=«10.96.0.1»
+KUBERNETES_PORT_443_TCP_PROTO=tcp
+ORDERS_API_SERVICE_PORT=8080
+OPS_CONTACT=«nils.aaltonen@fernhill.example»
+
+### kubectl-events.txt
+$ kubectl get events -n fernhill-prod --sort-by=.lastTimestamp
+LAST SEEN   TYPE      REASON              OBJECT                                MESSAGE
+4m12s       Warning   BackOff             pod/accstorefront-5d8b7c9f66-lx4rn    Back-off restarting failed container platform in pod accstorefront-5d8b7c9f66-lx4rn_fernhill-prod
+3m58s       Warning   Unhealthy           pod/backoffice-0                      Readiness probe failed: Get "http://«10.244.5.61»:9001/hac/monitoring/health": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+2m10s       Normal    ScalingReplicaSet   deployment/api                        Scaled up replica set api-7f9c6d5b48 to 4 from 3
+61s         Warning   FailedMount         pod/solr-0                            MountVolume.SetUp failed for volume "solr-tls" : secret "solr-tls-v3" not found
+
+### pod-describe-env.txt
+Containers:
+  platform:
+    Image:         ⟦registry.fernhill.example⟧/commerce/platform:20240918.3
+    Last State:    Terminated
+      Reason:      OOMKilled
+      Exit Code:   137
+    Environment:
+      ASPECT_NAME:            accstorefront
+      y_db_password:          «Lark2Sorrel»
+      y_admin_initialpassword: <set to the key 'admin' in secret 'platform-secrets'>  Optional: false
+      CCV2_NODE_IP:           (v1:status.hostIP)
+      SUPPORT_AGENT:          «Ximena Duarte»
+
+### ingress-nginx.log
+«203.0.113.18» - - [02/Oct/2024:06:44:31 +0000] "GET /en/search?q=garden+hose&sort=relevance HTTP/2.0" 200 18733 "https://⟦www.fernhill.example⟧/en/" "Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) AppleWebKit/605.1.15" 482 0.214 [fernhill-prod-accstorefront-9001] [] «10.244.5.61»:9001 18733 0.213 200 ⟦5e1c9b7f3a2d4680bd17c5e09f6a8342⟧
+«203.0.113.18» - - [02/Oct/2024:06:44:52 +0000] "GET /en/register/newcustomer?firstName=«Imogen»&lastName=«Thackeray»&mobile=«07700900417» HTTP/2.0" 302 0 "-" "-" 511 0.031 [fernhill-prod-accstorefront-9001] [] «10.244.5.61»:9001 0 0.031 302 ⟦81d0a6e7c94f4b2e8a35f7120bc6d9e4⟧
+
+### helm.txt
+$ helm upgrade orders-api ./chart -n fernhill-prod --set image.tag=1.42.7 --set db.password=«Umbra-Teal-19»
+Release "orders-api" has been upgraded. Happy Helming!
+NAME: orders-api
+LAST DEPLOYED: Wed Oct  2 06:39:55 2024
+NAMESPACE: fernhill-prod
+STATUS: deployed
+REVISION: 57
+
+### support-ticket.txt
+Hi team, customer «Ondřej Šimek» («ondrej.simek@posta.example», «+420 601 555 043») can't check out.
+Cart 00418339 throws "CommerceCartModificationException: insufficientStock" on accstorefront-5d8b7c9f66-lx4rn.
+I could reproduce it with his address («Dlouhá 18, 110 00 Praha 1»). Password reset sent, temp password is «Vltava2024».
+Thread dump shows hybrisHTTP44 blocked in de.hybris.platform.persistence.polyglot.PolyglotPersistence.
+
+### clean-catalog-sync.log
+INFO  [sync fernhillProductCatalog:Staged->Online::de.hybris.platform.catalog.jalo.synchronization.CatalogVersionSyncJob] (0001H4ZT) [CatalogVersionSyncJob] Finished synchronization in 0d 00h:03m:27s:114ms. There were no errors.
+INFO  [SyncWorker<0001H4ZT 2 of 4>] (0001H4ZT) [CatalogVersionSyncWorker] processed 1500 of 6120 items, turn 1, dump file 8796715057214
+INFO  [HY-3] [PriceRowPrepareInterceptor] product 3755219_black: price 24.99 USD, startTime 2024-10-01, unit pieces, net false
+
+### clean-gc-threaddump.txt
+"hybrisHTTP44" #312 daemon prio=5 os_prio=0 cpu=8123.45ms elapsed=90211.70s tid=0x00007f3a5c0de800 nid=0x1a2b waiting on condition  [0x00007f39e07fd000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@17.0.12/Native Method)
+	- parking to wait for  <0x00000005c3a1f7e8> (a java.util.concurrent.SynchronousQueue$TransferStack)
+	at org.apache.tomcat.util.threads.TaskQueue.poll(TaskQueue.java:99)
+[90211.402s][info][gc] GC(1874) Pause Young (Normal) (G1 Evacuation Pause) 5120M->3312M(8192M) 41.207ms

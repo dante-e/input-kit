@@ -1,15 +1,16 @@
 import { detectAllFindings } from './detection.ts';
-import { assembleOutput, recheckFinalOutput } from './output.ts';
+import { assembleOutput, recheckFinalOutput, toSafeSnippet } from './output.ts';
 import { assignReplacementLabels, resolveOverlaps } from './review.ts';
 import { transformSource } from './transformation.ts';
 import type {
-  CleanupOptions,
   FindingCategory,
   PipelineRequest,
   PipelineResult,
   PipelineSummary,
   ResolvedFinding,
 } from './types.ts';
+
+export { createDefaultCleanupOptions } from './cleanup.ts';
 
 export type PipelinePhase = 'detecting' | 'transforming' | 'verifying';
 
@@ -30,16 +31,6 @@ const ALL_CATEGORIES: readonly FindingCategory[] = [
   'custom_literal',
   'custom_field',
 ];
-
-export function createDefaultCleanupOptions(): CleanupOptions {
-  return {
-    stripAnsi: true,
-    collapseRepeats: false,
-    filterDebugLines: false,
-    stripTimestamps: false,
-    compactJson: false,
-  };
-}
 
 /**
  * Computes exact UTF-8 byte length of a JS UTF-16 string in O(n) with zero heap allocation.
@@ -147,6 +138,7 @@ export function runPipelineWithProgress(
     resolvedFindings,
   });
 
+  const unreviewed = new Set<string>();
   const byCategory = createEmptyCategoryCounts();
   for (let i = 0; i < resolvedFindings.length; i++) {
     const f = resolvedFindings[i]!;
@@ -158,6 +150,7 @@ export function runPipelineWithProgress(
       bucket.kept++;
     } else if (f.severity === 'suggest') {
       bucket.suggested++;
+      unreviewed.add(toSafeSnippet(f.matchValue));
     } else {
       bucket.kept++;
     }
@@ -180,6 +173,7 @@ export function runPipelineWithProgress(
       keptCount++;
     } else {
       unresolvedCount++;
+      unreviewed.add(recheckFindings[i]!.snippet);
     }
   }
 
@@ -199,6 +193,7 @@ export function runPipelineWithProgress(
     totalRepeatedLinesCollapsed,
     totalJsonTypeChanges,
     unresolvedCount,
+    unreviewedValues: unreviewed.size,
     keptCount,
     totalFindings: resolvedFindings.length,
     inputBytes,

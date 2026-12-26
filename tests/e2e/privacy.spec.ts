@@ -39,12 +39,12 @@ test.describe('Input Kit privacy and security guarantees', () => {
     await expect(page.getByTestId('copy-output')).toBeEnabled({ timeout: 10000 });
 
     await page.getByTestId('summary-btn').click();
-    const ordRow = page.getByTestId('review-panel').locator('.fpop-finding-row').filter({
-      hasText: 'ORD-8841',
+    const custRow = page.getByTestId('review-panel').locator('.fpop-finding-row').filter({
+      hasText: 'CUST-8841',
     });
-    await ordRow.getByTestId('decision-keep').click();
+    await custRow.getByTestId('decision-keep').click();
     await expect(page.getByTestId('copy-output')).toBeEnabled({ timeout: 10000 });
-    await ordRow.getByTestId('decision-mask').click();
+    await custRow.getByTestId('decision-mask').click();
     await expect(page.getByTestId('copy-output')).toBeEnabled({ timeout: 10000 });
 
     await page.getByTestId('toggle-collapse-repeats').check();
@@ -87,6 +87,33 @@ test.describe('Input Kit privacy and security guarantees', () => {
       expect(request.postData()).toBeNull();
       expect(JSON.stringify(await request.allHeaders())).not.toContain('private-');
     }
+  });
+
+  test('downloads the model once, and a small paste works offline, also after Clear', async ({ page, context }) => {
+    const scripts: string[] = [];
+    context.on('request', (request) => {
+      if (request.url().endsWith('.js')) scripts.push(new URL(request.url()).pathname);
+    });
+    await page.goto('/');
+    await expect(page.getByTestId('try-example')).toBeVisible();
+    await expect.poll(() => scripts.filter((path) => path.includes('processor.worker-')).length).toBe(1);
+    await page.getByTestId('input-editor').fill('email=first@example.com');
+    await expect(page.getByTestId('output-preview')).toContainText('EMAIL_1');
+    await context.setOffline(true);
+    await page.getByTestId('more-options-btn').click();
+    await page.getByTestId('menu-clear').click();
+    await page.getByTestId('input-editor').fill('email=second@example.com');
+    await expect(page.getByTestId('output-preview')).toContainText('EMAIL_1');
+    expect(scripts.filter((path) => path.includes('pipeline-'))).toEqual([]);
+    expect(scripts.filter((path) => path.includes('processor.worker-'))).toHaveLength(1);
+  });
+
+  test('still masks when the worker script cannot load', async ({ page }) => {
+    await page.route(/processor\.worker-/, (route) => route.abort());
+    await page.goto('/');
+    await page.getByTestId('input-editor').fill('email=maya@example.com');
+    await expect(page.getByTestId('output-preview')).toContainText('EMAIL_1');
+    await expect(page.getByTestId('output-preview')).not.toContainText('maya');
   });
 
   test('no secrets stored in localStorage, sessionStorage, cookies, or URL', async ({ page }) => {

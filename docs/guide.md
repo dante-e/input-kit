@@ -15,7 +15,7 @@ Input Kit prepares logs, JSON responses, and code for an AI assistant. All proce
 5. Select text in the Input pane and click **Mask** to mask every occurrence of that text.
 6. Toggle cleanup options as needed (**Repeats**, **ANSI**, **Compact**, or **Filters**).
 7. When you have two or more inputs, select **MD** (Markdown) or **TXT** (Plain text).
-8. Click **Copy output** to copy the complete output text. If suggested values are still visible, the button shows how many, for example **Copy · 4 unreviewed**. It still copies in one click. Mask or keep a value to remove it from the count.
+8. Click **Copy output** to copy the complete output text. If suggested values are still visible, the button shows how many, for example **Copy · 4 unreviewed**. It still copies in one click. A repeated value counts once. Mask or keep a value to remove it from the count.
 
 ## Masking rules
 
@@ -23,20 +23,21 @@ Input Kit uses local rules and a small model. Both run in your browser. They che
 
 - **Rules** find values with a clear shape or field name, such as `DB_PASSWORD=`.
 - **The model** looks at everything the rules did not match, such as an unfamiliar customer ID or a person's name. It makes mistakes. When it masks a harmless value, click the label to show the value again.
-- Input Kit masks first and does not ask, because you can [restore a reply](#restore-a-reply). It asks only when a mask is likely to be wrong.
+- Input Kit masks first and does not ask, because you can [restore a reply](#restore-a-reply). It asks when a mask is likely to be wrong, or when the model is unsure.
+- When you mask a suggested value, Input Kit masks every copy of it, including copies that the model did not notice.
 - In code and Markdown, the model only suggests values. It often mistakes ordinary names there, and a mask could break the code.
 - Both read logs without their ANSI color codes, so a color in the middle of a line does not hide a value.
 - To turn off the model, add `?ml=0` to the address.
 
 | Default action | Examples |
 |---|---|
-| Mask automatically | Authorization headers, credentials, passwords in URLs and commands, private key blocks, API keys, email addresses, card numbers, Social Security numbers, labeled Social Insurance numbers, certificate serial numbers, MAC addresses, sensitive JSON and XML fields (such as `password` and `access_token`), IPv4 and IPv6 addresses, user directories, hostnames, phone numbers, structured identifiers (such as `ORD-8841`), values that the model finds |
-| Suggest for review | Copies of a short or common password (such as `admin`), values that the model finds in code or Markdown |
-| Keep | Timestamps, HTTP status codes, addresses of this machine (such as `127.0.0.1`), quantities, prices, error codes, line numbers, version numbers |
+| Mask automatically | Authorization headers, credentials, passwords in URLs and commands, private key blocks, API keys, email addresses, card numbers, Social Security numbers, labeled Social Insurance numbers, certificate serial numbers, MAC addresses, sensitive JSON and XML fields (such as `password` and `access_token`), IPv4 and IPv6 addresses, user directories, hostnames, phone numbers, structured identifiers (such as `CUST-8841`), values that the model finds |
+| Suggest for review | Copies of a short or common password (such as `admin`), values that the model finds in code or Markdown, values that the model is unsure about |
+| Keep | Order IDs and cart IDs, timestamps, HTTP status codes, addresses of this machine (such as `127.0.0.1`), quantities, prices, error codes, line numbers, version numbers |
 
 ### Labels and custom rules
 
-- Each masked value gets one label (for example, `EMAIL_1` or `ORDER_1`).
+- Each masked value gets one label (for example, `EMAIL_1` or `CUSTOMER_1`).
 - The same value gets the same label across all inputs and headings.
 - Assigned labels stay linked to their values until you click **Clear** or close the tab.
 - Reordering or editing inputs does not change existing labels.
@@ -50,7 +51,7 @@ Input Kit uses local rules and a small model. Both run in your browser. They che
 
 ## Restore a reply
 
-The reply from your AI assistant contains labels such as `ORDER_1`. Input Kit can change them back to your values.
+The reply from your AI assistant contains labels such as `CUSTOMER_1`. Input Kit can change them back to your values.
 
 1. Copy the output and send it to the assistant.
 2. Copy the reply.
@@ -58,7 +59,7 @@ The reply from your AI assistant contains labels such as `ORDER_1`. Input Kit ca
 4. Click **Copy** to copy the reply with your values.
 
 - After you copy an output, Input Kit treats pasted text that contains its labels as a reply. If the text is a new input, click **Add as input**.
-- Labels must match exactly. `ORDER_10` and `order_1` are not `ORDER_1`.
+- Labels must match exactly. `CUSTOMER_10` and `customer_1` are not `CUSTOMER_1`.
 - A label keeps its value after you rename it or remove its input. If you give two values the same label, Input Kit does not restore that label.
 - The values stay in the memory of this tab. After you click **Clear**, reload the page, or close the tab, Input Kit cannot restore them.
 - The restored text contains your real values. Do not send it back to the assistant.

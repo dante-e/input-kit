@@ -23,6 +23,9 @@ const PREFIXED_ID_RE =
 const UUID_RE =
   /(?<![A-Za-z0-9-])[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}(?![A-Za-z0-9-])/g;
 
+/** The `traceparent` header of the W3C trace standard: version, trace, parent and flags */
+const TRACE_PARENT_RE = /(?<![A-Za-z0-9-])[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}(?![A-Za-z0-9-])/g;
+
 function countDigits(s: string): number {
   let count = 0;
   for (let i = 0; i < s.length; i++) {
@@ -183,6 +186,22 @@ export function scanIdentifiers(text: string, out: TextSpanMatch[]): void {
       matchValue: value,
       lookupKey: normalizeLookupKey('identifier', value),
       labelPrefix: 'UUID',
+      userDefined: false,
+    });
+  }
+
+  TRACE_PARENT_RE.lastIndex = 0;
+  while ((m = TRACE_PARENT_RE.exec(text)) !== null) {
+    const value = m[0];
+    out.push({
+      start: m.index,
+      end: m.index + value.length,
+      category: 'identifier',
+      severity: 'suggest',
+      reason: 'Trace identifier detected',
+      matchValue: value,
+      lookupKey: normalizeLookupKey('identifier', value),
+      labelPrefix: 'TRACE',
       userDefined: false,
     });
   }

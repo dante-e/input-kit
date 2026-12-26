@@ -1,7 +1,7 @@
 // npm run ml:eval -- [file.txt ...] [--synthetic] [--stress] [--details] [--candidates] [--json]
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { ML_THRESHOLD, predictHybrid } from '../src/core/detection/ml/index.ts';
+import { mlCutoffs, predictHybrid } from '../src/core/detection/ml/index.ts';
 import { baselineSaysSensitive } from './baseline.ts';
 import { syntheticCorpus } from './generate.ts';
 import { evaluatePipeline } from './pipeline-eval.ts';
@@ -13,8 +13,14 @@ const { values, positionals } = parseArgs({
   options: {
     details: { type: 'boolean' }, candidates: { type: 'boolean' },
     synthetic: { type: 'boolean' }, stress: { type: 'boolean' }, json: { type: 'boolean' },
+    /** Allows the locked test. Use it once, in step 6 of ml/PLAN.md. */
+    final: { type: 'boolean' },
   },
 });
+
+if (!values.final && positionals.some((name) => name.includes('locked-test'))) {
+  throw new Error('locked-test.txt is only for the final choice in ml/PLAN.md. Add --final to score it.');
+}
 
 const reports: object[] = [];
 
@@ -23,14 +29,14 @@ function report(name: string, snippets: Snippet[]) {
   const { details, ...result } = evaluatePipeline(snippets);
   const candidates = values.candidates ? evaluateCandidates(snippets) : undefined;
   if (values.json) {
-    reports.push({ name, threshold: ML_THRESHOLD, ...result, candidates, details: values.details ? details : undefined });
+    reports.push({ name, threshold: mlCutoffs.hide, ...result, candidates, details: values.details ? details : undefined });
     return;
   }
   const controls = result.snippets - result.positives;
   console.log(`\n${name} — ${result.snippets} snippets, ${result.marked} marked occurrences`);
   for (const mode of ['rules', 'model'] as const) {
     const r = result[mode];
-    const label = mode === 'rules' ? 'Rules only' : `Rules + ML @ ${ML_THRESHOLD}`;
+    const label = mode === 'rules' ? 'Rules only' : `Rules + ML @ ${mlCutoffs.hide}`;
     console.log(
       `  ${label.padEnd(18)} ${r.masked}/${result.marked} fully masked, ${r.partial} partial, ${r.review} review only, ${r.missed} missed` +
       `  |  ${r.complete}/${result.positives} positive snippets fully masked` +
@@ -62,7 +68,7 @@ function report(name: string, snippets: Snippet[]) {
 
 /** Candidate overlaps are useful for comparing thresholds, but a hit can still leave text visible. */
 function evaluateCandidates(input: Snippet[]) {
-  const snippets = input.map(labelSnippet);
+  const snippets = input.map((s) => labelSnippet(s));
   const missed = snippets.reduce((n, s) => n + s.missed.length, 0);
   const lines = snippets.reduce((n, s) => n + s.lines, 0);
   const reachable = snippets.reduce((n, s) => n + new Set(s.candidates.map((c) => c.hit).filter((h) => h >= 0)).size, 0);
@@ -70,7 +76,7 @@ function evaluateCandidates(input: Snippet[]) {
   const rows = snippets.map((s) => s.candidates.map(({ candidate, hit }) => ({
     hit, value: candidate.value, heuristic: baselineSaysSensitive(candidate), score: predictHybrid(candidate),
   })));
-  const comparisons = [null, 0.3, ML_THRESHOLD, 0.5, 0.7].map((threshold) => {
+  const comparisons = [null, 0.3, mlCutoffs.hide, 0.5, 0.7].map((threshold) => {
     let hits = 0, correct = 0, falseAlarms = 0, unmarked = 0;
     const distinct: Array<{ value: string; caught: boolean }> = [];
     for (const [i, snippet] of snippets.entries()) {
