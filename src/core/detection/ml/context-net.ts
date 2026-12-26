@@ -188,6 +188,7 @@ const H_L21 = fnvPrefix('L21:', 101);
 const H_L3 = fnvPrefix('L3:', 101);
 const H_LD = fnvPrefix('LD:', 101);
 const H_LC = fnvPrefix('LC:', 101);
+const H_LB = fnvPrefix('LB:', 101);
 
 const H_V = fnvPrefix('V:', 202);
 const H_VS = fnvPrefix('VS:', 202);
@@ -200,6 +201,7 @@ const H_R2 = fnvPrefix('R2:', 303);
 const H_R12 = fnvPrefix('R12:', 303);
 const H_RD = fnvPrefix('RD:', 303);
 const H_RC = fnvPrefix('RC:', 303);
+const H_RB = fnvPrefix('RB:', 303);
 
 // Reusable scratch buffers (single-threaded JS).
 const bBuf = new Int32Array(128);
@@ -304,6 +306,10 @@ function poolBuckets(E: Float32Array, embDim: number, count: number, destOffset:
   }
 }
 
+/** Words farther away count without their position. Keep in step with train.py. */
+const FAR_LEFT_WORDS = 5;
+const FAR_RIGHT_WORDS = 3;
+
 function hashLeftSlice(lText: string, lStart: number, lEnd: number, mask: number): number {
   let n = 0;
   let w1s = -1, w1e = -1, w2s = -1, w2e = -1, w3s = -1, w3e = -1;
@@ -349,6 +355,13 @@ function hashLeftSlice(lText: string, lStart: number, lEnd: number, mask: number
   }
   if (w3s >= 0) {
     bBuf[n++] = fnvSliceLower(H_L3, lText, w3s, w3e) & mask;
+  }
+  for (let k = 0; k < FAR_LEFT_WORDS && pos >= lStart; k++) {
+    while (pos >= lStart && !isContextWordChar(lText.charCodeAt(pos))) pos--;
+    if (pos < lStart) break;
+    const we = pos + 1;
+    while (pos >= lStart && isContextWordChar(lText.charCodeAt(pos))) pos--;
+    bBuf[n++] = fnvSliceLower(H_LB, lText, pos + 1, we) & mask;
   }
 
   let dStart = lEnd;
@@ -451,6 +464,13 @@ function hashRightSlice(rText: string, rStart: number, rEnd: number, mask: numbe
     h = fnvStep(h, 95);
     h = fnvSliceLower(h, rText, r2s, r2e);
     bBuf[n++] = h & mask;
+  }
+  for (let k = 0; k < FAR_RIGHT_WORDS && pos < rEnd; k++) {
+    while (pos < rEnd && !isContextWordChar(rText.charCodeAt(pos))) pos++;
+    if (pos >= rEnd) break;
+    const ws = pos;
+    while (pos < rEnd && isContextWordChar(rText.charCodeAt(pos))) pos++;
+    bBuf[n++] = fnvSliceLower(H_RB, rText, ws, pos) & mask;
   }
 
   let dEnd = rStart;

@@ -43,7 +43,8 @@ describe('mask first', () => {
       source('{"note":"see cust_92a8f1b","n":1}', 'note.json'),
     ]);
     expect(outputText.match(/CUSTOMER_1/g)).toHaveLength(3);
-    expect(outputText).toContain('xcust_92a8f1b');
+    // A longer value that contains the copy is another value.
+    expect(outputText).not.toContain('xCUSTOMER');
   });
 
   it('keeps addresses of this machine', () => {

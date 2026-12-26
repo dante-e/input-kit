@@ -2,7 +2,7 @@
 // Each idea is a list of settings. The current settings always run too. Nothing in the project changes.
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -81,6 +81,7 @@ try {
     for (const path of ['src', 'tests/fixtures', 'tests/unit', 'vitest.config.ts', 'package.json', 'tsconfig.json']) cpSync(join(root, path), join(dir, path), { recursive: true });
     for (const file of readdirSync(join(root, 'ml'))) if (/\.(ts|py)$/.test(file)) cpSync(join(root, 'ml', file), join(dir, 'ml', file));
     for (const path of ['ml/data']) cpSync(join(root, path), join(dir, path), { recursive: true });
+    mkdirSync(join(dir, 'ml/viz'));
     symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'), 'junction');
     return dir;
   };
@@ -102,21 +103,24 @@ try {
     join(cache, `${createHash('sha256').update(JSON.stringify([version, Object.entries(settings(idea)).sort(), seeds])).digest('hex').slice(0, 20)}.json`);
 
   // One process per idea reads the data once and trains a network for each seed.
+  const copies = ideas.map((idea, i) => existsSync(cachePath(idea)) ? '' : makeCopy(`${i}-0`));
   const trained = await inBatches(ideas.map((idea, i) => async () => {
-    if (existsSync(cachePath(idea))) return null;
-    const dir = makeCopy(`${i}-0`);
+    const dir = copies[i]!;
+    if (!dir) return null;
     const weights = join(dir, 'src/core/detection/ml/nn-weights.ts');
-    const before = readFileSync(weights, 'utf8');
+    const before = statSync(weights).mtimeMs;
     await command(dir, settings(idea), process.execPath, ['--import', 'tsx', 'ml/export.ts']);
     await command(dir, { ...settings(idea), QUICK: '1', SEEDS: seeds.join() }, 'uv', ['run', 'ml/train.py']);
-    if (readFileSync(weights, 'utf8') === before) throw new Error('Training did not change the weights');
+    if (statSync(weights).mtimeMs === before) throw new Error('Training did not write the weights');
     return dir;
   }));
 
   const jobs = ideas.flatMap((idea, i) => seeds.map((seed, j) => async (): Promise<Result> => {
     const first = trained[i];
     if (!first) return JSON.parse(readFileSync(cachePath(idea), 'utf8'))[j];
-    const dir = j === 0 ? first : makeCopy(`${i}-${seed}`);
+    const dir = j === 0 ? first : join(work, `${i}-${seed}`);
+    // From the first copy, not from the project, so that edits during a run change nothing
+    if (j > 0) cpSync(first, dir, { recursive: true, verbatimSymlinks: true, filter: (path) => !path.startsWith(join(first, 'ml/out')) });
     if (j > 0) {
       const made = join(first, `ml/out/seed-${seed}`);
       cpSync(join(first, 'src/core/detection/ml/weights.ts'), join(dir, 'src/core/detection/ml/weights.ts'));

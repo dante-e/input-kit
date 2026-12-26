@@ -22,9 +22,9 @@ import { MODEL } from './weights.ts';
 /** Operating thresholds for the two-stage ContextNet + GBDT hybrid ensemble. */
 export const mlCutoffs = {
   /** Mask a value with this score or more. */
-  hide: 0.4,
+  hide: 0.5,
   /** Between this score and `hide`, flag as `needsReview`: visible until the user clicks. */
-  suggest: 0.16,
+  suggest: 0.04,
 };
 export const ML_REASON = 'Looks sensitive (experimental model)';
 
@@ -148,15 +148,15 @@ export function scanMlCandidates(
         /^name$/i.test(region.leaf.keyName ?? '') &&
         (keyFlags & (KEY_NAME | KEY_OBJECT_PARENT)) === 0;
 
+      // The name of a thing, such as `{"brand":{"name":"Linen Studio"}}`
+      const isObjectName = region.leaf !== undefined && /^name$/i.test(region.leaf.keyName ?? '') && (keyFlags & (KEY_NAME | KEY_OBJECT_PARENT)) === KEY_OBJECT_PARENT;
+
       let needsReview = false;
       if (prob < mlCutoffs.hide) {
         if (prob < mlCutoffs.suggest || !(isUnknownNameParent || canSuggest(region.sourceId))) return;
         needsReview = true;
-      } else if (isUnknownNameParent || (/^\d+$/.test(value) && /^id$/i.test(region.leaf?.keyName ?? key))) {
+      } else if (isUnknownNameParent || isObjectName || (/^\d+$/.test(value) && /^id$/i.test(region.leaf?.keyName ?? key))) {
         // A number under a bare `id` is often an order number, and those must stay readable.
-        needsReview = true;
-      } else if (prob < 0.55 && Math.abs(sigmoid(nnLogit) - sigmoid(gbdtLogit)) > 0.65) {
-        // Strong expert disagreement near the decision boundary -> ask for review instead of silently masking.
         needsReview = true;
       }
 

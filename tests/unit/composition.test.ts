@@ -191,6 +191,11 @@ describe('accounts in quotes, SAP files and postal codes', () => {
   it('hides the user in a login message, and keeps ordinary words', () => {
     expect(mask('pam_unix(passwd:chauthtok): password changed for jdoe')).toBe('pam_unix(passwd:chauthtok): password changed for USER_1');
     expect(mask('password changed for security reasons')).toBe('password changed for security reasons');
+    expect(mask('1470.95 [0 127.0.0.1:3940] "auth" "worker7" "tide-Walnut-88"')).toBe('1470.95 [0 127.0.0.1:3940] "auth" "USER_1" "PASSWORD_1"');
+    expect(mask('1470.95 [0 127.0.0.1:3940] "get" "auth" "enabled"')).toBe('1470.95 [0 127.0.0.1:3940] "get" "auth" "enabled"');
+    expect(mask('kubectl create secret generic db --from-literal=user=svc_reports')).toBe('kubectl create secret generic db --from-literal=user=USER_1');
+    expect(mask('GET /en/register?firstName=Imogen&last_name=Thackeray&page=2')).toBe('GET /en/register?firstName=NAME_1&last_name=NAME_2&page=2');
+    expect(mask('GET /en/users?sort=lastName&lastName=asc')).toBe('GET /en/users?sort=lastName&lastName=asc');
     const trace = 'traceparent=00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01';
     expect(mask(trace)).toBe('traceparent=TRACE_1');
   });
