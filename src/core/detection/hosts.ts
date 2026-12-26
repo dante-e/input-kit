@@ -17,6 +17,7 @@ const SERVER_WORDS = new Set(
   us eu ap ca sa af me east west north south central az`.split(/\s+/),
 );
 const DEVICE_RE = /^(?:laptop|desktop|macbook|mbp|mba|imac|iphone|ipad|android|pixel|galaxy|thinkpad|surface|notebook|workstation|pc|phone|tablet|chromebook)$/i;
+const DEVICE_WORD_RE = new RegExp(DEVICE_RE.source.slice(1, -1), 'i');
 /** Words of a device name that do not name anyone */
 const DEVICE_DETAIL_RE = /^(?:pro|air|max|mini|plus|ultra|local|lan|home|office|corp|win\d*|mac|the|of|new|old|spare|loaner|guest|shared|lobby|kiosk|reception|s|[a-z]?\d+[a-z]?)$/i;
 
@@ -40,6 +41,7 @@ const HOST_FIELD_BEFORE_RE = /(?:\b(?:host|hostname|host_name|device|device_name
 
 /** Devices named after their user: `laptop-ppatel-09.local`, `hostname=Priyas-MacBook-Pro` */
 export function scanDeviceNames(text: string, out: TextSpanMatch[]): void {
+  if (!DEVICE_WORD_RE.test(text)) return;
   for (const m of text.matchAll(DEVICE_NAME_RE)) {
     const value = m[0];
     const before = text.slice(Math.max(0, m.index - 64), m.index);
