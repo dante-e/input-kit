@@ -61,6 +61,9 @@ export interface ContextNetModel {
   blendBias: number;
 }
 
+/** Room in the shared buffers for the widest layer. */
+const MAX_LAYER = 256;
+
 function decodeBase64(b64: string): Uint8Array {
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
@@ -78,6 +81,7 @@ export function unpackContextNet(packed: PackedContextNetData): ContextNetModel 
     nnLogitWeight = 0, gbdtLogitWeight = 0, blendBias = 0,
     data,
   } = packed;
+  if (Math.max(3 * embDim + fDim, h1, h2) > MAX_LAYER) throw new Error('The model is too wide for its buffers');
   const inDim = 3 * embDim + fDim;
   const raw = decodeBase64(data);
   const i8 = new Int8Array(raw.buffer, raw.byteOffset, raw.byteLength);
@@ -201,9 +205,9 @@ const H_RC = fnvPrefix('RC:', 303);
 const bBuf = new Int32Array(128);
 const shapeBuf = new Uint16Array(32);
 const padBuf = new Uint16Array(26);
-const xBuf = new Float32Array(128);
-const h1Buf = new Float32Array(64);
-const h2Buf = new Float32Array(64);
+const xBuf = new Float32Array(MAX_LAYER);
+const h1Buf = new Float32Array(MAX_LAYER);
+const h2Buf = new Float32Array(MAX_LAYER);
 
 /**
  * Stage 1: ultra-fast linear context gate directly on text slice indices (zero string allocations).

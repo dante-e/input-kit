@@ -89,8 +89,11 @@ export function findingSpan(content: string, finding: RawFinding): Span {
   });
 }
 
-/** Training labels are token overlaps. Use the pipeline evaluator for whole-value masking. */
-export function labelSnippet(snippet: Snippet): LabeledSnippet {
+/**
+ * Training labels are token overlaps. Use the pipeline evaluator for whole-value masking.
+ * With `includeCovered`, values that a rule already finds are kept as examples too.
+ */
+export function labelSnippet(snippet: Snippet, includeCovered = false): LabeledSnippet {
   const { source, spans, optional } = readAnnotations(snippet);
   const { content, name } = source;
   const plain = source.jsonValid ? null : stripAnsiForScan(content);
@@ -100,12 +103,13 @@ export function labelSnippet(snippet: Snippet): LabeledSnippet {
   const covered = findings.filter((f) => f.target === 'content').map((f) => original(findingSpan(content, f)));
   const missed = spans.filter((s) => !covered.some((f) => overlaps(s, f)));
 
-  const candidates = extractCandidates(regions, findings)
+  const wanted = includeCovered ? spans : missed;
+  const candidates = extractCandidates(regions, includeCovered ? [] : findings)
     .filter((c) => c.region.target === 'content')
     .flatMap((candidate) => {
       const { leaf } = candidate.region;
       const at = leaf ? jsonSpan(content, leaf, candidate) : original(candidate);
-      const hit = missed.findIndex((s) => overlaps(s, at));
+      const hit = wanted.findIndex((s) => overlaps(s, at));
       // A judgment call teaches nothing either way.
       return hit < 0 && optional.some((s) => overlaps(s, at)) ? [] : [{ candidate, hit }];
     });

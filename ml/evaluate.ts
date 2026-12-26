@@ -62,7 +62,7 @@ function report(name: string, snippets: Snippet[]) {
 
 /** Candidate overlaps are useful for comparing thresholds, but a hit can still leave text visible. */
 function evaluateCandidates(input: Snippet[]) {
-  const snippets = input.map(labelSnippet);
+  const snippets = input.map((s) => labelSnippet(s));
   const missed = snippets.reduce((n, s) => n + s.missed.length, 0);
   const lines = snippets.reduce((n, s) => n + s.lines, 0);
   const reachable = snippets.reduce((n, s) => n + new Set(s.candidates.map((c) => c.hit).filter((h) => h >= 0)).size, 0);

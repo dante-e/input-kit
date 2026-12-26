@@ -36,6 +36,8 @@ PARITY = HERE.parent / "tests/fixtures/ml-parity.json"
 NUM_BUCKETS = int(os.environ.get("BUCKETS", 8192))
 BUCKET_MASK = NUM_BUCKETS - 1
 EMB_DIM = int(os.environ.get("EMB", 8))
+# Changes only the final network, to measure how much results vary by luck
+SEED = int(os.environ.get("SEED", 0))
 H1 = int(os.environ.get("H1", 48))
 H2 = int(os.environ.get("H2", 24))
 
@@ -671,206 +673,216 @@ f_mean = F_tr.mean(axis=0).astype(np.float32)
 f_std = np.where(F_tr.std(axis=0) > 1e-6, F_tr.std(axis=0), 1.0).astype(np.float32)
 Fn_all = (F_all - f_mean) / f_std
 
-# ==============================================================================
-# Step 1: Offline High-Capacity Teacher Ensemble (Source-Grouped 4-Fold OOF)
-#   Teachers: Wide ContextNet (16384x16, 64->32->1) + 2^18 Hashed LR + Deep HistGB
-# ==============================================================================
-X_teacher_all = build_teacher_sparse(L_raw, V_raw, R_raw, Fn_all)
+# QUICK=1 skips the teachers and trains on the plain labels. It is for comparing ideas, not for release.
+QUICK = os.environ.get("QUICK") == "1"
+if QUICK:
+    has_real = False
+    K_FOLDS = N_XFER = 0
+    p_teacher_oof = Y_all.astype(np.float64)
+    F_xf = Fn_xf = np.zeros((0, num_features), dtype=np.float32)
+    q_xf = np.zeros(0, dtype=np.float32)
+    L_xf = V_xf = R_xf = []
+else:
+    # ==============================================================================
+    # Step 1: Offline High-Capacity Teacher Ensemble (Source-Grouped 4-Fold OOF)
+    #   Teachers: Wide ContextNet (16384x16, 64->32->1) + 2^18 Hashed LR + Deep HistGB
+    # ==============================================================================
+    X_teacher_all = build_teacher_sparse(L_raw, V_raw, R_raw, Fn_all)
 
-K_FOLDS = 4
-fold_id = np.full(len(rows), -1, dtype=np.int32)
-real_sources = sorted(set(SRC_all[is_real]))
-src_to_fold = {src: i % K_FOLDS for i, src in enumerate(real_sources)}
-for idx in tr_idxs:
-    if is_real[idx]:
-        fold_id[idx] = src_to_fold[SRC_all[idx]]
-    else:
-        fold_id[idx] = int(S_all[idx]) % K_FOLDS
+    K_FOLDS = 4
+    fold_id = np.full(len(rows), -1, dtype=np.int32)
+    real_sources = sorted(set(SRC_all[is_real]))
+    src_to_fold = {src: i % K_FOLDS for i, src in enumerate(real_sources)}
+    for idx in tr_idxs:
+        if is_real[idx]:
+            fold_id[idx] = src_to_fold[SRC_all[idx]]
+        else:
+            fold_id[idx] = int(S_all[idx]) % K_FOLDS
 
-z_lr_oof = np.zeros(len(rows), dtype=np.float64)
-z_hgb_oof = np.zeros(len(rows), dtype=np.float64)
-z_wide_oof = np.zeros(len(rows), dtype=np.float64)
+    z_lr_oof = np.zeros(len(rows), dtype=np.float64)
+    z_hgb_oof = np.zeros(len(rows), dtype=np.float64)
+    z_wide_oof = np.zeros(len(rows), dtype=np.float64)
 
-HGB_TEACHER_KW = dict(
-    max_iter=180,
-    max_leaf_nodes=23,
-    learning_rate=0.07,
-    l2_regularization=4.0,
-    min_samples_leaf=25,
-    early_stopping=False,
-)
-
-for k in range(K_FOLDS):
-    f_tr = tr_idxs[fold_id[tr_idxs] != k]
-    f_va = tr_idxs[fold_id[tr_idxs] == k]
-
-    t_lr = LogisticRegression(C=0.4, solver="liblinear", max_iter=300, random_state=k)
-    t_lr.fit(X_teacher_all[f_tr], Y_all[f_tr].astype(int), sample_weight=W_all[f_tr])
-    z_lr_oof[f_va] = t_lr.decision_function(X_teacher_all[f_va])
-
-    t_hgb = HistGradientBoostingClassifier(**HGB_TEACHER_KW, random_state=k)
-    t_hgb.fit(F_all[f_tr], Y_all[f_tr].astype(int), sample_weight=W_all[f_tr])
-    z_hgb_oof[f_va] = logit(t_hgb.predict_proba(F_all[f_va])[:, 1])
-
-    p_wide = train_context_net(
-        [L_wide[i] for i in f_tr],
-        [V_wide[i] for i in f_tr],
-        [R_wide[i] for i in f_tr],
-        Fn_all[f_tr],
-        Y_all[f_tr],
-        W_all[f_tr],
-        n_buckets=WIDE_BUCKETS,
-        emb_dim=WIDE_EMB,
-        h1=WIDE_H1,
-        h2=WIDE_H2,
-        seed=100 + k,
-        epochs=9,
-        base_lr=5e-3,
-        wd=2e-3,
-        dropout=0.25,
-        emb_drop=0.15,
-    )
-    z_wide_oof[f_va] = eval_context_net_fp(p_wide, L_wide, V_wide, R_wide, Fn_all, f_va, WIDE_BUCKETS)
-
-real_tr_idxs = tr_idxs[is_real[tr_idxs]]
-has_real = len(real_tr_idxs) > 0
-cal_idxs = real_tr_idxs if len(real_tr_idxs) >= 200 else tr_idxs
-teacher_stacker = LogisticRegression(C=5.0, max_iter=300, random_state=0)
-teacher_stacker.fit(
-    np.column_stack([z_lr_oof[cal_idxs], z_hgb_oof[cal_idxs], z_wide_oof[cal_idxs]]),
-    Y_all[cal_idxs].astype(int),
-)
-z_teacher_oof = teacher_stacker.decision_function(np.column_stack([z_lr_oof, z_hgb_oof, z_wide_oof]))
-p_teacher_oof = sigmoid(z_teacher_oof)
-
-if has_real:
-    y_r = Y_all[real_tr_idxs]
-    print(
-        f"Source-grouped OOF Teacher (real, n={len(real_tr_idxs)}): "
-        f"LR={average_precision_score(y_r, sigmoid(z_lr_oof[real_tr_idxs])):.3f}, "
-        f"HGB={average_precision_score(y_r, sigmoid(z_hgb_oof[real_tr_idxs])):.3f}, "
-        f"WideNN={average_precision_score(y_r, sigmoid(z_wide_oof[real_tr_idxs])):.3f}, "
-        f"Stack={average_precision_score(y_r, p_teacher_oof[real_tr_idxs]):.3f}, "
-        f"R@90P={recall_at_precision(y_r, p_teacher_oof[real_tr_idxs]):.2%}, "
-        f"LogLoss={log_loss(y_r, np.clip(p_teacher_oof[real_tr_idxs], 1e-6, 1 - 1e-6)):.3f}"
+    HGB_TEACHER_KW = dict(
+        max_iter=180,
+        max_leaf_nodes=23,
+        learning_rate=0.07,
+        l2_regularization=4.0,
+        min_samples_leaf=25,
+        early_stopping=False,
     )
 
-# Fit full-data teachers to label FAST-DAD transfer rows
-full_t_lr = LogisticRegression(C=0.4, solver="liblinear", max_iter=300, random_state=0)
-full_t_lr.fit(X_teacher_all[tr_idxs], Y_tr.astype(int), sample_weight=W_tr)
-full_t_hgb = HistGradientBoostingClassifier(**HGB_TEACHER_KW, random_state=0)
-full_t_hgb.fit(F_tr, Y_tr.astype(int), sample_weight=W_tr)
-full_t_wide_a = train_context_net(
-    [L_wide[i] for i in tr_idxs], [V_wide[i] for i in tr_idxs], [R_wide[i] for i in tr_idxs],
-    Fn_all[tr_idxs], Y_tr, W_tr,
-    n_buckets=WIDE_BUCKETS, emb_dim=WIDE_EMB, h1=WIDE_H1, h2=WIDE_H2,
-    seed=201, epochs=10, base_lr=5e-3, wd=2e-3, dropout=0.25, emb_drop=0.15,
-)
-full_t_wide_b = train_context_net(
-    [L_wide[i] for i in tr_idxs], [V_wide[i] for i in tr_idxs], [R_wide[i] for i in tr_idxs],
-    Fn_all[tr_idxs], Y_tr, W_tr,
-    n_buckets=WIDE_BUCKETS, emb_dim=WIDE_EMB, h1=WIDE_H1, h2=WIDE_H2,
-    seed=202, epochs=10, base_lr=5e-3, wd=2e-3, dropout=0.25, emb_drop=0.15,
-)
+    for k in range(K_FOLDS):
+        f_tr = tr_idxs[fold_id[tr_idxs] != k]
+        f_va = tr_idxs[fold_id[tr_idxs] == k]
 
-# ==============================================================================
-# Step 2: FAST-DAD Context-Value Transfer Augmentation (~30,000 soft-labeled rows)
-# ==============================================================================
-rng_xfer = np.random.default_rng(7)
-N_XFER = 30000
-non_real_tr = tr_idxs[~is_real[tr_idxs]]
+        t_lr = LogisticRegression(C=0.4, solver="liblinear", max_iter=300, random_state=k)
+        t_lr.fit(X_teacher_all[f_tr], Y_all[f_tr].astype(int), sample_weight=W_all[f_tr])
+        z_lr_oof[f_va] = t_lr.decision_function(X_teacher_all[f_va])
 
-def sample_donors(n):
-    if not has_real:
-        return rng_xfer.choice(non_real_tr, size=n, replace=True)
-    n_r = n // 2
-    n_s = n - n_r
-    out = np.concatenate([
-        rng_xfer.choice(real_tr_idxs, size=n_r, replace=True),
-        rng_xfer.choice(non_real_tr, size=n_s, replace=True),
-    ])
-    rng_xfer.shuffle(out)
-    return out
+        t_hgb = HistGradientBoostingClassifier(**HGB_TEACHER_KW, random_state=k)
+        t_hgb.fit(F_all[f_tr], Y_all[f_tr].astype(int), sample_weight=W_all[f_tr])
+        z_hgb_oof[f_va] = logit(t_hgb.predict_proba(F_all[f_va])[:, 1])
 
-ctx_donors = sample_donors(N_XFER)
-val_donors = sample_donors(N_XFER)
+        p_wide = train_context_net(
+            [L_wide[i] for i in f_tr],
+            [V_wide[i] for i in f_tr],
+            [R_wide[i] for i in f_tr],
+            Fn_all[f_tr],
+            Y_all[f_tr],
+            W_all[f_tr],
+            n_buckets=WIDE_BUCKETS,
+            emb_dim=WIDE_EMB,
+            h1=WIDE_H1,
+            h2=WIDE_H2,
+            seed=100 + k,
+            epochs=9,
+            base_lr=5e-3,
+            wd=2e-3,
+            dropout=0.25,
+            emb_drop=0.15,
+        )
+        z_wide_oof[f_va] = eval_context_net_fp(p_wide, L_wide, V_wide, R_wide, Fn_all, f_va, WIDE_BUCKETS)
 
-L_xf_raw = [L_raw[i] for i in ctx_donors]
-R_xf_raw = [R_raw[i] for i in ctx_donors]
-V_xf_raw = [V_raw[i] for i in val_donors]
-
-L_xf = [L_all[i] for i in ctx_donors]
-R_xf = [R_all[i] for i in ctx_donors]
-V_xf = [V_all[i] for i in val_donors]
-
-L_xf_w = [L_wide[i] for i in ctx_donors]
-R_xf_w = [R_wide[i] for i in ctx_donors]
-V_xf_w = [V_wide[i] for i in val_donors]
-
-F_xf = F_all[val_donors].copy()
-F_xf[:, CTX_FEAT_IDXS] = F_all[ctx_donors][:, CTX_FEAT_IDXS]
-Fn_xf = (F_xf - f_mean) / f_std
-
-X_teacher_xf = build_teacher_sparse(L_xf_raw, V_xf_raw, R_xf_raw, Fn_xf)
-z_lr_xf = full_t_lr.decision_function(X_teacher_xf)
-z_hgb_xf = logit(full_t_hgb.predict_proba(F_xf)[:, 1])
-xf_all_idx = np.arange(N_XFER)
-z_wide_xf = 0.5 * (
-    eval_context_net_fp(full_t_wide_a, L_xf_w, V_xf_w, R_xf_w, Fn_xf, xf_all_idx, WIDE_BUCKETS)
-    + eval_context_net_fp(full_t_wide_b, L_xf_w, V_xf_w, R_xf_w, Fn_xf, xf_all_idx, WIDE_BUCKETS)
-)
-q_xf = sigmoid(
-    teacher_stacker.decision_function(np.column_stack([z_lr_xf, z_hgb_xf, z_wide_xf]))
-).astype(np.float32)
-mid_share = float(((q_xf > 0.1) & (q_xf < 0.9)).mean())
-print(f"FAST-DAD transfer rows: {N_XFER} (gray-area 0.1<q<0.9 share: {mid_share:.1%})")
-
-# --- Born-Again Gen-2 Teacher refinement: use Gen-1 OOF soft targets to train a stronger OOF teacher ---
-z_gen2_oof = np.zeros(len(rows), dtype=np.float64)
-for k in range(K_FOLDS):
-    f_tr = tr_idxs[fold_id[tr_idxs] != k]
-    f_va = tr_idxs[fold_id[tr_idxs] == k]
-    q_g2 = (0.55 * Y_all[f_tr] + 0.45 * p_teacher_oof[f_tr]).astype(np.float32)
-    p_g2 = train_context_net(
-        [L_all[i] for i in f_tr],
-        [V_all[i] for i in f_tr],
-        [R_all[i] for i in f_tr],
-        Fn_all[f_tr],
-        q_g2,
-        W_all[f_tr],
-        seed=300 + k,
-        epochs=11,
+    real_tr_idxs = tr_idxs[is_real[tr_idxs]]
+    has_real = len(real_tr_idxs) > 0
+    cal_idxs = real_tr_idxs if len(real_tr_idxs) >= 200 else tr_idxs
+    teacher_stacker = LogisticRegression(C=5.0, max_iter=300, random_state=0)
+    teacher_stacker.fit(
+        np.column_stack([z_lr_oof[cal_idxs], z_hgb_oof[cal_idxs], z_wide_oof[cal_idxs]]),
+        Y_all[cal_idxs].astype(int),
     )
-    z_gen2_oof[f_va] = eval_context_net_fp(p_g2, L_all, V_all, R_all, Fn_all, f_va)
+    z_teacher_oof = teacher_stacker.decision_function(np.column_stack([z_lr_oof, z_hgb_oof, z_wide_oof]))
+    p_teacher_oof = sigmoid(z_teacher_oof)
 
-teacher2_stacker = LogisticRegression(C=5.0, max_iter=300, random_state=0)
-teacher2_stacker.fit(
-    np.column_stack([z_teacher_oof[cal_idxs], z_gen2_oof[cal_idxs]]),
-    Y_all[cal_idxs].astype(int),
-)
-z_teacher2_oof = teacher2_stacker.decision_function(np.column_stack([z_teacher_oof, z_gen2_oof]))
-p_teacher2_oof = sigmoid(z_teacher2_oof)
-if has_real:
-    y_r = Y_all[real_tr_idxs]
-    print(
-        f"Born-Again Gen-2 OOF Teacher (real): Gen2NN={average_precision_score(y_r, sigmoid(z_gen2_oof[real_tr_idxs])):.3f}, "
-        f"Stack2={average_precision_score(y_r, p_teacher2_oof[real_tr_idxs]):.3f}, "
-        f"R@90P={recall_at_precision(y_r, p_teacher2_oof[real_tr_idxs]):.2%}, "
-        f"LogLoss={log_loss(y_r, np.clip(p_teacher2_oof[real_tr_idxs], 1e-6, 1 - 1e-6)):.3f}"
+    if has_real:
+        y_r = Y_all[real_tr_idxs]
+        print(
+            f"Source-grouped OOF Teacher (real, n={len(real_tr_idxs)}): "
+            f"LR={average_precision_score(y_r, sigmoid(z_lr_oof[real_tr_idxs])):.3f}, "
+            f"HGB={average_precision_score(y_r, sigmoid(z_hgb_oof[real_tr_idxs])):.3f}, "
+            f"WideNN={average_precision_score(y_r, sigmoid(z_wide_oof[real_tr_idxs])):.3f}, "
+            f"Stack={average_precision_score(y_r, p_teacher_oof[real_tr_idxs]):.3f}, "
+            f"R@90P={recall_at_precision(y_r, p_teacher_oof[real_tr_idxs]):.2%}, "
+            f"LogLoss={log_loss(y_r, np.clip(p_teacher_oof[real_tr_idxs], 1e-6, 1 - 1e-6)):.3f}"
+        )
+
+    # Fit full-data teachers to label FAST-DAD transfer rows
+    full_t_lr = LogisticRegression(C=0.4, solver="liblinear", max_iter=300, random_state=0)
+    full_t_lr.fit(X_teacher_all[tr_idxs], Y_tr.astype(int), sample_weight=W_tr)
+    full_t_hgb = HistGradientBoostingClassifier(**HGB_TEACHER_KW, random_state=0)
+    full_t_hgb.fit(F_tr, Y_tr.astype(int), sample_weight=W_tr)
+    full_t_wide_a = train_context_net(
+        [L_wide[i] for i in tr_idxs], [V_wide[i] for i in tr_idxs], [R_wide[i] for i in tr_idxs],
+        Fn_all[tr_idxs], Y_tr, W_tr,
+        n_buckets=WIDE_BUCKETS, emb_dim=WIDE_EMB, h1=WIDE_H1, h2=WIDE_H2,
+        seed=201, epochs=10, base_lr=5e-3, wd=2e-3, dropout=0.25, emb_drop=0.15,
+    )
+    full_t_wide_b = train_context_net(
+        [L_wide[i] for i in tr_idxs], [V_wide[i] for i in tr_idxs], [R_wide[i] for i in tr_idxs],
+        Fn_all[tr_idxs], Y_tr, W_tr,
+        n_buckets=WIDE_BUCKETS, emb_dim=WIDE_EMB, h1=WIDE_H1, h2=WIDE_H2,
+        seed=202, epochs=10, base_lr=5e-3, wd=2e-3, dropout=0.25, emb_drop=0.15,
     )
 
-# Fit full-data Gen-2 teacher NN to upgrade transfer-row soft labels
-q_full_g2 = (0.55 * Y_tr + 0.45 * p_teacher_oof[tr_idxs]).astype(np.float32)
-full_t_g2 = train_context_net(
-    [L_all[i] for i in tr_idxs], [V_all[i] for i in tr_idxs], [R_all[i] for i in tr_idxs],
-    Fn_all[tr_idxs], q_full_g2, W_tr, seed=310, epochs=12,
-)
-z_t1_xf = teacher_stacker.decision_function(np.column_stack([z_lr_xf, z_hgb_xf, z_wide_xf]))
-z_g2_xf = eval_context_net_fp(full_t_g2, L_xf, V_xf, R_xf, Fn_xf, xf_all_idx, NUM_BUCKETS)
-q_xf = sigmoid(teacher2_stacker.decision_function(np.column_stack([z_t1_xf, z_g2_xf]))).astype(np.float32)
-p_teacher_oof = p_teacher2_oof
-mid_share2 = float(((q_xf > 0.1) & (q_xf < 0.9)).mean())
-print(f"Born-Again Gen-2 transfer rows: {N_XFER} (gray-area 0.1<q<0.9 share: {mid_share2:.1%})")
+    # ==============================================================================
+    # Step 2: FAST-DAD Context-Value Transfer Augmentation (~30,000 soft-labeled rows)
+    # ==============================================================================
+    rng_xfer = np.random.default_rng(7)
+    N_XFER = 30000
+    non_real_tr = tr_idxs[~is_real[tr_idxs]]
+
+    def sample_donors(n):
+        if not has_real:
+            return rng_xfer.choice(non_real_tr, size=n, replace=True)
+        n_r = n // 2
+        n_s = n - n_r
+        out = np.concatenate([
+            rng_xfer.choice(real_tr_idxs, size=n_r, replace=True),
+            rng_xfer.choice(non_real_tr, size=n_s, replace=True),
+        ])
+        rng_xfer.shuffle(out)
+        return out
+
+    ctx_donors = sample_donors(N_XFER)
+    val_donors = sample_donors(N_XFER)
+
+    L_xf_raw = [L_raw[i] for i in ctx_donors]
+    R_xf_raw = [R_raw[i] for i in ctx_donors]
+    V_xf_raw = [V_raw[i] for i in val_donors]
+
+    L_xf = [L_all[i] for i in ctx_donors]
+    R_xf = [R_all[i] for i in ctx_donors]
+    V_xf = [V_all[i] for i in val_donors]
+
+    L_xf_w = [L_wide[i] for i in ctx_donors]
+    R_xf_w = [R_wide[i] for i in ctx_donors]
+    V_xf_w = [V_wide[i] for i in val_donors]
+
+    F_xf = F_all[val_donors].copy()
+    F_xf[:, CTX_FEAT_IDXS] = F_all[ctx_donors][:, CTX_FEAT_IDXS]
+    Fn_xf = (F_xf - f_mean) / f_std
+
+    X_teacher_xf = build_teacher_sparse(L_xf_raw, V_xf_raw, R_xf_raw, Fn_xf)
+    z_lr_xf = full_t_lr.decision_function(X_teacher_xf)
+    z_hgb_xf = logit(full_t_hgb.predict_proba(F_xf)[:, 1])
+    xf_all_idx = np.arange(N_XFER)
+    z_wide_xf = 0.5 * (
+        eval_context_net_fp(full_t_wide_a, L_xf_w, V_xf_w, R_xf_w, Fn_xf, xf_all_idx, WIDE_BUCKETS)
+        + eval_context_net_fp(full_t_wide_b, L_xf_w, V_xf_w, R_xf_w, Fn_xf, xf_all_idx, WIDE_BUCKETS)
+    )
+    q_xf = sigmoid(
+        teacher_stacker.decision_function(np.column_stack([z_lr_xf, z_hgb_xf, z_wide_xf]))
+    ).astype(np.float32)
+    mid_share = float(((q_xf > 0.1) & (q_xf < 0.9)).mean())
+    print(f"FAST-DAD transfer rows: {N_XFER} (gray-area 0.1<q<0.9 share: {mid_share:.1%})")
+
+    # --- Born-Again Gen-2 Teacher refinement: use Gen-1 OOF soft targets to train a stronger OOF teacher ---
+    z_gen2_oof = np.zeros(len(rows), dtype=np.float64)
+    for k in range(K_FOLDS):
+        f_tr = tr_idxs[fold_id[tr_idxs] != k]
+        f_va = tr_idxs[fold_id[tr_idxs] == k]
+        q_g2 = (0.55 * Y_all[f_tr] + 0.45 * p_teacher_oof[f_tr]).astype(np.float32)
+        p_g2 = train_context_net(
+            [L_all[i] for i in f_tr],
+            [V_all[i] for i in f_tr],
+            [R_all[i] for i in f_tr],
+            Fn_all[f_tr],
+            q_g2,
+            W_all[f_tr],
+            seed=300 + k,
+            epochs=11,
+        )
+        z_gen2_oof[f_va] = eval_context_net_fp(p_g2, L_all, V_all, R_all, Fn_all, f_va)
+
+    teacher2_stacker = LogisticRegression(C=5.0, max_iter=300, random_state=0)
+    teacher2_stacker.fit(
+        np.column_stack([z_teacher_oof[cal_idxs], z_gen2_oof[cal_idxs]]),
+        Y_all[cal_idxs].astype(int),
+    )
+    z_teacher2_oof = teacher2_stacker.decision_function(np.column_stack([z_teacher_oof, z_gen2_oof]))
+    p_teacher2_oof = sigmoid(z_teacher2_oof)
+    if has_real:
+        y_r = Y_all[real_tr_idxs]
+        print(
+            f"Born-Again Gen-2 OOF Teacher (real): Gen2NN={average_precision_score(y_r, sigmoid(z_gen2_oof[real_tr_idxs])):.3f}, "
+            f"Stack2={average_precision_score(y_r, p_teacher2_oof[real_tr_idxs]):.3f}, "
+            f"R@90P={recall_at_precision(y_r, p_teacher2_oof[real_tr_idxs]):.2%}, "
+            f"LogLoss={log_loss(y_r, np.clip(p_teacher2_oof[real_tr_idxs], 1e-6, 1 - 1e-6)):.3f}"
+        )
+
+    # Fit full-data Gen-2 teacher NN to upgrade transfer-row soft labels
+    q_full_g2 = (0.55 * Y_tr + 0.45 * p_teacher_oof[tr_idxs]).astype(np.float32)
+    full_t_g2 = train_context_net(
+        [L_all[i] for i in tr_idxs], [V_all[i] for i in tr_idxs], [R_all[i] for i in tr_idxs],
+        Fn_all[tr_idxs], q_full_g2, W_tr, seed=310, epochs=12,
+    )
+    z_t1_xf = teacher_stacker.decision_function(np.column_stack([z_lr_xf, z_hgb_xf, z_wide_xf]))
+    z_g2_xf = eval_context_net_fp(full_t_g2, L_xf, V_xf, R_xf, Fn_xf, xf_all_idx, NUM_BUCKETS)
+    q_xf = sigmoid(teacher2_stacker.decision_function(np.column_stack([z_t1_xf, z_g2_xf]))).astype(np.float32)
+    p_teacher_oof = p_teacher2_oof
+    mid_share2 = float(((q_xf > 0.1) & (q_xf < 0.9)).mean())
+    print(f"Born-Again Gen-2 transfer rows: {N_XFER} (gray-area 0.1<q<0.9 share: {mid_share2:.1%})")
 
 # ==============================================================================
 # Step 3: Distill Regularized Leaf-Wise HistGB Student (weights.ts)
@@ -1008,10 +1020,13 @@ if has_real:
     )
 
 # Pure zero-bias temperature scaling on ALL OOF rows (keeps balanced experts & calibrated probabilities)
-z_mix_all = best_alpha * z_nn_oof[tr_idxs] + (1.0 - best_alpha) * z_gb_oof[tr_idxs]
-temp_clf = LogisticRegression(C=10.0, fit_intercept=False, max_iter=300, random_state=0)
-temp_clf.fit(z_mix_all.reshape(-1, 1), Y_tr.astype(int), sample_weight=W_tr)
-temp_scale = float(np.clip(temp_clf.coef_[0][0], 0.55, 1.05))
+if QUICK:
+    best_alpha, temp_scale = 0.62, 1.0
+else:
+    z_mix_all = best_alpha * z_nn_oof[tr_idxs] + (1.0 - best_alpha) * z_gb_oof[tr_idxs]
+    temp_clf = LogisticRegression(C=10.0, fit_intercept=False, max_iter=300, random_state=0)
+    temp_clf.fit(z_mix_all.reshape(-1, 1), Y_tr.astype(int), sample_weight=W_tr)
+    temp_scale = float(np.clip(temp_clf.coef_[0][0], 0.55, 1.05))
 nn_logit_weight = round(best_alpha * temp_scale, 6)
 gbdt_logit_weight = round((1.0 - best_alpha) * temp_scale, 6)
 blend_bias = 0.0
@@ -1026,7 +1041,7 @@ q_nn_labeled = (LAMBDA_NN * Y_tr + (1.0 - LAMBDA_NN) * p_teacher_oof[tr_idxs]).a
 Y_nn_tr = np.concatenate([q_nn_labeled, q_xf])
 W_nn_tr = np.concatenate([W_tr_bal, np.full(N_XFER, 0.65, dtype=np.float32)])
 
-params = train_context_net(L_nn_tr, V_nn_tr, R_nn_tr, Fn_nn_tr, Y_nn_tr, W_nn_tr, seed=0, epochs=15)
+params = train_context_net(L_nn_tr, V_nn_tr, R_nn_tr, Fn_nn_tr, Y_nn_tr, W_nn_tr, seed=SEED, epochs=15)
 
 qE, e_scale = quant_i8(params["E"])
 qW1, w1_scale = quant_i8(params["W1"])

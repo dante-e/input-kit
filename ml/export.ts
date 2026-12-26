@@ -7,7 +7,7 @@ import { labelSnippet, parseSnippets, type Snippet } from './snippets.ts';
 
 function toCsv(snippets: Snippet[]): string {
   const rows = [[...FEATURE_NAMES, 'label', 'snippet'].join(',')];
-  snippets.map(labelSnippet).forEach((snippet, i) => {
+  snippets.map((s) => labelSnippet(s)).forEach((snippet, i) => {
     for (const { candidate, hit } of snippet.candidates) {
       rows.push([...extractFeatures(candidate), hit >= 0 ? 1 : 0, i].join(','));
     }
@@ -20,9 +20,10 @@ function toJsonlRows(
   startSnippetId: number,
   weight: number,
   group: string,
+  includeCovered = false,
 ): string[] {
   const lines: string[] = [];
-  snippets.map(labelSnippet).forEach((snippet, idx) => {
+  snippets.map((s) => labelSnippet(s, includeCovered)).forEach((snippet, idx) => {
     const sid = startSnippetId + idx;
     const src = `${group}:${snippet.name}`;
     for (const { candidate, hit } of snippet.candidates) {
@@ -76,7 +77,7 @@ for (const realFile of TRAINING_LOGS) {
   if (!existsSync(url)) continue;
   const raw = readFileSync(url, 'utf8').replace(/^# from: .*\n/gm, '');
   const snips = parseSnippets(raw);
-  const rows = toJsonlRows(snips, nextSid, LOG_WEIGHT[realFile] ?? 4, realFile);
+  const rows = toJsonlRows(snips, nextSid, LOG_WEIGHT[realFile] ?? 4, realFile, process.env.COVERED === '1');
   for (const row of rows) jsonl.push(row);
   nextSid += snips.length;
   realCount += rows.length;
